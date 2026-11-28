@@ -2,6 +2,9 @@ package com.hypercat.ai
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
+import android.util.Log
+import android.view.View
+import android.webkit.ConsoleMessage
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -10,6 +13,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
@@ -22,11 +26,12 @@ internal fun MiRearPetView(
     onInteraction: (String) -> Unit = {}
 ) {
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
-    val bridge = remember(onInteraction) {
+    val latestInteraction = rememberUpdatedState(onInteraction)
+    val bridge = remember {
         object {
             @JavascriptInterface
             fun onPetInteraction(action: String) {
-                mainHandler.post { onInteraction(when (action) { "tap" -> "avatar_touch"; "long_press" -> "avatar_long_press"; "swipe" -> "avatar_drag"; else -> action }) }
+                mainHandler.post { latestInteraction.value(when (action) { "tap" -> "avatar_touch"; "long_press" -> "avatar_long_press"; "swipe" -> "avatar_drag"; else -> action }) }
             }
         }
     }
@@ -43,14 +48,22 @@ internal fun MiRearPetView(
                 settings.mediaPlaybackRequiresUserGesture = false
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
-                webChromeClient = WebChromeClient()
+                webChromeClient = object : WebChromeClient() {
+                    override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                        Log.w("HyperCatPet", "${message.message()} @${message.lineNumber()}")
+                        return true
+                    }
+                }
+                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.blockNetworkLoads = true
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String) {
-                        view.evaluateJavascript(stateScript, null)
+                        view.evaluateJavascript("window.__fit && window.__fit(); $stateScript", null)
                     }
                 }
                 addJavascriptInterface(bridge, "HyperCatBridge")
-                loadUrl("file:///android_asset/mi_rear_pet/index.html")
+                loadUrl("file:///android_asset/mi_rear_pet/index.html?embedded=1")
             }
         },
         update = { view -> view.evaluateJavascript(stateScript, null) }
