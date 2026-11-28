@@ -28,7 +28,18 @@ jobs:
           assert webview.attrib.get("local") == "true", "WebView must load local assets"
           assert webview.attrib.get("cachePage") == "false", "rear WebView must not retain stale avatar page cache"
           assert "__setAgentJson" in Path("rearscreen/web/index.html").read_text(encoding="utf-8"), "MAML JSON state bridge missing"
-          assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
+          provider_source = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8")
+          state_source = Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8")
+          main_source = Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8")
+          app_manifest = Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+          assert "background_color" not in provider_source and "battery" not in provider_source and "weather" not in provider_source, "legacy device/background telemetry must be absent from rear provider"
+          assert "backgroundColor" not in state_source and "setBackgroundColor" not in state_source, "avatar state must not expose background customization"
+          assert not Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDeviceState.kt").exists(), "legacy phone telemetry collector must be removed"
+          assert "AvatarDeviceStateStore" not in main_source and "AvatarStatusBadges" not in main_source and "AvatarColorEditor" not in main_source, "legacy phone status and background controls must be removed from the main UI"
+          assert "ACTIVITY_RECOGNITION" not in app_manifest and "AvatarMediaNotificationListener" not in app_manifest, "unused phone telemetry permissions/services must be removed"
+          assert "hypercat-native" in html and "backgroundColor" not in html and "background_color" not in html, "embedded pet must use the native canvas layout without dynamic background settings"
+          pet_view = Path("app/src/main/java/com/hypercat/ai/MiRearPetView.kt").read_text(encoding="utf-8")
+          assert "?embedded=1" in pet_view and "settings.blockNetworkLoads = true" in pet_view, "main pet must use isolated offline embedded WebView mode"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
           assert webview.attrib.get("uri") == "web/index.html", "MAML must load the bundled upstream pet runtime"

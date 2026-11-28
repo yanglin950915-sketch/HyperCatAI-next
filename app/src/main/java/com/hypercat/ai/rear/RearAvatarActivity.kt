@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.ViewCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,8 +41,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import android.speech.tts.UtteranceProgressListener
-import com.hypercat.ai.avatar.AvatarDeviceStateStore
-import com.hypercat.ai.avatar.AvatarStatusBadges
 
 /** Direct rear-display host. Runs the upstream Mi Rear AI Pet runtime with the shared Agent state. */
 class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
@@ -64,8 +61,6 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AvatarStateStore.read(applicationContext)
-        AvatarDeviceStateStore.start(applicationContext)
-        AvatarDeviceStateStore.resume(applicationContext)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         fun updateRearSafeArea() {
             val rearDisplay = window.decorView.display
@@ -157,8 +152,7 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         setContent {
             val avatar by AvatarStateStore.state.collectAsState()
-            val deviceState by AvatarDeviceStateStore.state.collectAsState()
-            Box(Modifier.fillMaxSize().background(runCatching { Color(android.graphics.Color.parseColor(avatar.backgroundColor)) }.getOrDefault(Color(0xFF05070D)))) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF05070D))) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -176,18 +170,17 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             webViewClient = object : WebViewClient() {
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     super.onPageFinished(view, url)
-                                    applyAvatarState(view, avatar.avatarName, avatar.avatarId, avatar.mood, avatar.reply, avatar.backgroundColor, rearSpeaking)
+                                    applyAvatarState(view, avatar.mood, rearSpeaking)
                                 }
                             }
                             rearWebView = this
-                            loadUrl("file:///android_asset/mi_rear_pet/index.html")
+                            loadUrl("file:///android_asset/mi_rear_pet/index.html?embedded=1")
                         }
                     },
                     update = { view ->
-                        applyAvatarState(view, avatar.avatarName, avatar.avatarId, avatar.mood, avatar.reply, avatar.backgroundColor, rearSpeaking)
+                        applyAvatarState(view, avatar.mood, rearSpeaking)
                     }
                 )
-                AvatarStatusBadges(Modifier.align(Alignment.TopCenter).padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().zIndex(2f), rearControls = true)
                 Button(
                     onClick = { startVoiceInput() },
                     modifier = Modifier.align(Alignment.TopEnd).padding(14.dp),
@@ -209,14 +202,10 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun applyAvatarState(view: WebView, name: String, avatar: String, mood: String, reply: String, backgroundColor: String, speaking: Boolean) {
-        val script = "window.__setAgentState && window.__setAgentState(" +
-            "${org.json.JSONObject.quote(name)}," +
-            "${org.json.JSONObject.quote(avatar)}," +
-            "${org.json.JSONObject.quote(mood)}," +
-            "${org.json.JSONObject.quote(reply)}," +
-            "${org.json.JSONObject.quote(backgroundColor)}, $speaking);"
-        view.evaluateJavascript(script, null)
+    private fun applyAvatarState(view: WebView, mood: String, speaking: Boolean) {
+        val script = "window.hyperCatSetState && window.hyperCatSetState(" +
+            "${org.json.JSONObject.quote(mood)}, $speaking);"
+        view.evaluateJavascript("window.__fit && window.__fit(); $script", null)
     }
 
     class RearMamlBridge(private val activity: RearAvatarActivity) {
@@ -228,7 +217,6 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 "avatarId", "petEmoji" -> state.avatarId
                 "mood" -> state.mood
                 "reply" -> state.reply
-                "backgroundColor" -> state.backgroundColor
                 "enabled" -> state.enabled.toString()
                 "updatedAt" -> state.updatedAt.toString()
                 "safeTopRatio" -> activity.rearSafeTopRatio.toString()
@@ -239,9 +227,7 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun doAction(action: String) {
             activity.runOnUiThread {
-                if (action in setOf("media_toggle", "media_next", "media_previous", "music_settings")) {
-                    AvatarDeviceStateStore.handleMediaAction(activity, action)
-                } else if (action in setOf(
+                if (action in setOf(
                     "avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest",
                     "pet_touch", "pet_happy", "pet_long_press", "pet_drag", "pet_thinking", "pet_rest"
                 )) {
@@ -343,7 +329,6 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         tts?.stop()
         tts?.shutdown()
         tts = null
-        AvatarDeviceStateStore.pause()
         super.onDestroy()
     }
 

@@ -6,9 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <title>Mi Rear AI Pet</title>
+  <title>HyperCat AI</title>
   <style>
     :root {
       --bg: #000000;
@@ -885,6 +883,48 @@
       font-size: 11px;
       padding: 4px 9px;
     }
+
+    /* Embedded app mode: present only the original animated pet canvas. */
+    html.hypercat-native, body.hypercat-native {
+      position: fixed !important; inset: 0 !important; width: 100% !important;
+      height: 100% !important; min-height: 0 !important; margin: 0 !important;
+      padding: 0 !important; overflow: hidden !important; background: #000 !important;
+    }
+    body.hypercat-native { display: block !important; }
+    body.hypercat-native .preview-shell {
+      position: fixed !important; inset: 0 !important; width: 100% !important;
+      height: 100% !important; max-width: none !important; margin: 0 !important;
+      padding: 0 !important; display: block !important; overflow: hidden !important;
+    }
+    body.hypercat-native .device-frame {
+      position: absolute !important; inset: 0 !important; width: 100% !important;
+      height: 100% !important; max-width: none !important; margin: 0 !important;
+      padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    body.hypercat-native #screen {
+      position: absolute !important; inset: 0 !important; width: 100% !important;
+      height: 100% !important; margin: 0 !important; overflow: hidden !important;
+      background: #000 !important;
+    }
+    body.hypercat-native #stage {
+      position: absolute !important; inset: 0 !important; left: 0 !important;
+      right: 0 !important; width: 100% !important; height: 100% !important;
+      margin: 0 !important; padding: 0 !important; transform: none !important;
+    }
+    body.hypercat-native #petCanvas {
+      position: absolute !important; inset: 0 !important; width: 100% !important;
+      height: 100% !important; display: block !important;
+    }
+    body.hypercat-native .preview-header,
+    body.hypercat-native .preview-dock,
+    body.hypercat-native .setup-console,
+    body.hypercat-native .camera-overlay,
+    body.hypercat-native #settingsCorner,
+    body.hypercat-native #settingsModal,
+    body.hypercat-native #badgeDock,
+    body.hypercat-native #idleClock,
+    body.hypercat-native #connDot { display: none !important; }
   </style>
 </head>
 <body>
@@ -1140,8 +1180,12 @@
     (() => {
       const params = new URLSearchParams(location.search);
       const isPreview = params.get("preview") === "1";
-      const isHyperCatNative = !!window.maml || !!window.HyperCatBridge;
+      const isHyperCatNative = params.get("embedded") === "1" || !!window.maml || !!window.HyperCatBridge;
       if (isPreview) document.body.classList.add("preview-mode");
+      if (isHyperCatNative) {
+        document.documentElement.classList.add("hypercat-native");
+        document.body.classList.add("hypercat-native");
+      }
 
       // ================= PERSISTED CONFIG =================
       const DEFAULT_CFG = {
@@ -1201,7 +1245,7 @@
       };
       let simMode = "live";
       // HyperCat AI is the sole Agent state source; no LAN companion server is required.
-      window.__setAgentState = function(name, avatar, mood, reply, bgColor, speaking) {
+      window.__setAgentState = function(name, avatar, mood, reply, speaking) {
         const mapped = speaking ? "running" : ({
           thinking: "running", listening: "waiting_user", happy: "completed_unread",
           sad: "failed", shy: "waiting_user", sleepy: "idle", normal: "idle",
@@ -1209,19 +1253,15 @@
         })[String(mood || "normal").toLowerCase()] || "idle";
         liveData = { ...liveData, hub_online: true, combined: mapped,
           providers: { ...(liveData.providers || {}), hypercat: mapped } };
-        if (bgColor && /^#[0-9a-fA-F]{6}$/.test(String(bgColor))) {
-          document.documentElement.style.backgroundColor = bgColor;
-          document.body.style.backgroundColor = bgColor;
-        }
         if (typeof renderBadges === "function") renderBadges();
         if (typeof updateBanner === "function") updateBanner();
       };
-      window.hyperCatSetState = function(mood, speaking) { window.__setAgentState(null, null, mood, null, null, speaking); };
+      window.hyperCatSetState = function(mood, speaking) { window.__setAgentState(null, null, mood, null, speaking); };
       window.__setAgentJson = function(value) {
         try {
           const d = typeof value === "string" ? JSON.parse(value) : value;
           if (d) window.__setAgentState(d.avatar_name || d.avatarName, d.avatar_id || d.avatarId,
-            d.mood, d.reply, d.background_color || d.backgroundColor, d.speaking);
+            d.mood, d.reply, d.speaking);
         } catch (_) {}
       };
       window.__fit = function() { try { resizeCanvas(); } catch (_) {} };
@@ -1238,7 +1278,7 @@
         try { if (window.maml && typeof window.maml.doAction === "function") window.maml.doAction(action); } catch (_) {}
         try { if (window.HyperCatBridge && typeof window.HyperCatBridge.onPetInteraction === "function") window.HyperCatBridge.onPetInteraction(action); } catch (_) {}
       }
-      if (isHyperCatNative && !window.maml) cfg.safeLeft = 0;
+      if (isHyperCatNative) { cfg.safeLeft = 0; cfg.showClock = false; cfg.showCutout = false; }
       let sseConnected = false;
 
       // Track transient completion events (catches Antigravity, Gemini, and foreground-read Codex/DSH!)
@@ -1529,6 +1569,18 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener("resize", resizeCanvas);
+      if (isHyperCatNative) {
+        const resizeNativeCanvas = () => {
+          stage.style.left = "0";
+          stage.style.right = "0";
+          resizeCanvas();
+        };
+        if (typeof ResizeObserver !== "undefined") {
+          const nativeResizeObserver = new ResizeObserver(resizeNativeCanvas);
+          nativeResizeObserver.observe(stage);
+        }
+        requestAnimationFrame(() => requestAnimationFrame(resizeNativeCanvas));
+      }
 
       // 2nd-order damped spring for organic Pixar / EMO motion with natural overshoot
       function makeSpring(val = 0, stiffness = 170, damping = 16) {
@@ -3010,7 +3062,7 @@
         }
       }
 
-      if (isPreview) {
+      if (isPreview && !isHyperCatNative) {
         document.querySelectorAll("[data-qr-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
             qrState.tab = btn.dataset.qrTab;

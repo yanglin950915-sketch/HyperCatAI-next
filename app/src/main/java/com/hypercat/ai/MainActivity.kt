@@ -168,8 +168,6 @@ import com.hypercat.ai.rear.AvatarStateStore
 import com.hypercat.ai.rear.RearAgentInteractionDispatcher
 import com.hypercat.ai.rear.RearProjectionController
 import com.hypercat.ai.rear.RearCard
-import com.hypercat.ai.avatar.AvatarDeviceStateStore
-import com.hypercat.ai.avatar.AvatarStatusBadges
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
 import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import kotlin.random.Random
@@ -242,7 +240,6 @@ class MainActivity : ComponentActivity() {
         runCatching { applyPlatformNightMode(this, savedMode) }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        AvatarDeviceStateStore.start(applicationContext)
         var splashThemeReady = false
         splashScreen.setKeepOnScreenCondition { !splashThemeReady }
         // Resolve the user's app appearance before allowing the system splash to exit.
@@ -1003,8 +1000,8 @@ private fun HyperCatApp() {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> { HyperCatAppVisibility.isForeground = true; AvatarDeviceStateStore.resume(context) }
-                Lifecycle.Event.ON_STOP -> { HyperCatAppVisibility.isForeground = false; AvatarDeviceStateStore.pause() }
+                Lifecycle.Event.ON_START -> { HyperCatAppVisibility.isForeground = true }
+                Lifecycle.Event.ON_STOP -> { HyperCatAppVisibility.isForeground = false }
                 else -> Unit
             }
         }
@@ -1012,16 +1009,6 @@ private fun HyperCatApp() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val activityRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 29 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED &&
-            !context.getSharedPreferences("hypercat_avatar_steps", Context.MODE_PRIVATE).getBoolean("permission_asked", false)
-        ) {
-            context.getSharedPreferences("hypercat_avatar_steps", Context.MODE_PRIVATE).edit().putBoolean("permission_asked", true).apply()
-            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-        }
-    }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
@@ -1060,7 +1047,7 @@ private fun HyperCatApp() {
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var avatarName by remember { mutableStateOf(initialRearState.avatarName) }
-    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") } ?: "haru") }
+    var avatarId by remember { mutableStateOf("pet") }
     var avatarMood by remember { mutableStateOf(initialRearState.mood) }
     var avatarReply by remember { mutableStateOf(initialRearState.reply) }
     var avatarInteractionReply by remember { mutableStateOf("") }
@@ -1068,8 +1055,6 @@ private fun HyperCatApp() {
     // The first persisted rear-screen snapshot is history, not a fresh interaction.
     var hasObservedRearAvatarSnapshot by remember { mutableStateOf(false) }
     var rearAvatarEnabled by remember { mutableStateOf(initialRearState.enabled) }
-    var rearBackgroundColor by remember { mutableStateOf(initialRearState.backgroundColor) }
-    var mainAvatarBackgroundColor by remember { mutableStateOf("#FFE6F0") }
     var rearProjectionStatus by remember { mutableStateOf("尚未连接背屏") }
     var rearPickerCards by remember { mutableStateOf<List<RearCard>>(emptyList()) }
     var rearPickerMode by remember { mutableStateOf("deploy") }
@@ -1223,9 +1208,8 @@ private fun HyperCatApp() {
         if (ttsProfiles.isEmpty()) modelProfiles.firstOrNull { it.name == ttsProfileName }?.let { old -> val p=TtsProfile(old.name,old.endpoint,old.apiKey); ttsProfiles.add(p); ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; prefs.edit().putString("tts_profiles",org.json.JSONArray().put(JSONObject().put("name",p.name).put("endpoint",p.endpoint).put("apiKey",p.apiKey)).toString()).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).apply() }
         savedNotes = prefs.getString("saved_notes", "")?.split("\n--NOTE--\n")?.filter { it.isNotBlank() } ?: emptyList()
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
-        avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
-        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "sakura")) ?: "sakura").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice")) it else "haru" }
-        mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
+        avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() && !it.equals("Mi Rear AI Pet", true) } ?: "小橘"
+        avatarId = "pet"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
     }
 
@@ -1586,39 +1570,6 @@ private fun HyperCatApp() {
                             autoReadReplies = autoReadReplies,
                             isSpeaking = speakingNow,
                             rearAvatarEnabled = rearAvatarEnabled,
-                            mainAvatarBackgroundColor = mainAvatarBackgroundColor,
-                            onMainAvatarBackgroundColorChange = { color ->
-                                mainAvatarBackgroundColor = color
-                                context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).edit()
-                                    .putString("avatar_preview_background_color", color).apply()
-                            },
-                            rearBackgroundColor = rearBackgroundColor,
-                            onRearBackgroundColorChange = { color -> rearBackgroundColor = color },
-                            onConfirmRearBackgroundColor = {
-                                AvatarStateStore.setBackgroundColor(context, rearBackgroundColor)
-                                val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                                val cardId = prefs.getString("rear_deployed_card_id", null)
-                                if (!rearAvatarEnabled || cardId.isNullOrBlank()) {
-                                    rearProjectionStatus = "背屏背景颜色已保存；请先部署背屏卡片，之后在系统设置重新应用。"
-                                } else {
-                                    rearProjectionStatus = "正在同步背屏背景颜色…"
-                                    scope.launch {
-                                        runCatching {
-                                            val card = withContext(Dispatchers.IO) {
-                                                RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                                    ?: error("找不到上次投放的背屏卡片，请重新选择目标卡片")
-                                            }
-                                            RearProjectionController.deploy(context, card)
-                                        }.onSuccess {
-                                            rearProjectionStatus = "背屏背景已同步，请到系统设置重新应用背屏卡片。"
-                                            Toast.makeText(context, rearProjectionStatus, Toast.LENGTH_LONG).show()
-                                        }.onFailure { error ->
-                                            rearProjectionStatus = "背屏背景已保存，但卡片同步失败：" + (error.message ?: "未知错误")
-                                            Toast.makeText(context, rearProjectionStatus, Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                }
-                            },
                             rearProjectionStatus = rearProjectionStatus,
                             onRearAvatarEnabledChange = { enabled -> setRearProjectionEnabled(enabled) },
                             onRearAvatarRestore = {
@@ -3470,7 +3421,6 @@ private fun ChatPage(
                                         Text("点击头像管理虚拟形象与背屏", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                                     }
                                 }
-                                AvatarStatusBadges(Modifier.fillMaxWidth().padding(top = 8.dp))
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -3961,51 +3911,6 @@ private fun AvatarPortrait(character: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AvatarColorEditor(title: String, color: String, onColorChange: (String) -> Unit) {
-    val presets = listOf("#080B12", "#F4F1EA", "#E8EEF8", "#FBE7EF", "#DCEFE8", "#242424", "#1C2942", "#4A3048", "#FFE6F0", "#E9E8FF")
-    val hsv = remember(color) {
-        val values = FloatArray(3)
-        runCatching { android.graphics.Color.colorToHSV(android.graphics.Color.parseColor(color), values) }
-        values
-    }
-    var hue by remember(color) { mutableFloatStateOf(hsv[0]) }
-    var saturation by remember(color) { mutableFloatStateOf(hsv[1]) }
-    var brightness by remember(color) { mutableFloatStateOf(hsv[2]) }
-    fun publish() {
-        val argb = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
-        onColorChange(String.format(Locale.US, "#%06X", 0xFFFFFF and argb))
-    }
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(avatarColor(color)).border(1.dp, GlassBorder, RoundedCornerShape(8.dp)))
-            Text(color.uppercase(), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(start = 8.dp))
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            presets.forEach { hex ->
-                Box(Modifier.size(30.dp).clip(CircleShape).background(avatarColor(hex))
-                    .border(if (color.equals(hex, true)) 2.dp else 1.dp, if (color.equals(hex, true)) Cyan else GlassBorder, CircleShape)
-                    .clickable {
-                        val values = FloatArray(3)
-                        android.graphics.Color.colorToHSV(android.graphics.Color.parseColor(hex), values)
-                        hue = values[0]; saturation = values[1]; brightness = values[2]
-                        onColorChange(hex)
-                    })
-            }
-        }
-        Text("色相", color = Muted, fontSize = 10.sp)
-        Slider(value = hue, onValueChange = { hue = it; publish() }, valueRange = 0f..360f)
-        Text("饱和度", color = Muted, fontSize = 10.sp)
-        Slider(value = saturation, onValueChange = { saturation = it; publish() }, valueRange = 0f..1f)
-        Text("明度", color = Muted, fontSize = 10.sp)
-        Slider(value = brightness, onValueChange = { brightness = it; publish() }, valueRange = 0f..1f)
-    }
-}
-
-private fun avatarColor(hex: String): Color =
-    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(0xFF080B12))
-
-@Composable
 private fun AvatarSettingsPage(
     modifier: Modifier,
     avatarName: String,
@@ -4017,11 +3922,6 @@ private fun AvatarSettingsPage(
     autoReadReplies: Boolean,
     isSpeaking: Boolean,
     rearAvatarEnabled: Boolean,
-    mainAvatarBackgroundColor: String,
-    onMainAvatarBackgroundColorChange: (String) -> Unit,
-    rearBackgroundColor: String,
-    onRearBackgroundColorChange: (String) -> Unit,
-    onConfirmRearBackgroundColor: () -> Unit,
     rearProjectionStatus: String,
     onRearAvatarEnabledChange: (Boolean) -> Unit,
     onRearAvatarRestore: () -> Unit,
@@ -4033,19 +3933,18 @@ private fun AvatarSettingsPage(
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
         Text("虚拟形象", color = MainText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("已切换为原作者 Mi Rear AI Pet 桌宠", color = Muted, fontSize = 12.sp,
+        Text("与 Agent 实时联动", color = Muted, fontSize = 12.sp,
             modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
         Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(18.dp)).background(avatarColor(mainAvatarBackgroundColor))) {
+                Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF05070D))) {
                     AvatarRenderer("mi-rear-pet", Modifier.fillMaxSize(), avatarMood, isSpeaking) { action, _ -> onAvatarInteraction(action) }
                 }
-                AvatarColorEditor("主屏桌宠背景颜色", mainAvatarBackgroundColor, onMainAvatarBackgroundColorChange)
                 OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(16) },
                     label = { Text("桌宠名称") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
                 Button(onClick = {
-                    onAvatarIdChange("mi-rear-pet")
-                    onAvatarNameChange(nameDraft.trim().ifBlank { "Mi Rear AI Pet" })
+                    onAvatarIdChange("pet")
+                    onAvatarNameChange(nameDraft.trim().ifBlank { "小橘" })
                     Toast.makeText(context, "桌宠设置已保存", Toast.LENGTH_SHORT).show()
                 }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("保存桌宠设置") }
             }
@@ -4062,8 +3961,6 @@ private fun AvatarSettingsPage(
                     Switch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
                 }
                 Text(rearProjectionStatus, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                AvatarColorEditor("背屏背景颜色", rearBackgroundColor, onRearBackgroundColorChange)
-                OutlinedButton(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth()) { Text("应用背屏背景") }
                 OutlinedButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth()) { Text("恢复背屏桌宠") }
             }
         }
