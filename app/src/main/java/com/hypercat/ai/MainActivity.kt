@@ -168,7 +168,6 @@ import com.hypercat.ai.rear.AvatarStateStore
 import com.hypercat.ai.rear.RearAgentInteractionDispatcher
 import com.hypercat.ai.rear.RearProjectionController
 import com.hypercat.ai.rear.RearCard
-import com.hypercat.ai.avatar.AvatarStatusBadges
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
 import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import kotlin.random.Random
@@ -3422,7 +3421,6 @@ private fun ChatPage(
                                         Text("点击头像管理虚拟形象与背屏", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                                     }
                                 }
-                                AvatarStatusBadges(Modifier.fillMaxWidth().padding(top = 8.dp))
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
