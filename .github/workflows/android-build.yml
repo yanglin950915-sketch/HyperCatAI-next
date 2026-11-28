@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feat/live2d-avatar-agent-integration, feature/rear-agent-unified-v0.9.21, feature/rear-agent-interaction-v0.9.22, feature/direct-rear-projection-v0.9.24, fix/rear-ai-wallpaper-picker-v0.9.29, fix/live2d-model-zip-import, fix/live2d-smoothness-clarity-v0.9.46, feature/multiple-live2d-avatars-v0.9.47]
   push:
-    branches: [fix/v0.9.40-splash-rearscreen-anime, feat/rear-voice-v0.9.36, main, feature/direct-rear-projection-v0.9.24, fix/rear-ai-wallpaper-picker-v0.9.29, fix/live2d-model-zip-import, fix/live2d-smoothness-clarity-v0.9.46, feature/multiple-live2d-avatars-v0.9.47, feature/audio-unification-realtime-096]
+    branches: [fix/native-pet-entry-and-webview, fix/v0.9.40-splash-rearscreen-anime, feat/rear-voice-v0.9.36, main, feature/direct-rear-projection-v0.9.24, fix/rear-ai-wallpaper-picker-v0.9.29, fix/live2d-model-zip-import, fix/live2d-smoothness-clarity-v0.9.46, feature/multiple-live2d-avatars-v0.9.47, feature/audio-unification-realtime-096]
   workflow_dispatch:
 
 permissions:
@@ -38,14 +38,14 @@ jobs:
           HYPERCAT_KEYSTORE_PASSWORD: ${{ secrets.HYPERCAT_KEYSTORE_PASSWORD }}
           HYPERCAT_KEY_ALIAS: ${{ secrets.HYPERCAT_KEY_ALIAS }}
           HYPERCAT_KEY_PASSWORD: ${{ secrets.HYPERCAT_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon clean :app:testDebugUnitTest
       - name: Build debug APK with stable signature
         env:
           HYPERCAT_KEYSTORE_PATH: ${{ runner.temp }}/hypercat-signing/hypercat-release.jks
           HYPERCAT_KEYSTORE_PASSWORD: ${{ secrets.HYPERCAT_KEYSTORE_PASSWORD }}
           HYPERCAT_KEY_ALIAS: ${{ secrets.HYPERCAT_KEY_ALIAS }}
           HYPERCAT_KEY_PASSWORD: ${{ secrets.HYPERCAT_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon clean :app:assembleDebug
       - name: Rename APK with version
         id: version
         run: |
@@ -53,6 +53,12 @@ jobs:
           test -n "$VERSION_NAME"
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "HyperCatAI-v${VERSION_NAME}-debug.apk"
+      - name: Reject removed third-party pet payload
+        run: |
+          if unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -Ei "mi_rear_pet|mirearpet|virtual-companion"; then
+            echo "::error::Removed third-party pet payload found in APK"
+            exit 1
+          fi
       - name: Verify APK signature
         run: |
           VERSION_NAME=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
