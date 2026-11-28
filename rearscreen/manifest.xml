@@ -6,6 +6,7 @@
     <Var name="avatarId" type="string" expression="'sakura'"/>
     <Var name="mood" type="string" expression="'normal'"/>
     <Var name="reply" type="string" expression="'你好！我是你的 AI 虚拟形象。'"/>
+    <Var name="backgroundColor" type="string" expression="'#080B12'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
     <Var name="refreshTick" expression="#second">
@@ -26,13 +27,14 @@
         <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
         <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
         <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
+        <VariableCommand name="backgroundColor" expression="jsonGetString(strToJson(@resultJson), 'background_color')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
         <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
     </Function>
 
-    <!-- Original Mi Rear AI Pet runtime; Agent state and gestures are bridged through the MAML host. -->
-    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/index.html">
+    <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
+    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html">
         <Triggers>
             <Trigger action="avatar_touch">
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
@@ -62,6 +64,26 @@
             <Trigger action="avatar_rest">
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
                     <Extra name="action" type="string" expression="'avatar_rest'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="media_toggle">
+                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'media_toggle'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="media_next">
+                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'media_next'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="media_previous">
+                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'media_previous'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="music_settings">
+                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'music_settings'"/>
                 </IntentCommand>
             </Trigger>
         </Triggers>
