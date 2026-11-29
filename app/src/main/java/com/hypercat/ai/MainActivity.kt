@@ -2618,7 +2618,7 @@ private fun HyperCatApp() {
         AlertDialog(
             onDismissRequest = {
                 agentToolEngine.reject(approval.id)
-                pendingAgentPlan?.let { agentPlanStore.delete(it.id) }
+                pendingAgentPlan?.let { plan -> EncryptedAgentTurnStore(context).cancelPlan(plan.id); agentPlanStore.delete(plan.id) }
                 pendingAgentPlan = null
                 pendingToolApproval = null
             },
@@ -2688,7 +2688,7 @@ private fun HyperCatApp() {
             dismissButton = {
                 HyperCatTextButton(onClick = {
                     agentToolEngine.reject(approval.id)
-                    pendingAgentPlan?.let { agentPlanStore.delete(it.id) }
+                    pendingAgentPlan?.let { plan -> EncryptedAgentTurnStore(context).cancelPlan(plan.id); agentPlanStore.delete(plan.id) }
                     pendingToolApproval = null
                     pendingAgentPlan = null
                 }) { Text("取消") }
