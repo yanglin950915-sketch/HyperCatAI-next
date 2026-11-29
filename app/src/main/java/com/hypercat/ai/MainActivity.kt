@@ -69,7 +69,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.selection.Selection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -3350,25 +3349,10 @@ private fun ChatPage(
                                 // Only the explicitly selected message becomes selectable;
                                 // selection happens directly on the original chat bubble.
                                 if (activeMessageSelectionIndex == messageIndex) {
-                                    // Keep the original Markdown composable in place and let Compose
-                                    // provide native selection handles and the system text toolbar.
-                                    var messageSelection by remember(messageIndex) { mutableStateOf<Selection?>(null) }
-                                    SelectionContainer(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        selection = messageSelection,
-                                        onSelectionChange = { selection ->
-                                            messageSelection = selection
-                                            if (selection == null) {
-                                                selectedMessageText = ""
-                                            } else {
-                                                val start = minOf(selection.start.offset, selection.end.offset)
-                                                    .coerceIn(0, line.text.length)
-                                                val end = maxOf(selection.start.offset, selection.end.offset)
-                                                    .coerceIn(start, line.text.length)
-                                                selectedMessageText = line.text.substring(start, end)
-                                            }
-                                        }
-                                    ) {
+                                    // Use the public SelectionContainer API. Compose owns the
+                                    // selection state and renders native handles plus the platform
+                                    // text toolbar directly over the original Markdown message.
+                                    SelectionContainer(modifier = Modifier.fillMaxWidth()) {
                                         MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
                                     }
                                 } else {
