@@ -3098,13 +3098,27 @@ private fun ChatPage(
         Modifier.fillMaxSize()
             .pointerInput(drawerState.isOpen) {
                 var dragDistance = 0f
+                var drawerGestureEligible = false
+                val edgeWidthPx = 28.dp.toPx()
                 detectHorizontalDragGestures(
-                    onDragStart = { dragDistance = 0f },
-                    onHorizontalDrag = { _, amount -> dragDistance += amount },
+                    onDragStart = { start ->
+                        dragDistance = 0f
+                        // Opening is edge-only, preventing ordinary chat swipes from
+                        // unexpectedly revealing the drawer. An open drawer can close
+                        // with a left swipe from anywhere on its surface.
+                        drawerGestureEligible = drawerState.isOpen || start.x <= edgeWidthPx
+                    },
+                    onHorizontalDrag = { _, amount ->
+                        if (drawerGestureEligible) dragDistance += amount
+                    },
                     onDragEnd = {
-                        if (!drawerState.isOpen && dragDistance > 72f) drawerScope.launch { drawerState.open() }
-                        else if (drawerState.isOpen && dragDistance < -72f) drawerScope.launch { drawerState.close() }
-                    }
+                        if (drawerGestureEligible) {
+                            if (!drawerState.isOpen && dragDistance > 72f) drawerScope.launch { drawerState.open() }
+                            else if (drawerState.isOpen && dragDistance < -72f) drawerScope.launch { drawerState.close() }
+                        }
+                        drawerGestureEligible = false
+                    },
+                    onDragCancel = { drawerGestureEligible = false }
                 )
             }
             .pointerInput(showComposerActions, composerMenuBounds) {
