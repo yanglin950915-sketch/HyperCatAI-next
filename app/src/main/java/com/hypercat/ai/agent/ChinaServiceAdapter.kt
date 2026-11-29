@@ -199,7 +199,7 @@ internal object ChinaServiceAdapter {
 
     private fun duckDuckGoSearch(query: String): List<Pair<String, String>> {
         val html = getText("https://html.duckduckgo.com/html/?q=${enc(query)}")
-        val pattern = Regex("(?is)<a[^>]*class=[\"'][^\\"']*result__a[^\\"']*[\"'][^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>")
+        val pattern = Regex("(?is)<a[^>]*class=\"[^\"]*result__a[^\"]*\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>")
         return pattern.findAll(html).take(5).mapNotNull { match ->
             val url = decodeHtml(match.groupValues[1])
             val title = decodeHtml(match.groupValues[2].replace(Regex("<[^>]+>"), "")).trim()
