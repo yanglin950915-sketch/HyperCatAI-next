@@ -5749,6 +5749,9 @@ private fun SettingsPage(
     var localContextToModel by rememberSaveable { mutableStateOf(prefs.getBoolean("agent_local_context_to_model", true)) }
     var weatherProvider by rememberSaveable { mutableStateOf(prefs.getString("weather_provider", "auto") ?: "auto") }
     var searchProvider by rememberSaveable { mutableStateOf(prefs.getString("search_provider", "auto") ?: "auto") }
+    var baiduSearchApiKey by rememberSaveable { mutableStateOf(prefs.getString("search_baidu_api_key", "") ?: "") }
+    var search360ApiKey by rememberSaveable { mutableStateOf(prefs.getString("search_360_api_key", "") ?: "") }
+    var bochaSearchApiKey by rememberSaveable { mutableStateOf(prefs.getString("search_bocha_api_key", "") ?: "") }
     var amapWeatherKey by rememberSaveable { mutableStateOf(prefs.getString("amap_weather_key", "") ?: "") }
     var caiyunWeatherToken by rememberSaveable { mutableStateOf(prefs.getString("caiyun_weather_token", "") ?: "") }
     val pluginImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -6144,18 +6147,26 @@ private fun SettingsPage(
         Spacer(Modifier.height(22.dp))
         }
         if (selectedSettingsCategory == "国内服务适配") {
-        SettingsSectionHeader("国内网络适配", "自动模式优先尝试国内可用服务，失败后再切换备用源。")
+        SettingsSectionHeader("国内网络适配", "统一搜索接口，支持国内 API 多源优先和自动故障切换。")
         SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text("网页搜索来源", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                listOf("auto" to "智能优先（Bing 中国版 → DuckDuckGo）", "bing_cn" to "Bing 中国版", "duckduckgo" to "DuckDuckGo").forEach { (value, title) ->
+                val searchOptions = listOf(
+                    "auto" to "智能优先（已配置国内源 → Bing → DuckDuckGo）",
+                    "baidu" to "百度千帆搜索",
+                    "360" to "360 智搜",
+                    "bocha" to "博查搜索",
+                    "bing_cn" to "Bing 中国版",
+                    "duckduckgo" to "DuckDuckGo"
+                )
+                searchOptions.forEach { (value, title) ->
                     Row(Modifier.fillMaxWidth().clickable {
                         searchProvider = value
                         prefs.edit().putString("search_provider", value).apply()
-                    }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(title, color = MainText, fontSize = 12.sp)
-                            if (value == "auto") Text("推荐：中国大陆网络下优先尝试国内搜索入口", color = Muted, fontSize = 10.sp)
+                            if (value == "auto") Text("自动模式只调用已填写 API Key 的国内服务；未配置时跳过，不会把密钥发送给其他服务。", color = Muted, fontSize = 10.sp)
                         }
                         RadioButton(selected = searchProvider == value, onClick = {
                             searchProvider = value
@@ -6164,6 +6175,29 @@ private fun SettingsPage(
                     }
                 }
                 Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+                Text("国内搜索 API 配置", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+                Text("填写后即可加入智能优先链路。API Key 仅保存在本机应用私有配置中；建议只申请搜索权限，不要将密钥分享给他人。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                ConfigField("百度千帆 API Key", baiduSearchApiKey, {
+                    baiduSearchApiKey = it
+                    prefs.edit().putString("search_baidu_api_key", it.trim()).apply()
+                }, "粘贴百度千帆 API Key", secret = true)
+                Text("接口：qianfan.baidubce.com/v2/ai_search/web_search", color = Muted, fontSize = 9.sp)
+                Text("申请与文档：https://cloud.baidu.com/doc/qianfan-api/s/bmwbqlbad", color = Cyan, fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                ConfigField("360 智搜 API Key", search360ApiKey, {
+                    search360ApiKey = it
+                    prefs.edit().putString("search_360_api_key", it.trim()).apply()
+                }, "粘贴 360 智脑开放平台 API Key", secret = true)
+                Text("接口：api.360.cn/v2/mwebsearch（需开通 aiso-sr 权限）", color = Muted, fontSize = 9.sp)
+                Text("申请与文档：https://ai.360.com/docs/77655138f0", color = Cyan, fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                ConfigField("博查搜索 API Key", bochaSearchApiKey, {
+                    bochaSearchApiKey = it
+                    prefs.edit().putString("search_bocha_api_key", it.trim()).apply()
+                }, "粘贴博查开放平台 API Key", secret = true)
+                Text("接口：api.bochaai.com/v1/web-search", color = Muted, fontSize = 9.sp)
+                Text("申请与文档：https://open.bochaai.com/", color = Cyan, fontSize = 10.sp)
+                Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp, modifier = Modifier.padding(top = 12.dp))
                 Text("模型服务", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                 Text("推理模型支持自定义 OpenAI 兼容 API 地址。可配置 DeepSeek、通义千问、豆包、智谱等服务；请在「模型与服务」中添加服务商提供的 API 地址、模型 ID 和 API Key。服务商的接口协议与可用模型以其官方控制台为准。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                 Text("离线能力", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
