@@ -3441,17 +3441,25 @@ private fun ChatPage(
         }
     }
         AnimatedVisibility(visible = drawerState.isOpen, modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
-            enter = slideInHorizontally(animationSpec = tween(HyperCatMotion.DRAWER_ENTER_MS), initialOffsetX = { it }) + fadeIn(animationSpec = tween(HyperCatMotion.DRAWER_ENTER_MS)),
-            exit = slideOutHorizontally(animationSpec = tween(HyperCatMotion.DRAWER_EXIT_MS), targetOffsetX = { it }) + fadeOut(animationSpec = tween(HyperCatMotion.DRAWER_EXIT_MS))) {
+            enter = slideInHorizontally(animationSpec = tween(HyperCatMotion.DRAWER_ENTER_MS), initialOffsetX = { -it }) + fadeIn(animationSpec = tween(HyperCatMotion.DRAWER_ENTER_MS)),
+            exit = slideOutHorizontally(animationSpec = tween(HyperCatMotion.DRAWER_EXIT_MS), targetOffsetX = { -it }) + fadeOut(animationSpec = tween(HyperCatMotion.DRAWER_EXIT_MS))) {
             Surface(modifier = Modifier.fillMaxSize(), color = Panel) {
-                if (drawerSection == "avatar_settings") {
+                AnimatedContent(
+                    targetState = drawerSection,
+                    transitionSpec = {
+                        (slideInHorizontally(animationSpec = tween(240)) { it / 10 } + fadeIn(animationSpec = tween(180))) togetherWith
+                            (slideOutHorizontally(animationSpec = tween(200)) { -it / 10 } + fadeOut(animationSpec = tween(140)))
+                    },
+                    label = "drawer-section-transition"
+                ) { section ->
+                if (section == "avatar_settings") {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("虚拟形象设置", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         }
                         avatarSettingsContent(Modifier.weight(1f).fillMaxWidth(), isSpeaking)
                     }
-                } else if (drawerSection == "settings") {
+                } else if (section == "settings") {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("设置", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
@@ -3474,13 +3482,15 @@ private fun ChatPage(
                                         Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { drawerSection = "avatar_settings" })
                                     }
                                     Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f).clickable { drawerSection = "avatar_settings" }) {
-                                        Text(avatarName, color = MainText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                        Text(when (avatarMood) { "happy" -> "心情愉快 · 陪伴中"; "thinking" -> "正在思考"; "sad" -> "需要一点安慰"; else -> "在线 · 随时可以聊天" }, color = Muted, fontSize = 11.sp)
-                                        Text("点击头像管理虚拟形象与背屏", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        AvatarStatusBadges(Modifier.align(Alignment.End))
+                                        Column(Modifier.fillMaxWidth().clickable { drawerSection = "avatar_settings" }) {
+                                            Text(avatarName, color = MainText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                            Text(when (avatarMood) { "happy" -> "心情愉快 · 陪伴中"; "thinking" -> "正在思考"; "sad" -> "需要一点安慰"; else -> "在线 · 随时可以聊天" }, color = Muted, fontSize = 11.sp)
+                                            Text("点击头像管理虚拟形象与背屏", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                                        }
                                     }
                                 }
-                                AvatarStatusBadges(Modifier.fillMaxWidth().padding(top = 8.dp))
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -3506,6 +3516,7 @@ private fun ChatPage(
                             TextButton(onClick = { noteDraft = ""; showRemember = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("打开") }
                         }
                     }
+                }
                 }
             }
         }
