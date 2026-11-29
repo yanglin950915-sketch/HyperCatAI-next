@@ -265,11 +265,11 @@ object AgentDeviceTools {
                 fun clean(value: String): String = value
                     .replace(Regex("(?is)<script.*?</script>|<style.*?</style>"), " ")
                     .replace(Regex("<[^>]+>"), " ")
-                    .replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\\"")
+                    .replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "'")
                     .replace("&#x27;", "'").replace("&lt;", "<").replace("&gt;", ">")
                     .replace(Regex("\\s+"), " ").trim()
-                val titleMatches = Regex("(?is)<a[^>]*class=\\"[^\\"]*result__a[^\\"]*\\"[^>]*href=\\"([^\\"]+)\\"[^>]*>(.*?)</a>").findAll(html).toList()
-                val snippets = Regex("(?is)<(?:a|div)[^>]*class=\\"[^\\"]*result__snippet[^\\"]*\\"[^>]*>(.*?)</(?:a|div)>").findAll(html).map { clean(it.groupValues[1]) }.toList()
+                val titleMatches = Regex("""(?is)<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""").findAll(html).toList()
+                val snippets = Regex("""(?is)<(?:a|div)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</(?:a|div)>""").findAll(html).map { clean(it.groupValues[1]) }.toList()
                 val entries = titleMatches.take(5).mapIndexedNotNull { index, match ->
                     val title = clean(match.groupValues[2])
                     val rawUrl = match.groupValues[1].replace("&amp;", "&")
