@@ -41,7 +41,7 @@ class AgentLocalEmbeddingEngine(context: Context) {
             val candidate = TextEmbedder.createFromFile(app, temporary)
             try {
                 val vector = candidate.embed("HyperCat AI 本地语义检索模型验证").embeddingResult().embeddings().firstOrNull()?.floatEmbedding()
-                require(vector != null && vector.size >= 64 && vector.all(Float::isFinite)) {
+                require(vector != null && vector.size >= 64 && vector.all { it.isFinite() }) {
                     "模型未输出有效向量，请确认它是兼容的文本 Embedding 模型"
                 }
             } finally { candidate.close() }
@@ -62,7 +62,7 @@ class AgentLocalEmbeddingEngine(context: Context) {
         return runCatching {
             val active = embedder ?: TextEmbedder.createFromFile(app, modelFile).also { embedder = it }
             active.embed(text.take(8_000)).embeddingResult().embeddings().firstOrNull()
-                ?.floatEmbedding()?.takeIf { it.isNotEmpty() && it.all(Float::isFinite) }
+                ?.floatEmbedding()?.takeIf { it.isNotEmpty() && it.all { value -> value.isFinite() } }
         }.getOrNull()
     }
 
