@@ -1868,20 +1868,20 @@ private fun HyperCatApp() {
             }
         }
         if (showUpdatePrompt && latestRelease != null) {
-            AlertDialog(
+            HyperCatDialog(
                 onDismissRequest = { showUpdatePrompt = false },
                 title = { Text("发现 HyperCat AI 新版本") },
                 text = { Text("最新版本：${latestRelease!!.version}\n建议前往 GitHub 下载并安装更新。") },
                 confirmButton = {
-                    TextButton(onClick = {
+                    HyperCatTextButton(onClick = {
                         showUpdatePrompt = false
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(latestRelease!!.url))) }
                     }) { Text("立即更新") }
                 },
-                dismissButton = { TextButton(onClick = { showUpdatePrompt = false }) { Text("稍后") } }
+                dismissButton = { HyperCatTextButton(onClick = { showUpdatePrompt = false }) { Text("稍后") } }
             )
         }
-    if (showRearPicker) AlertDialog(
+    if (showRearPicker) HyperCatDialog(
         onDismissRequest = { if (!rearPickerBusy) showRearPicker = false },
         title = { Text(if (rearPickerMode == "deploy") "选择要替换的背屏" else "选择要恢复的背屏") },
         text = {
@@ -1899,7 +1899,7 @@ private fun HyperCatApp() {
                             Text("大小：" + android.text.format.Formatter.formatShortFileSize(context, card.sizeBytes) + " · " + card.root + "/" + card.path, color = Muted, fontSize = 9.sp, maxLines = 3)
                             Text(if (rearPickerMode == "deploy") "确认后备份原资源并替换此卡片" else "确认后恢复此卡片的原始资源", color = Cyan, fontSize = 10.sp)
                             Spacer(Modifier.height(6.dp))
-                            Button(
+                            HyperCatButton(
                                 enabled = !rearPickerBusy,
                                 onClick = {
                                     rearPickerBusy = true
@@ -1929,7 +1929,7 @@ private fun HyperCatApp() {
                 if (rearPickerBusy) { Spacer(Modifier.height(8.dp)); Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("正在处理所选背屏…", color = Muted, fontSize = 11.sp) } }
             }
         },
-        confirmButton = { TextButton(enabled = !rearPickerBusy, onClick = { showRearPicker = false }) { Text("取消") } }
+        confirmButton = { HyperCatTextButton(enabled = !rearPickerBusy, onClick = { showRearPicker = false }) { Text("取消") } }
     )
         }
     }
@@ -1955,7 +1955,7 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
                 Column(Modifier.padding(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(language.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                        HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = "复制代码", tint = Cyan, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("复制代码", color = Cyan, fontSize = 10.sp)
@@ -3381,9 +3381,9 @@ private fun ChatPage(
         if (selectedMessageIndices.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("已选 ${selectedMessageIndices.size} 条", color = Cyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { selectedMessageIndices = messages.indices.toSet() }) { Text("全选") }
-                TextButton(onClick = { showMessageShareDialog = true }) { Text("分享") }
-                TextButton(onClick = { selectedMessageIndices = emptySet() }) { Text("取消") }
+                HyperCatTextButton(onClick = { selectedMessageIndices = messages.indices.toSet() }) { Text("全选") }
+                HyperCatTextButton(onClick = { showMessageShareDialog = true }) { Text("分享") }
+                HyperCatTextButton(onClick = { selectedMessageIndices = emptySet() }) { Text("取消") }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -3435,7 +3435,7 @@ private fun ChatPage(
                                     if (downloadableLinks.isNotEmpty()) {
                                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             downloadableLinks.forEach { download ->
-                                                TextButton(onClick = { saveGeneratedDownload(context, download) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                                                HyperCatTextButton(onClick = { saveGeneratedDownload(context, download) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
                                                     Icon(Icons.Outlined.Download, contentDescription = if (download.isImage) "保存图片" else "保存文件", tint = Cyan, modifier = Modifier.size(14.dp))
                                                     Spacer(Modifier.width(3.dp))
                                                     Text(if (download.isImage) "保存图片" else "保存文件", color = Cyan, fontSize = 10.sp)
@@ -3446,12 +3446,12 @@ private fun ChatPage(
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                                     val actionTint = if (line.fromUser) MaterialTheme.colorScheme.onPrimary.copy(alpha=.82f) else Cyan
-                                    TextButton(onClick = { clipboardManager.setText(AnnotatedString(line.text)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                                    HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(line.text)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                                         Icon(Icons.Outlined.ContentCopy, contentDescription = "复制消息", modifier = Modifier.size(13.dp), tint = actionTint)
                                         Spacer(Modifier.width(3.dp)); Text("复制", color = actionTint, fontSize = 10.sp)
                                     }
                                     if (!line.fromUser) {
-                                        TextButton(enabled = true, onClick = {
+                                        HyperCatTextButton(enabled = true, onClick = {
                                             if (!canSpeak && !isSpeaking) {
                                                 Toast.makeText(context, speechStatus, Toast.LENGTH_LONG).show()
                                             } else if (isSpeaking) {
@@ -3555,7 +3555,7 @@ private fun ChatPage(
                         Text(label, color = MainText, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
                     }
                 }
-                TextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                     Text("换一组", color = Cyan, fontSize = 10.sp)
                 }
             }
@@ -3637,13 +3637,13 @@ private fun ChatPage(
                             IconButton(onClick = { activeMessageSelectionIndex = -1; selectedMessageText = "" }, modifier = Modifier.size(30.dp)) { Text("×", color = Muted, fontSize = 20.sp) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            OutlinedButton(onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("复制", fontSize = 12.sp) }
-                            OutlinedButton(onClick = {
+                            HyperCatOutlineButton(onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("复制", fontSize = 12.sp) }
+                            HyperCatOutlineButton(onClick = {
                                 val spoken = speechText(selectedMessageText)
                                 if (spoken.isNotBlank()) { cloudSpeechJob?.cancel(); speechEngine.stop(); speechEngine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "hypercat-selection-" + System.nanoTime()) }
                             }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
-                            OutlinedButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
-                            OutlinedButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
+                            HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
+                            HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -3787,7 +3787,7 @@ private fun ChatPage(
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("记忆管理 · ${savedNotes.size} 条", color = MainText, fontSize = 12.sp)
                             Spacer(Modifier.width(10.dp))
-                            TextButton(onClick = { noteDraft = ""; showRemember = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("打开") }
+                            HyperCatTextButton(onClick = { noteDraft = ""; showRemember = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("打开") }
                         }
                     }
                 }
@@ -3837,7 +3837,7 @@ private fun ChatPage(
                                     color = Muted, fontSize = 11.sp, maxLines = 1
                                 )
                             }
-                            TextButton(onClick = { showMessageActionMenu = false }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                            HyperCatTextButton(onClick = { showMessageActionMenu = false }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
                                 Text("关闭", color = Muted, fontSize = 12.sp)
                             }
                         }
@@ -3916,22 +3916,22 @@ private fun ChatPage(
         }
     }
     if (showMessageShareDialog) {
-        AlertDialog(
+        HyperCatDialog(
             onDismissRequest = { showMessageShareDialog = false },
             title = { Text("分享聊天消息") },
             text = { Text("已选择 ${selectedMessageIndices.size} 条消息。返回聊天界面后可继续勾选或取消，确认后统一分享。", color = Muted) },
             confirmButton = {
-                TextButton(onClick = {
+                HyperCatTextButton(onClick = {
                     val chosen = selectedMessageIndices.sorted().mapNotNull { messages.getOrNull(it) }
                     showMessageShareDialog = false
                     shareChatText(context, formatChatForSharing(currentSessionTitle, chosen), "分享所选消息")
                     selectedMessageIndices = emptySet()
                 }, enabled = selectedMessageIndices.isNotEmpty()) { Text("分享所选") }
             },
-            dismissButton = { TextButton(onClick = { showMessageShareDialog = false }) { Text("继续选择") } }
+            dismissButton = { HyperCatTextButton(onClick = { showMessageShareDialog = false }) { Text("继续选择") } }
         )
     }
-    if (ttsDiagnostic != null) AlertDialog(
+    if (ttsDiagnostic != null) HyperCatDialog(
         onDismissRequest = { ttsDiagnostic = null },
         title = { Text("云端 TTS 完整诊断") },
         text = {
@@ -3942,12 +3942,12 @@ private fun ChatPage(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            HyperCatTextButton(onClick = {
                 clipboardManager.setText(AnnotatedString(ttsDiagnostic.orEmpty()))
                 ttsDiagnostic = null
             }) { Text("复制诊断信息") }
         },
-        dismissButton = { TextButton(onClick = { ttsDiagnostic = null }) { Text("关闭") } }
+        dismissButton = { HyperCatTextButton(onClick = { ttsDiagnostic = null }) { Text("关闭") } }
     )
     if (showFullScreenEditor) Box(
         modifier = Modifier.fillMaxSize()
@@ -3984,7 +3984,7 @@ private fun ChatPage(
                     }
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Button(
+                    HyperCatButton(
                         onClick = {
                             showFullScreenEditor = false
                             showComposerActions = false
@@ -4031,14 +4031,14 @@ private fun ChatPage(
             }
         }
     }
-    if (showPetNameDialog) AlertDialog(
+    if (showPetNameDialog) HyperCatDialog(
         onDismissRequest = { showPetNameDialog = false },
         title = { Text("编辑虚拟形象资料") },
         text = { OutlinedTextField(value = avatarNameDraft, onValueChange = { avatarNameDraft = it.take(16) }, singleLine = true, label = { Text("虚拟形象名称") }) },
-        confirmButton = { TextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
+        confirmButton = { HyperCatTextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
+        dismissButton = { HyperCatTextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
     )
-    if (showRemember) AlertDialog(
+    if (showRemember) HyperCatDialog(
         onDismissRequest = { showRemember = false },
         title = { Text("Agent 长期记忆") },
         text = {
@@ -4050,21 +4050,21 @@ private fun ChatPage(
                 savedNotes.forEach { memory ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(memory, color = MainText, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onDeleteNote(memory) }) { Text("删除", color = Color(0xFFE07878)) }
+                        HyperCatTextButton(onClick = { onDeleteNote(memory) }) { Text("删除", color = Color(0xFFE07878)) }
                     }
                     Divider(color = GlassBorder.copy(alpha = .4f))
                 }
-                if (savedNotes.isNotEmpty()) TextButton(onClick = { savedNotes.toList().forEach(onDeleteNote) }) { Text("清空全部记忆", color = Color(0xFFE07878)) }
+                if (savedNotes.isNotEmpty()) HyperCatTextButton(onClick = { savedNotes.toList().forEach(onDeleteNote) }) { Text("清空全部记忆", color = Color(0xFFE07878)) }
             }
         },
-        confirmButton = { TextButton(onClick = { if (noteDraft.isNotBlank()) onSaveNote(noteDraft.trim()); noteDraft = ""; showRemember = false }) { Text("保存记忆") } },
-        dismissButton = { TextButton(onClick = { showRemember = false }) { Text("完成") } }
+        confirmButton = { HyperCatTextButton(onClick = { if (noteDraft.isNotBlank()) onSaveNote(noteDraft.trim()); noteDraft = ""; showRemember = false }) { Text("保存记忆") } },
+        dismissButton = { HyperCatTextButton(onClick = { showRemember = false }) { Text("完成") } }
     )
-    if (showClear) AlertDialog(onDismissRequest = { showClear = false }, title = { Text("清理当前对话") },
+    if (showClear) HyperCatDialog(onDismissRequest = { showClear = false }, title = { Text("清理当前对话") },
         text = { Text("确定清空当前页面的全部消息吗？此操作不会删除最近对话记录。", color = Muted) },
-        confirmButton = { TextButton(onClick = { dismissKeyboard(); (messages as? androidx.compose.runtime.snapshots.SnapshotStateList<ChatLine>)?.clear(); selectedMessageIndices = emptySet(); onClearCurrentSession(); showClear = false }) { Text("清空消息", color = Color(0xFFE57373)) } },
-        dismissButton = { TextButton(onClick = { showClear = false }) { Text("取消") } })
-    if (showModelPicker) AlertDialog(onDismissRequest={showModelPicker=false},title={Text("切换模型")},text={if(modelProfiles.isEmpty()) Text("请先在设置中添加推理模型",color=Muted) else Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) { modelProfiles.forEach { p -> Text("${p.name} · ${p.model}",color=MainText,modifier=Modifier.fillMaxWidth().clickable { dismissKeyboard(); onSelectModel(p);showModelPicker=false }.padding(vertical=10.dp)) } }},confirmButton={TextButton(onClick={dismissKeyboard();showModelPicker=false;openSettings()}) { Text("管理模型") }})
+        confirmButton = { HyperCatTextButton(onClick = { dismissKeyboard(); (messages as? androidx.compose.runtime.snapshots.SnapshotStateList<ChatLine>)?.clear(); selectedMessageIndices = emptySet(); onClearCurrentSession(); showClear = false }) { Text("清空消息", color = Color(0xFFE57373)) } },
+        dismissButton = { HyperCatTextButton(onClick = { showClear = false }) { Text("取消") } })
+    if (showModelPicker) HyperCatDialog(onDismissRequest={showModelPicker=false},title={Text("切换模型")},text={if(modelProfiles.isEmpty()) Text("请先在设置中添加推理模型",color=Muted) else Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) { modelProfiles.forEach { p -> Text("${p.name} · ${p.model}",color=MainText,modifier=Modifier.fillMaxWidth().clickable { dismissKeyboard(); onSelectModel(p);showModelPicker=false }.padding(vertical=10.dp)) } }},confirmButton={HyperCatTextButton(onClick={dismissKeyboard();showModelPicker=false;openSettings()}) { Text("管理模型") }})
     if (showCallInfo) Dialog(
         onDismissRequest = {
             endCall()
@@ -4591,12 +4591,12 @@ private fun AvatarSettingsPage(
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { selectedIndex = (selectedIndex - 1 + characters.size).mod(characters.size) }) { Text("‹ 上一个") }
+                    HyperCatTextButton(onClick = { selectedIndex = (selectedIndex - 1 + characters.size).mod(characters.size) }) { Text("‹ 上一个") }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(selected.second, color = MainText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text("${selectedIndex + 1} / ${characters.size}", color = Muted, fontSize = 11.sp)
                     }
-                    TextButton(onClick = { selectedIndex = (selectedIndex + 1).mod(characters.size) }) { Text("下一个 ›") }
+                    HyperCatTextButton(onClick = { selectedIndex = (selectedIndex + 1).mod(characters.size) }) { Text("下一个 ›") }
                 }
                 Text("性格介绍", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -4615,7 +4615,7 @@ private fun AvatarSettingsPage(
                 )
                 OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(16) },
                     label = { Text("自定义名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(onClick = {
+                HyperCatButton(onClick = {
                     // Preview selection is a draft only. Persist only after an explicit save tap.
                     Live2DModelStore.select(context, selected.first)
                     onAvatarIdChange(selected.first)
@@ -4678,12 +4678,12 @@ private fun AvatarSettingsPage(
                     color = rearBackgroundColor,
                     onColorChange = onRearBackgroundColorChange
                 )
-                Button(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                HyperCatButton(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("确认并同步背屏背景")
                 }
                 Text("仅支持具备背屏的 Xiaomi Pro 系列设备。需要先启动 Shizuku 并授权。首次部署后，还需在系统背屏卡片管理中重新应用卡片。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                OutlinedButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
+                HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
             }
         }
         }
@@ -4913,7 +4913,7 @@ private fun SettingsPage(
         if (selectedSettingsCategory == "外观与主题") {
             SettingsAction("Aa", "应用字号", "调整聊天内容与设置页面的文字大小") { showFontSizeDialog = true }
             if (showFontSizeDialog) {
-                AlertDialog(
+                HyperCatDialog(
                     onDismissRequest = { showFontSizeDialog = false },
                     title = { Text("应用字号") },
                     text = {
@@ -4925,10 +4925,10 @@ private fun SettingsPage(
                                 Text("大", color = Muted, fontSize = 18.sp)
                             }
                             Text("字号比例：${(appFontScale * 100).toInt()}%", color = Muted, fontSize = 12.sp)
-                            TextButton(onClick = { onAppFontScale(1.0f) }) { Text("恢复默认") }
+                            HyperCatTextButton(onClick = { onAppFontScale(1.0f) }) { Text("恢复默认") }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { showFontSizeDialog = false }) { Text("完成") } }
+                    confirmButton = { HyperCatTextButton(onClick = { showFontSizeDialog = false }) { Text("完成") } }
                 )
             }
         }
@@ -5019,7 +5019,7 @@ private fun SettingsPage(
                     if (visionProfiles.isEmpty()) Text("暂无视觉模型，点击＋添加。", color = Muted, fontSize = 11.sp)
                     Text("只有你询问画面时才发送当前帧，不会持续上传视频。", color = Muted, fontSize = 10.sp)
                 }
-                Button(onClick = {
+                HyperCatButton(onClick = {
                     onSave()
                     modelProfiles.firstOrNull { it.name == pendingInferenceName }?.let { onSelectProfile(it) }
                     asrProfiles.firstOrNull { it.name == pendingAsrName }?.let { item ->
@@ -5036,7 +5036,7 @@ private fun SettingsPage(
                 if (modelEditorCategory.isNotBlank()) {
                     val inferenceEditor = modelEditorCategory == "推理模型"
                     val ttsEditor = modelEditorCategory == "TTS"
-                    AlertDialog(
+                    HyperCatDialog(
                         onDismissRequest = { modelEditorCategory = "" },
                         title = { Text(if (modelEditorOriginalName.isBlank()) "新增${modelEditorCategory}" else "编辑${modelEditorCategory}") },
                         text = {
@@ -5068,7 +5068,7 @@ private fun SettingsPage(
                             }
                         },
                         confirmButton = {
-                            TextButton(onClick = {
+                            HyperCatTextButton(onClick = {
                                 val reuseVision = modelEditorCategory == "视觉模型" && modelEditorProvider == "复用推理模型"
                                 if (modelEditorName.isNotBlank() && (reuseVision || modelEditorEndpoint.isNotBlank() && modelEditorModel.isNotBlank()) && (modelEditorRealtimeProtocol != "openai_realtime" || modelEditorRealtimeEndpoint.startsWith("wss://"))) {
                                     when (modelEditorCategory) {
@@ -5091,7 +5091,7 @@ private fun SettingsPage(
                                 }
                             }) { Text("保存模型") }
                         },
-                        dismissButton = { TextButton(onClick = { modelEditorCategory = "" }) { Text("取消") } }
+                        dismissButton = { HyperCatTextButton(onClick = { modelEditorCategory = "" }) { Text("取消") } }
                     )
                 }
                 Text("密钥目前保存在应用私有配置中；模型推理请求与密钥加密存储仍需后续接入。", color = Muted, fontSize = 10.sp)
@@ -5232,21 +5232,21 @@ private fun SettingsPage(
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text("发现新版本 ${latestRelease.version}", color = MainText, fontWeight = FontWeight.Bold)
                     if (latestRelease.notes.isNotBlank()) Text(latestRelease.notes, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                    Button(onClick = { openUrl(latestRelease.url) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("前往 GitHub 下载更新") }
+                    HyperCatButton(onClick = { openUrl(latestRelease.url) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("前往 GitHub 下载更新") }
                 }
             }
         }
         }
 
     }
-    if (showPetNameDialog) AlertDialog(
+    if (showPetNameDialog) HyperCatDialog(
         onDismissRequest = { showPetNameDialog = false },
         title = { Text("给虚拟形象取个名字") },
         text = { OutlinedTextField(value = avatarNameDraft, onValueChange = { avatarNameDraft = it.take(16) }, singleLine = true, label = { Text("虚拟形象名称") }) },
-        confirmButton = { TextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
+        confirmButton = { HyperCatTextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
+        dismissButton = { HyperCatTextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
     )
-    if (showMemoryDialog) AlertDialog(
+    if (showMemoryDialog) HyperCatDialog(
         onDismissRequest = { showMemoryDialog = false },
         title = { Text("Agent 长期记忆 · ${savedNotes.size}") },
         text = {
@@ -5254,21 +5254,21 @@ private fun SettingsPage(
                 Text("保存的记忆会作为后续对话的背景信息。你也可以在聊天中发送“记住：……”快速添加。", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = memoryDraft, onValueChange = { memoryDraft = it.take(500) }, label = { Text("添加一条长期记忆") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                Button(onClick = { if (memoryDraft.isNotBlank()) { onSaveNote(memoryDraft.trim()); memoryDraft = "" } }, enabled = memoryDraft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存记忆") }
+                HyperCatButton(onClick = { if (memoryDraft.isNotBlank()) { onSaveNote(memoryDraft.trim()); memoryDraft = "" } }, enabled = memoryDraft.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("保存记忆") }
                 Text("已保存 ${savedNotes.size} 条", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 8.dp))
                 savedNotes.forEach { memory ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(memory, color = MainText, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onDeleteNote(memory) }) { Text("删除", color = Color(0xFFE07878)) }
+                        HyperCatTextButton(onClick = { onDeleteNote(memory) }) { Text("删除", color = Color(0xFFE07878)) }
                     }
                     Divider(color = GlassBorder.copy(alpha = .4f))
                 }
-                if (savedNotes.isNotEmpty()) TextButton(onClick = { savedNotes.toList().forEach(onDeleteNote) }) { Text("清空全部记忆", color = Color(0xFFE07878)) }
+                if (savedNotes.isNotEmpty()) HyperCatTextButton(onClick = { savedNotes.toList().forEach(onDeleteNote) }) { Text("清空全部记忆", color = Color(0xFFE07878)) }
             }
         },
-        confirmButton = { TextButton(onClick = { showMemoryDialog = false }) { Text("完成") } }
+        confirmButton = { HyperCatTextButton(onClick = { showMemoryDialog = false }) { Text("完成") } }
     )
-    if (showSkillDialog) AlertDialog(
+    if (showSkillDialog) HyperCatDialog(
         onDismissRequest = { showSkillDialog = false },
         title = { Text("技能库 · ${skills.size}") },
         text = {
@@ -5278,7 +5278,7 @@ private fun SettingsPage(
                 OutlinedTextField(value = skillName, onValueChange = { skillName = it.take(60) }, label = { Text("技能名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = skillDescription, onValueChange = { skillDescription = it.take(300) }, label = { Text("技能简介（选填）") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = skillInstructions, onValueChange = { skillInstructions = it.take(30000) }, label = { Text("技能指令 / 工作流程") }, minLines = 4, modifier = Modifier.fillMaxWidth())
-                Button(onClick = {
+                HyperCatButton(onClick = {
                     if (skillName.isNotBlank() && skillInstructions.isNotBlank()) {
                         skills.removeAll { it.name.equals(skillName.trim(), true) }
                         skills.add(0, SkillProfile(skillName.trim(), skillDescription.trim(), skillInstructions.trim()))
@@ -5287,7 +5287,7 @@ private fun SettingsPage(
                         skillStatus = "技能已保存"
                     }
                 }, enabled = skillName.isNotBlank() && skillInstructions.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("创建并保存技能") }
-                OutlinedButton(onClick = { skillImporter.launch(arrayOf("application/json", "text/markdown", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("从文件导入技能") }
+                HyperCatOutlineButton(onClick = { skillImporter.launch(arrayOf("application/json", "text/markdown", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("从文件导入技能") }
                 Text(skillStatus, color = Muted, fontSize = 11.sp)
                 if (skills.isNotEmpty()) {
                     Divider(color = GlassBorder)
@@ -5298,7 +5298,7 @@ private fun SettingsPage(
                                 Text(skill.name, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(skill.description.ifBlank { skill.instructions.take(90) }, color = Muted, fontSize = 10.sp, maxLines = 2)
                             }
-                            TextButton(onClick = {
+                            HyperCatTextButton(onClick = {
                                 skills.remove(skill)
                                 persistSkills()
                                 skillStatus = "已删除：${skill.name}"
@@ -5308,15 +5308,15 @@ private fun SettingsPage(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { showSkillDialog = false }) { Text("完成") } }
+        confirmButton = { HyperCatTextButton(onClick = { showSkillDialog = false }) { Text("完成") } }
     )
-    if (showSecurityDetail) AlertDialog(
+    if (showSecurityDetail) HyperCatDialog(
         onDismissRequest = { showSecurityDetail = false },
         title = { Text(securityDetailTitle) },
         text = { Text(securityDetailText + "\\n\\n当前开关仅保存应用内授权状态；涉及系统级文件或设备权限时，仍会通过 Android 系统授权流程单独申请。", color = Muted) },
-        confirmButton = { TextButton(onClick = { showSecurityDetail = false }) { Text("知道了") } }
+        confirmButton = { HyperCatTextButton(onClick = { showSecurityDetail = false }) { Text("知道了") } }
     )
-    if (showPluginDialog) AlertDialog(
+    if (showPluginDialog) HyperCatDialog(
         onDismissRequest = { showPluginDialog = false },
         title = { Text("第三方插件") },
         text = { Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
@@ -5336,7 +5336,7 @@ private fun SettingsPage(
                 FilterChip(selected = pluginMethod == "POST", onClick = { pluginMethod = "POST" }, label = { Text("POST") })
             }
             OutlinedTextField(value = pluginApiKey, onValueChange = { pluginApiKey = it.take(500) }, label = { Text("API Key（选填）") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            Button(onClick = {
+            HyperCatButton(onClick = {
                 val url = pluginEndpoint.trim()
                 if (pluginName.isNotBlank() && url.startsWith("https://")) {
                     val item = ThirdPartyPlugin(pluginName.trim(), pluginDescription.trim(), url, pluginMethod, pluginApiKey.trim(), false)
@@ -5347,7 +5347,7 @@ private fun SettingsPage(
                     pluginStatus = "插件已添加，默认未启用"
                 } else pluginStatus = "请填写名称，并使用 HTTPS API 地址"
             }, enabled = pluginName.isNotBlank() && pluginEndpoint.startsWith("https://"), modifier = Modifier.fillMaxWidth()) { Text("添加插件") }
-            OutlinedButton(onClick = { focusManager.clearFocus(force = true); keyboardController?.hide(); pluginImporter.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("导入 JSON 插件清单") }
+            HyperCatOutlineButton(onClick = { focusManager.clearFocus(force = true); keyboardController?.hide(); pluginImporter.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("导入 JSON 插件清单") }
             Text(pluginStatus, color = Muted, fontSize = 10.sp)
             Divider(color = GlassBorder)
             Text("已接入插件 · \${plugins.size}", color = MainText, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
@@ -5364,15 +5364,15 @@ private fun SettingsPage(
                         if (index >= 0) plugins[index] = item.copy(enabled = enabled)
                         persistPlugins()
                     })
-                    TextButton(onClick = { plugins.remove(item); persistPlugins(); pluginStatus = "已移除：\${item.name}" }) { Text("删除") }
+                    HyperCatTextButton(onClick = { plugins.remove(item); persistPlugins(); pluginStatus = "已移除：\${item.name}" }) { Text("删除") }
                 }
                 Divider(color = GlassBorder.copy(alpha = .4f))
             }
             Text("清单格式：{ name, description, endpoint, method, apiKey }。仅接受 HTTPS 远程地址；导入后默认关闭。不要导入来源不明的 API Key。", color = Muted, fontSize = 10.sp)
         } },
-        confirmButton = { TextButton(onClick = { showPluginDialog = false }) { Text("完成") } }
+        confirmButton = { HyperCatTextButton(onClick = { showPluginDialog = false }) { Text("完成") } }
     )
-    if (showMcpDialog) AlertDialog(
+    if (showMcpDialog) HyperCatDialog(
         onDismissRequest = { showMcpDialog = false },
         title = { Text("MCP 服务设置") },
         text = { Column {
@@ -5381,10 +5381,10 @@ private fun SettingsPage(
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = mcpEndpoint, onValueChange = { mcpEndpoint = it }, label = { Text("服务地址 / URL") }, singleLine = true)
         } },
-        confirmButton = { TextButton(onClick = { prefs.edit().putString("mcp_name", mcpName.trim()).putString("mcp_endpoint", mcpEndpoint.trim()).apply(); showMcpDialog = false }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = { showMcpDialog = false }) { Text("取消") } }
+        confirmButton = { HyperCatTextButton(onClick = { prefs.edit().putString("mcp_name", mcpName.trim()).putString("mcp_endpoint", mcpEndpoint.trim()).apply(); showMcpDialog = false }) { Text("保存") } },
+        dismissButton = { HyperCatTextButton(onClick = { showMcpDialog = false }) { Text("取消") } }
     )
-    if (showTaskDialog) AlertDialog(
+    if (showTaskDialog) HyperCatDialog(
         onDismissRequest = { showTaskDialog = false },
         title = { Text("创建定时任务") },
         text = { Column {
@@ -5394,7 +5394,7 @@ private fun SettingsPage(
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = taskDelayMinutes, onValueChange = { taskDelayMinutes = it.filter { ch -> ch.isDigit() }.take(5) }, label = { Text("多少分钟后提醒") }, singleLine = true)
         } },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { HyperCatTextButton(onClick = {
             val minutes = taskDelayMinutes.toLongOrNull()
             if (taskTitle.isNotBlank() && minutes != null && minutes > 0) {
                 val data = androidx.work.workDataOf("task_title" to taskTitle.trim(), "task_note" to "你设置的定时任务时间到了。")
@@ -5406,23 +5406,23 @@ private fun SettingsPage(
                 showTaskDialog = false
             }
         }) { Text("创建提醒") } },
-        dismissButton = { TextButton(onClick = { showTaskDialog = false }) { Text("取消") } }
+        dismissButton = { HyperCatTextButton(onClick = { showTaskDialog = false }) { Text("取消") } }
     )
-    if (showHelpDialog) AlertDialog(
+    if (showHelpDialog) HyperCatDialog(
         onDismissRequest = { showHelpDialog = false },
         title = { Text("帮助与反馈") },
         text = { Text("HyperCat AI 项目主页、问题反馈和版本发布均通过 GitHub 提供。若遇到问题，请提交设备型号、系统版本和复现步骤。", color = Muted) },
-        confirmButton = { TextButton(onClick = { showHelpDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/issues") }) { Text("提交反馈") } },
-        dismissButton = { TextButton(onClick = { showHelpDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next") }) { Text("项目主页") } }
+        confirmButton = { HyperCatTextButton(onClick = { showHelpDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/issues") }) { Text("提交反馈") } },
+        dismissButton = { HyperCatTextButton(onClick = { showHelpDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next") }) { Text("项目主页") } }
     )
-    if (showDocsDialog) AlertDialog(
+    if (showDocsDialog) HyperCatDialog(
         onDismissRequest = { showDocsDialog = false },
         title = { Text("项目文档") },
         text = { Text("选择要查看的项目资料。文档将在浏览器中打开，内容与 GitHub 仓库保持同步。", color = Muted) },
-        confirmButton = { TextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/blob/main/README.md") }) { Text("项目 README") } },
+        confirmButton = { HyperCatTextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/blob/main/README.md") }) { Text("项目 README") } },
         dismissButton = { Row {
-            TextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/releases") }) { Text("版本更新") }
-            TextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next#agent-核心能力") }) { Text("使用文档") }
+            HyperCatTextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next/releases") }) { Text("版本更新") }
+            HyperCatTextButton(onClick = { showDocsDialog = false; openUrl("https://github.com/yanglin950915-sketch/HyperCatAI-next#agent-核心能力") }) { Text("使用文档") }
         } }
     )
 }
@@ -5459,44 +5459,35 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
     val keyboardController = LocalSoftwareKeyboardController.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) .965f else 1f,
-        animationSpec = spring(dampingRatio = .62f, stiffness = 720f),
-        label = "settings-row-scale"
-    )
-    val pressTint by animateFloatAsState(
-        targetValue = if (pressed) .16f else 0f,
-        animationSpec = tween(durationMillis = 95),
-        label = "settings-row-tint"
-    )
-    Column(Modifier.fillMaxWidth()) {
+    val pressScale by animateFloatAsState(if (pressed) .975f else 1f, spring(dampingRatio = .58f, stiffness = 620f), label = "settings-row-scale")
+    val sheen by animateFloatAsState(if (pressed) .20f else 0f, tween(110), label = "settings-row-sheen")
+    val iconLift by animateFloatAsState(if (pressed) 1.5f else 0f, spring(dampingRatio = .55f, stiffness = 700f), label = "settings-row-icon-lift")
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(
-            Modifier.fillMaxWidth()
-                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-                .clip(RoundedCornerShape(11.dp))
-                .background(Cyan.copy(alpha = pressTint))
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null
-                ) {
+            Modifier.fillMaxWidth().graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .clip(RoundedCornerShape(15.dp))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = if (appDarkState) .92f else .88f), Panel.copy(alpha = if (appDarkState) .98f else .96f))))
+                .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GlassBorder.copy(alpha = .95f), GlassBorder.copy(alpha = .42f))), RoundedCornerShape(15.dp))
+                .background(Cyan.copy(alpha = sheen))
+                .clickable(interactionSource = interactionSource, indication = null) {
                     focusManager.clearFocus(force = true)
                     keyboardController?.hide()
                     onClick()
-                }
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                }.padding(horizontal = 12.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(31.dp).clip(RoundedCornerShape(9.dp)).background(Panel2), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).graphicsLayer { translationY = -iconLift }.clip(RoundedCornerShape(11.dp))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Cyan.copy(alpha = .18f), Panel2.copy(alpha = .82f))))
+                .border(1.dp, GlassBorder.copy(alpha = .8f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                 Text(icon, fontSize = 15.sp, color = Cyan, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
                 Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 2)
             }
-            Text("›", color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Medium)
+            Text("›", color = Muted.copy(alpha = if (pressed) 1f else .8f), fontSize = 22.sp, fontWeight = FontWeight.Light)
         }
-        Divider(color = GlassBorder.copy(alpha = .65f), thickness = 0.6.dp)
     }
 }
 
@@ -5516,4 +5507,81 @@ private fun ConfigField(label: String, value: String, onValue: (String) -> Unit,
         }
     }
     Spacer(Modifier.height(13.dp))
+}
+
+
+/** Shared custom dialog surface; removes stock Android/Material alert styling app-wide. */
+@Composable
+private fun HyperCatDialog(
+    onDismissRequest: () -> Unit,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null
+) {
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(.92f).border(1.dp, GlassBorder, RoundedCornerShape(25.dp)),
+            color = Panel, shape = RoundedCornerShape(25.dp), tonalElevation = 0.dp, shadowElevation = 22.dp
+        ) {
+            Column(Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = if (appDarkState) .62f else .58f), Panel, Panel))).padding(horizontal = 21.dp, vertical = 20.dp)) {
+                if (title != null) {
+                    CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MainText) {
+                        ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), content = title)
+                    }
+                    Spacer(Modifier.height(13.dp))
+                }
+                if (text != null) {
+                    CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MainText) {
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(color = MainText, fontSize = 13.sp, lineHeight = 19.sp), content = text)
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    if (dismissButton != null) dismissButton()
+                    Spacer(Modifier.width(7.dp))
+                    confirmButton()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HyperCatButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .965f else 1f, spring(dampingRatio = .48f, stiffness = 760f), label = "primary-button-scale")
+    val highlight by animateFloatAsState(if (pressed && enabled) .22f else 0f, tween(100), label = "primary-button-highlight")
+    Box(modifier.defaultMinSize(minHeight = 46.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(15.dp))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF505357), Color(0xFF303337))))
+        .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = highlight))
+        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
+    }
+}
+
+@Composable
+private fun HyperCatOutlineButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, spring(dampingRatio = .5f, stiffness = 720f), label = "outline-button-scale")
+    Box(modifier.defaultMinSize(minHeight = 40.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(13.dp))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = .9f), Panel)))
+        .border(1.dp, GlassBorder.copy(alpha = if (pressed) 1f else .9f), RoundedCornerShape(13.dp))
+        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
+    }
+}
+
+@Composable
+private fun HyperCatTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content: @Composable RowScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, spring(dampingRatio = .45f, stiffness = 800f), label = "text-button-scale")
+    val tint by animateFloatAsState(if (pressed && enabled) .13f else 0f, tween(90), label = "text-button-tint")
+    Row(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(11.dp)).background(Cyan.copy(alpha = tint))
+        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
 }
