@@ -1294,8 +1294,15 @@ private fun HyperCatApp() {
         if (rearAvatarState.updatedAt > 0L) {
             val isAvatarInteractionEvent = rearAvatarState.userText.startsWith("[背屏互动") || rearAvatarState.userText.startsWith("[互动")
             if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
-                ensureInteractionSession("背屏互动")
-                messages.add(ChatLine("[背屏互动] 背屏与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                val isRearInteraction = rearAvatarState.userText.startsWith("[背屏互动")
+                ensureInteractionSession(if (isRearInteraction) "背屏互动" else "虚拟形象互动")
+                messages.add(
+                    ChatLine(
+                        if (isRearInteraction) "[背屏互动] 背屏与虚拟形象互动" else "[互动] 与虚拟形象互动",
+                        fromUser = false,
+                        isSystemEvent = true
+                    )
+                )
             }
             avatarName = rearAvatarState.avatarName
             avatarMood = rearAvatarState.mood
