@@ -1736,7 +1736,7 @@ private fun HyperCatApp() {
                                                             "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
                                                             "device_action" to { args, output ->
                                                                 output.startsWith("已执行手机操作：") &&
-                                                                    HyperCatAccessibilityService.verifyLastAction(args.optString("command"))
+                                                                    AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))?.let(HyperCatAccessibilityService::verifyLastAction) == true
                                                             }
                                                         )
                                                     )
@@ -2304,7 +2304,7 @@ private fun HyperCatApp() {
                                     "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
                                     "device_action" to { args, output ->
                                                                 output.startsWith("已执行手机操作：") &&
-                                                                    HyperCatAccessibilityService.verifyLastAction(args.optString("command"))
+                                                                    AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))?.let(HyperCatAccessibilityService::verifyLastAction) == true
                                                             }
                                 )
                             )
