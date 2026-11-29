@@ -143,7 +143,7 @@ object AgentDeviceTools {
             value.contains("回到桌面") || value.contains("返回桌面") -> "回到桌面"
             value.contains("最近任务") -> "最近任务"
             value.contains("下拉通知栏") || value == "打开通知栏" -> "下拉通知栏"
-            value.contains("快捷设置") || value.contains("控制中心") -> "打开快速设置"
+            value.contains("快捷设置") || value.contains("快速设置") || value.contains("控制中心") -> "打开快速设置"
             value.contains("向上滑动") || value == "上滑" -> "向上滑动"
             value.contains("向下滑动") || value == "下滑" -> "向下滑动"
             value.startsWith("点击") -> value
