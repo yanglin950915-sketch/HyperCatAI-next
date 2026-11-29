@@ -3397,6 +3397,8 @@ private fun ChatPage(
                         colors = MenuDefaults.itemColors(textColor = Color(0xFFE27C7C), leadingIconColor = Color(0xFFE27C7C))
                     )
                 }
+            }
+        }
         if (!configured) {
             Spacer(Modifier.height(12.dp))
             Surface(Modifier.fillMaxWidth().clickable(onClick = openSettings), color = Panel2, shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
