@@ -1190,7 +1190,15 @@ private fun HyperCatApp() {
                 val result = when {
                     !hasLocation -> "未授予位置权限，无法获取当地天气。请允许位置访问，或直接告诉我城市名称。"
                     !precise -> "目前仅授予了大致位置权限，系统可能把你定位到附近其他城市。为避免返回错误天气，请在系统设置中为 HyperCat AI 开启“精确位置”，然后重试。"
-                    else -> withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(context) }
+                    else -> withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(
+                        context,
+                        modelWeatherFallback = if (saved && endpoint.isNotBlank() && model.isNotBlank()) { evidence ->
+                            requestModelReply(
+                                context, endpoint, model, apiKey,
+                                listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\\n\\n$evidence", true))
+                            ).text
+                        } else null
+                    ) }
                 }
                 val display = result
                 appendAgentReply(context, messages, display)
@@ -1493,7 +1501,16 @@ private fun HyperCatApp() {
                                     scope.launch {
                                         isThinking = true
                                         try {
-                                            val weatherReply = withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(context, requestedPlace.ifBlank { null }) }
+                                            val weatherReply = withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(
+                                                context,
+                                                requestedPlace.ifBlank { null },
+                                                if (saved && endpoint.isNotBlank() && model.isNotBlank()) { evidence ->
+                                                    requestModelReply(
+                                                        context, endpoint, model, apiKey,
+                                                        listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\\n\\n$evidence", true))
+                                                    ).text
+                                                } else null
+                                            ) }
                                             appendAgentReply(context, messages, weatherReply)
                                             avatarReply = weatherReply
                                             avatarMood = "happy"
