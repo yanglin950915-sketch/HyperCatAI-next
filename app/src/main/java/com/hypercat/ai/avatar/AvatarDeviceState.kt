@@ -315,7 +315,6 @@ fun AvatarStatusBadges(modifier: Modifier = Modifier, rearControls: Boolean = fa
                 runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
         )
-        AvatarStatusBadge(if (s.steps >= 0) "👣 " + s.steps else "👣 --")
     }
     if (rearControls) {
         Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
