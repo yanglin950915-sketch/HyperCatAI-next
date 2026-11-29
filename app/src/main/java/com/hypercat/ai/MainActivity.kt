@@ -4885,12 +4885,19 @@ private fun SettingsPage(
                 }
                 Spacer(Modifier.width(4.dp))
             } else {
-                Box(Modifier.width(5.dp).height(38.dp).clip(RoundedCornerShape(5.dp)).background(Cyan))
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (appDarkState) Color(0xFF252B31) else Color(0xFFE7EDF2))
+                        .border(1.dp, GlassBorder, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("H", color = ActionAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+                }
                 Spacer(Modifier.width(12.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("HYPERCAT  /  PERSONAL AI", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text(if (selectedSettingsCategory.isBlank()) "设置中心" else selectedSettingsCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("HyperCat", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .25.sp)
+                Text(if (selectedSettingsCategory.isBlank()) "设置" else selectedSettingsCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (selectedSettingsCategory.isBlank()) {
@@ -5452,11 +5459,11 @@ private fun SettingsSectionHeader(title: String, subtitle: String) {
 @Composable
 private fun SettingsListGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        color = Panel,
-        shape = RoundedCornerShape(17.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+        color = if (appDarkState) Color(0xFF1B1D20) else Color(0xFFF0F1F2),
+        shape = RoundedCornerShape(19.dp),
+        tonalElevation = 0.dp
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 7.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), content = content)
     }
 }
 
@@ -5466,35 +5473,54 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
     val keyboardController = LocalSoftwareKeyboardController.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) .975f else 1f, spring(dampingRatio = .58f, stiffness = 620f), label = "settings-row-scale")
-    val sheen by animateFloatAsState(if (pressed) .20f else 0f, tween(110), label = "settings-row-sheen")
-    val iconLift by animateFloatAsState(if (pressed) 1.5f else 0f, spring(dampingRatio = .55f, stiffness = 700f), label = "settings-row-icon-lift")
-    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    val pressScale by animateFloatAsState(
+        if (pressed) .985f else 1f,
+        spring(dampingRatio = .72f, stiffness = 680f),
+        label = "settings-row-scale"
+    )
+    val rowTint by androidx.compose.animation.animateColorAsState(
+        if (pressed) ActionAccent.copy(alpha = if (appDarkState) .10f else .08f) else Color.Transparent,
+        tween(120),
+        label = "settings-row-tint"
+    )
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-                .clip(RoundedCornerShape(15.dp))
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = if (appDarkState) .92f else .88f), Panel.copy(alpha = if (appDarkState) .98f else .96f))))
-                .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GlassBorder.copy(alpha = .95f), GlassBorder.copy(alpha = .42f))), RoundedCornerShape(15.dp))
-                .background(Cyan.copy(alpha = sheen))
+            Modifier.fillMaxWidth()
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .clip(RoundedCornerShape(13.dp))
+                .background(rowTint)
                 .clickable(interactionSource = interactionSource, indication = null) {
                     focusManager.clearFocus(force = true)
                     keyboardController?.hide()
                     onClick()
-                }.padding(horizontal = 12.dp, vertical = 13.dp),
+                }
+                .padding(horizontal = 5.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(36.dp).graphicsLayer { translationY = -iconLift }.clip(RoundedCornerShape(11.dp))
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Cyan.copy(alpha = .18f), Panel2.copy(alpha = .82f))))
-                .border(1.dp, GlassBorder.copy(alpha = .8f), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                Text(icon, fontSize = 15.sp, color = Cyan, fontWeight = FontWeight.SemiBold)
+            Box(
+                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                    .background(if (appDarkState) Color(0xFF292D32) else Color(0xFFE2E7EB)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(icon, fontSize = 15.sp, color = ActionAccent, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.width(13.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
-                Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 2)
+                Text(title, color = MainText, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
+                Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
             }
-            Text("›", color = Muted.copy(alpha = if (pressed) 1f else .8f), fontSize = 22.sp, fontWeight = FontWeight.Light)
+            Icon(
+                imageVector = Icons.Outlined.ArrowBack,
+                contentDescription = null,
+                tint = Muted.copy(alpha = .72f),
+                modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = 180f }
+            )
         }
+        Divider(
+            modifier = Modifier.padding(start = 51.dp),
+            color = GlassBorder.copy(alpha = if (appDarkState) .42f else .72f),
+            thickness = .55.dp
+        )
     }
 }
 
@@ -5648,24 +5674,44 @@ private fun HyperCatSwitch(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 3.dp, spring(dampingRatio = .62f, stiffness = 680f), label = "switch-thumb-position")
-    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, spring(dampingRatio = .5f, stiffness = 760f), label = "switch-press-scale")
+    val thumbOffset by animateDpAsState(
+        if (checked) 23.dp else 3.dp,
+        spring(dampingRatio = .78f, stiffness = 820f),
+        label = "switch-thumb-position"
+    )
+    val scale by animateFloatAsState(
+        if (pressed && enabled) .96f else 1f,
+        spring(dampingRatio = .72f, stiffness = 760f),
+        label = "switch-press-scale"
+    )
     val trackColor by androidx.compose.animation.animateColorAsState(
-        targetValue = if (checked) ActionAccent else Panel2,
-        animationSpec = tween(180), label = "switch-track-color"
+        targetValue = when {
+            !enabled -> Panel2.copy(alpha = .55f)
+            checked -> ActionAccent
+            else -> if (appDarkState) Color(0xFF3A3D41) else Color(0xFFD5D8DB)
+        },
+        animationSpec = tween(190),
+        label = "switch-track-color"
     )
     Box(
-        Modifier.size(width = 48.dp, height = 29.dp)
+        Modifier.size(width = 54.dp, height = 32.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(50))
             .background(trackColor)
-            .border(1.dp, if (checked) ActionAccent.copy(alpha = .75f) else GlassBorder, RoundedCornerShape(50))
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled) { onCheckedChange(!checked) }
+            .border(
+                1.dp,
+                if (checked) ActionAccent.copy(alpha = .55f) else GlassBorder.copy(alpha = .65f),
+                RoundedCornerShape(50)
+            )
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+                onCheckedChange(!checked)
+            }
     ) {
         Box(
-            Modifier.padding(start = thumbOffset, top = 4.dp)
-                .size(20.dp).shadow(2.dp, CircleShape)
-                .background(if (checked) Color.White else MainText.copy(alpha = .72f), CircleShape)
+            Modifier.padding(start = thumbOffset, top = 3.dp)
+                .size(24.dp)
+                .shadow(if (appDarkState) 2.dp else 1.dp, CircleShape)
+                .background(Color.White, CircleShape)
         )
     }
 }
