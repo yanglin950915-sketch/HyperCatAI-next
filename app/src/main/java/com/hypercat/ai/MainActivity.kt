@@ -181,6 +181,7 @@ import com.hypercat.ai.agent.AgentKnowledgeEngine
 import com.hypercat.ai.agent.AgentKnowledgeHit
 import com.hypercat.ai.agent.AgentKnowledgeSourceType
 import com.hypercat.ai.agent.AgentToolEngine
+import com.hypercat.ai.agent.AgentToolRisk
 import com.hypercat.ai.agent.AgentToolGate
 import com.hypercat.ai.agent.AgentModelToolCall
 import com.hypercat.ai.agent.AgentModelToolProtocol
@@ -711,37 +712,6 @@ private suspend fun requestModelReply(
 }
 
 
-private fun createAgentPlanRunner(
-    context: Context,
-    gate: AgentToolEngine,
-    store: AgentPlanStore
-): AgentPlanRunner = AgentPlanRunner(
-    gate = gate,
-    store = store,
-    executors = mapOf(
-        "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
-        "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
-        "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
-        "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
-        "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
-        "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
-        "device_action" to { args ->
-            val command = args.optString("command").trim()
-            require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
-            withContext(Dispatchers.Main.immediate) {
-                AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
-            }
-        }
-    ),
-    postconditionVerifiers = mapOf(
-        "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-        "device_action" to { args, output ->
-            output.startsWith("已执行手机操作：") &&
-                AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))
-                    ?.let(HyperCatAccessibilityService::verifyLastAction) == true
-        }
-    )
-)
 
 
 private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, voice: String, input: String, speed: Float): ByteArray {
