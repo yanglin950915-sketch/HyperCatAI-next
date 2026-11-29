@@ -62,22 +62,39 @@ class AgentDocumentParser(private val context: Context) {
     private fun parsePdf(bytes: ByteArray): ParsedAgentDocument {
         PDFBoxResourceLoader.init(context)
         PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
-            val text = PDFTextStripper().apply {
-                sortByPosition = true
-                startPage = 1
-                endPage = document.numberOfPages
-            }.getText(document)
-            val extracted = if (text.trim().length >= 24) text else text + "\n" + runCatching { ocrPdfPages(bytes, document.numberOfPages) }.getOrElse {
-                if (text.isBlank()) throw IllegalStateException("PDF 没有可提取文本，扫描页 OCR 也未能完成：${it.message}")
-                ""
+            require(document.numberOfPages in 1..300) { "PDF 超过 300 页，本地解析已停止" }
+            val pageTexts = (1..document.numberOfPages).map { pageNumber ->
+                PDFTextStripper().apply {
+                    sortByPosition = true
+                    startPage = pageNumber
+                    endPage = pageNumber
+                }.getText(document).trim()
             }
-            return ParsedAgentDocument("", extracted, "application/pdf", document.numberOfPages)
+            // OCR only pages without a meaningful text layer, including mixed PDFs.
+            val pagesNeedingOcr = pageTexts.indices.filter { pageTexts[it].length < 18 }.toSet()
+            val textLayer = pageTexts.mapIndexedNotNull { index, value ->
+                value.takeIf { it.isNotBlank() }?.let { "[第 ${index + 1} 页文本层]\\n$it" }
+            }.joinToString("\\n")
+            if (pagesNeedingOcr.isEmpty()) {
+                return ParsedAgentDocument("", textLayer, "application/pdf", document.numberOfPages)
+            }
+            val ocrText = runCatching {
+                ocrPdfPages(bytes, document.numberOfPages, pagesNeedingOcr)
+            }.getOrElse { error ->
+                if (textLayer.isBlank()) {
+                    throw IllegalStateException("PDF 没有可提取文本，扫描页 OCR 也未能完成：${error.message}")
+                }
+                "[部分扫描页 OCR 未完成：${error.message}]"
+            }
+            return ParsedAgentDocument("", listOf(textLayer, ocrText).filter { it.isNotBlank() }.joinToString("\\n\\n"),
+                "application/pdf", document.numberOfPages)
         }
     }
 
-    /** OCR fallback for image-only/scanned PDFs, performed entirely on-device. */
-    private fun ocrPdfPages(bytes: ByteArray, pageCount: Int): String {
-        require(pageCount in 1..80) { "扫描版 PDF 超过 80 页，请先拆分文件" }
+    /** OCR fallback for image-only/scanned PDF pages, performed entirely on-device. */
+    private fun ocrPdfPages(bytes: ByteArray, pageCount: Int, pageIndices: Set<Int>): String {
+        require(pageCount in 1..300) { "PDF 超过 300 页，本地解析已停止" }
+        require(pageIndices.size <= 80) { "扫描页数量超过本地 OCR 限制" }
         val temp = File.createTempFile("hypercat-ocr-", ".pdf", context.cacheDir)
         temp.writeBytes(bytes)
         val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
@@ -85,7 +102,8 @@ class AgentDocumentParser(private val context: Context) {
             val output = StringBuilder()
             ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
-                    for (index in 0 until renderer.pageCount) {
+                    for (index in pageIndices.sorted()) {
+                        if (index !in 0 until renderer.pageCount) continue
                         renderer.openPage(index).use { page ->
                             val scale = minOf(1.0f, 1800f / maxOf(page.width, page.height).toFloat())
                             val width = (page.width * scale).toInt().coerceAtLeast(1)
@@ -98,8 +116,8 @@ class AgentDocumentParser(private val context: Context) {
                                     30, TimeUnit.SECONDS
                                 )
                                 if (recognized.text.isNotBlank()) {
-                                    output.append("\n[第 ${index + 1} 页 OCR]\n")
-                                        .append(recognized.text).append('\n')
+                                    output.append("\\n[第 ${index + 1} 页 OCR]\\n")
+                                        .append(recognized.text).append('\\n')
                                 }
                             } finally { bitmap.recycle() }
                         }
