@@ -1190,7 +1190,7 @@ private fun HyperCatApp() {
                 val result = when {
                     !hasLocation -> "未授予位置权限，无法获取当地天气。请允许位置访问，或直接告诉我城市名称。"
                     !precise -> "目前仅授予了大致位置权限，系统可能把你定位到附近其他城市。为避免返回错误天气，请在系统设置中为 HyperCat AI 开启“精确位置”，然后重试。"
-                    else -> withContext(Dispatchers.IO) { AgentDeviceTools.currentWeather(context) }
+                    else -> withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(context) }
                 }
                 val display = result
                 appendAgentReply(context, messages, display)
@@ -1493,7 +1493,7 @@ private fun HyperCatApp() {
                                     scope.launch {
                                         isThinking = true
                                         try {
-                                            val weatherReply = withContext(Dispatchers.IO) { AgentDeviceTools.currentWeather(context, requestedPlace.ifBlank { null }) }
+                                            val weatherReply = withContext(Dispatchers.IO) { AgentDeviceTools.currentWeatherWithFallback(context, requestedPlace.ifBlank { null }) }
                                             appendAgentReply(context, messages, weatherReply)
                                             avatarReply = weatherReply
                                             avatarMood = "happy"
