@@ -82,16 +82,9 @@ class AgentToolEngine(context: Context) {
 
     /** Approval is one-shot, expires quickly, and is bound to the exact tool + payload digest in storage. */
     fun consumeApproved(approvalId: String, expectedToolId: String): Result<String> = runCatching {
-        val stored = store.approval(approvalId) ?: error("审批记录不存在")
-        check(stored.status == AgentApprovalStatus.APPROVED.name) { "该操作尚未获批或已使用" }
-        check(stored.expiresAt >= System.currentTimeMillis()) {
-            store.updateApprovalStatus(approvalId, AgentApprovalStatus.EXPIRED.name)
-            "授权已过期，请重新确认"
-        }
-        check(stored.toolId == expectedToolId) { "授权与当前工具不匹配" }
-        val payload = AgentLocalVault.decrypt(stored.encryptedPayload)
-        check(store.updateApprovalStatus(approvalId, AgentApprovalStatus.CONSUMED.name)) { "无法更新授权状态" }
-        payload
+        val stored = store.consumeApproval(approvalId, expectedToolId, System.currentTimeMillis())
+            ?: error("授权不存在、已过期、工具不匹配或已经使用")
+        AgentLocalVault.decrypt(stored.encryptedPayload)
     }
 
     fun approve(approvalId: String): Boolean = updatePending(approvalId, AgentApprovalStatus.APPROVED)
