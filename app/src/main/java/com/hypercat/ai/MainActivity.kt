@@ -187,7 +187,6 @@ import com.hypercat.ai.agent.AgentOrchestrator
 import com.hypercat.ai.agent.AgentTurnResult
 import com.hypercat.ai.agent.EncryptedAgentTurnStore
 import com.hypercat.ai.agent.AgentMemoryConflict
-import com.hypercat.ai.agent.LocalAgentMemoryAdapter
 import com.hypercat.ai.agent.AgentSkill
 import com.hypercat.ai.agent.RuleBasedAgentSkillRegistry
 import com.hypercat.ai.agent.AgentDocumentParser
