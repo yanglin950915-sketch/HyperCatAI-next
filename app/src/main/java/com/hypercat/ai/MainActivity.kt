@@ -260,14 +260,14 @@ private object HyperCatMotion {
 }
 
 // Neutral graphite and porcelain surfaces with a clear, restrained tech-blue accent.
-private val Bg get() = if (appDarkState) Color(0xFF111719) else Color(0xFFF5F5F2)
-private val Panel get() = if (appDarkState) Color(0xFF1A2224) else Color(0xFFFFFEFC)
+private val Bg get() = if (appDarkState) Color(0xFF11151D) else Color(0xFFF5F5F2)
+private val Panel get() = if (appDarkState) Color(0xFF1A202B) else Color(0xFFFFFEFC)
 private val Panel2 get() = if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
 private val Cyan get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
 private val Muted get() = if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
 private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
 private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
-private val ActionAccent get() = if (appDarkState) Color(0xFF9CC8BC) else Color(0xFF397D70)
+private val ActionAccent get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
 private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
 private val UserBubble get() = if (appDarkState) Color(0xFF263D63) else Color(0xFFDCE8FF)
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF2F6FF) else Color(0xFF20375F)
@@ -1354,8 +1354,8 @@ private fun HyperCatApp() {
     val baseDensity = LocalDensity.current
     MaterialTheme(
         colorScheme = if (darkNow) darkColorScheme(
-            primary = Cyan, onPrimary = Color(0xFF10272B),
-            secondary = Muted, onSecondary = Color(0xFF10272B),
+            primary = Cyan, onPrimary = Color(0xFF102040),
+            secondary = Muted, onSecondary = Color(0xFF102040),
             background = Bg, onBackground = MainText,
             surface = Panel, onSurface = MainText,
             surfaceVariant = Panel2, onSurfaceVariant = Muted,
@@ -5237,7 +5237,7 @@ private fun SettingsPage(
             SettingsAction("↻", "检查更新", updateStatus) { onCheckUpdates() }
         }
         if (latestRelease != null && versionIsNewer(latestRelease.version, currentVersion)) {
-            Surface(color = if (appDarkState) Color(0xFF183A43) else Color(0xFFE1F5F4), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+            Surface(color = if (appDarkState) Color(0xFF1D3152) else Color(0xFFE8F0FF), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text("发现新版本 ${latestRelease.version}", color = MainText, fontWeight = FontWeight.Bold)
                     if (latestRelease.notes.isNotBlank()) Text(latestRelease.notes, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
