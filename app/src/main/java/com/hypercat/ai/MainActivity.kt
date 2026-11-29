@@ -175,6 +175,7 @@ import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
+import com.hypercat.ai.agent.AgentMemorySuggestionEngine
 import com.hypercat.ai.agent.AgentDocumentParser
 import com.hypercat.ai.agent.AgentKnowledgeEngine
 import com.hypercat.ai.agent.AgentKnowledgeHit
@@ -1186,6 +1187,7 @@ private fun HyperCatApp() {
     }
     val messages = remember { mutableStateListOf<ChatLine>() }
     var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
+    var pendingMemorySuggestions by remember { mutableStateOf(emptyList<AgentMemoryDraft>()) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
     // A reply may finish while the user is outside the Agent screen. Never replay it on re-entry.
@@ -1550,6 +1552,10 @@ private fun HyperCatApp() {
                                             )
                                         }
                                     }
+                                }
+                                else {
+                                    val suggestions = AgentMemorySuggestionEngine.suggest(value)
+                                    if (suggestions.isNotEmpty()) pendingMemorySuggestions = suggestions
                                 }
                             }
                             draft = ""
@@ -2122,6 +2128,39 @@ private fun HyperCatApp() {
         confirmButton = { HyperCatTextButton(enabled = !rearPickerBusy, onClick = { showRearPicker = false }) { Text("取消") } }
     )
         }
+    }
+    if (pendingMemorySuggestions.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingMemorySuggestions = emptyList() },
+            title = { Text("发现可保存的记忆") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("HyperCat AI 从这条消息中提取了以下候选内容。只有点击保存后，才会写入本机加密记忆库。", color = Muted, fontSize = 12.sp)
+                    pendingMemorySuggestions.forEach { suggestion ->
+                        Surface(color = Panel2, shape = RoundedCornerShape(10.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                Text(if (suggestion.type == AgentMemoryType.USER_PREFERENCE) "用户偏好" else "项目记忆", color = Cyan, fontSize = 10.sp)
+                                Text(suggestion.content, color = MainText, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                HyperCatTextButton(onClick = {
+                    val confirmed = pendingMemorySuggestions.toList()
+                    pendingMemorySuggestions = emptyList()
+                    scope.launch(Dispatchers.IO) {
+                        confirmed.forEach { suggestion ->
+                            runCatching { agentMemoryEngine.remember(suggestion.copy(source = "user_confirmed_suggestion")) }
+                        }
+                    }
+                }) { Text("确认保存") }
+            },
+            dismissButton = {
+                HyperCatTextButton(onClick = { pendingMemorySuggestions = emptyList() }) { Text("不保存") }
+            }
+        )
     }
     if (pendingToolApproval != null) {
         val approval = pendingToolApproval!!
