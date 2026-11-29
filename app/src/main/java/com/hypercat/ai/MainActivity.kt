@@ -2010,8 +2010,11 @@ private fun SelectableMarkdownMessage(
                 isFocusableInTouchMode = true
                 post {
                     requestFocus()
-                    if (length() > 0) {
-                        android.text.Selection.setSelection(text as android.text.Spannable, 0, length())
+                    // Use the TextView's actual Spannable buffer. The composable's
+                    // `text` parameter is a String and must never be cast to Spannable.
+                    val selectableText = this.text
+                    if (selectableText is android.text.Spannable && selectableText.isNotEmpty()) {
+                        android.text.Selection.setSelection(selectableText, 0, selectableText.length)
                     }
                 }
             }
@@ -3811,7 +3814,7 @@ private fun ChatPage(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(.84f).widthIn(max = 332.dp)
+                    modifier = Modifier.fillMaxWidth(.78f).widthIn(max = 300.dp)
                         .padding(horizontal = 4.dp)
                         .clickable(enabled = false) { },
                     color = Panel,
