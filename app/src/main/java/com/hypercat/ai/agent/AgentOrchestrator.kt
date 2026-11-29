@@ -3,6 +3,7 @@ package com.hypercat.ai.agent
 import android.content.Context
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Lifecycle states for every user turn; all transitions pass through AgentTurnStateMachine. */
 enum class AgentTurnStatus {
@@ -161,7 +162,10 @@ class EncryptedAgentTurnStore(context: Context) : AgentTurnStore {
     }.getOrNull()
 
     override fun recoverable(): List<AgentTurn> = prefs.all.keys.mapNotNull(::load)
-        .filter { it.status in setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING) }
+        .filter {
+            it.status in setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING) ||
+                (it.status == AgentTurnStatus.PLANNING && it.planId != null)
+        }
         .sortedBy { it.updatedAt }
 }
 
@@ -256,6 +260,7 @@ class AgentOrchestrator(
                 }
             }
         } catch (error: Throwable) {
+            if (error is CancellationException) throw error
             val reason = error.message ?: "Agent 调度失败"
             if (turn.status !in setOf(AgentTurnStatus.COMPLETED, AgentTurnStatus.FAILED, AgentTurnStatus.CANCELLED)) {
                 turn = runCatching { AgentTurnStateMachine.move(turn, AgentTurnStatus.FAILED, reason) }
@@ -274,7 +279,7 @@ class AgentOrchestrator(
         )
         val planId = turn.planId ?: return AgentTurnResult.Failed(turn, "该对话没有可恢复的任务计划")
         val plan = planStore.load(planId) ?: return AgentTurnResult.Failed(turn, "任务计划不存在或已损坏")
-        if (turn.status !in setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING)) {
+        if (turn.status !in setOf(AgentTurnStatus.PLANNING, AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING)) {
             return AgentTurnResult.Failed(turn, "当前任务状态不允许恢复：${turn.status}")
         }
         return try {
@@ -312,11 +317,19 @@ class AgentOrchestrator(
                 }
             }
         } catch (error: Throwable) {
+            if (error is CancellationException) throw error
             val reason = error.message ?: "恢复任务失败"
             turn = turn.copy(status = AgentTurnStatus.RECOVERABLE, failure = reason, updatedAt = System.currentTimeMillis())
             turnStore.save(turn)
             AgentTurnResult.Paused(turn, plan, reason)
         }
+    }
+
+    /** Mark a pending turn terminal so it cannot be resumed after the user rejects/cancels it. */
+    fun cancel(turnId: String): AgentTurn? {
+        val current = turnStore.load(turnId) ?: return null
+        if (current.status in setOf(AgentTurnStatus.COMPLETED, AgentTurnStatus.FAILED, AgentTurnStatus.CANCELLED)) return current
+        return AgentTurnStateMachine.move(current, AgentTurnStatus.CANCELLED).also(turnStore::save)
     }
 
     fun pendingTurns(): List<AgentTurn> = turnStore.recoverable()
