@@ -1284,6 +1284,9 @@ private fun HyperCatApp() {
         val isInitialPersistedSnapshot = !hasObservedRearAvatarSnapshot
         hasObservedRearAvatarSnapshot = true
         if (rearAvatarState.updatedAt > 0L) {
+            if (!isInitialPersistedSnapshot && rearAvatarState.userText.startsWith("[背屏互动")) {
+                messages.add(ChatLine("[背屏互动] 背屏与虚拟形象互动", fromUser = false, isSystemEvent = true))
+            }
             avatarName = rearAvatarState.avatarName
             avatarMood = rearAvatarState.mood
             val transientRearFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
@@ -1718,7 +1721,12 @@ private fun HyperCatApp() {
                                  }
 
                                  },
-                             onAvatarInteraction = { action -> RearAgentInteractionDispatcher.enqueue(context, action) },
+                             onAvatarInteraction = { action ->
+                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                     messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                                 }
+                                 RearAgentInteractionDispatcher.enqueue(context, action)
+                             },
                              rearProjectionStatus = rearProjectionStatus,
                              onAvatarNameChange = { value ->
                                  val clean = value.trim().take(16).ifBlank { "小橘" }
@@ -1798,7 +1806,12 @@ private fun HyperCatApp() {
                         }
 
                         },
-                    onAvatarInteraction = { action -> RearAgentInteractionDispatcher.enqueue(context, action) },
+                    onAvatarInteraction = { action ->
+                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                     messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                                 }
+                                 RearAgentInteractionDispatcher.enqueue(context, action)
+                             },
                     rearProjectionStatus = rearProjectionStatus,
                     onAvatarNameChange = { value ->
                         val clean = value.trim().take(16).ifBlank { "小橘" }
