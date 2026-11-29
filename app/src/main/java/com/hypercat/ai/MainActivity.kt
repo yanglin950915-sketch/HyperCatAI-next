@@ -1292,7 +1292,8 @@ private fun HyperCatApp() {
         val isInitialPersistedSnapshot = !hasObservedRearAvatarSnapshot
         hasObservedRearAvatarSnapshot = true
         if (rearAvatarState.updatedAt > 0L) {
-            if (!isInitialPersistedSnapshot && rearAvatarState.userText.startsWith("[背屏互动")) {
+            val isAvatarInteractionEvent = rearAvatarState.userText.startsWith("[背屏互动") || rearAvatarState.userText.startsWith("[互动")
+            if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
                 ensureInteractionSession("背屏互动")
                 messages.add(ChatLine("[背屏互动] 背屏与虚拟形象互动", fromUser = false, isSystemEvent = true))
             }
@@ -1313,7 +1314,7 @@ private fun HyperCatApp() {
                 // Keep the full avatar reply in avatar state; only a concise [背屏互动] marker enters the Agent transcript.
             }
             avatarReply = rearAvatarState.reply
-            if (rearAvatarState.userText.startsWith("[背屏互动") && rearAvatarState.reply.isNotBlank() && rearAvatarState.reply !in transientRearFeedback) {
+            if (isAvatarInteractionEvent && rearAvatarState.reply.isNotBlank() && rearAvatarState.reply !in transientRearFeedback) {
                 // Do not treat the reply loaded from storage at app startup as a new event.
                 if (!isInitialPersistedSnapshot) {
                     avatarInteractionReply = rearAvatarState.reply
@@ -3404,6 +3405,15 @@ private fun ChatPage(
             IconButton(onClick = { startUnifiedCall() }, modifier = Modifier.size(38.dp)) {
                 Icon(fluentIconResource(R.drawable.ic_fluent_call_24_regular), contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
             }
+            IconButton(onClick = { onAutoReadReplies(!autoReadReplies) }, modifier = Modifier.size(38.dp)) {
+                Icon(
+                    if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
+                    else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
+                    contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
+                    tint = if (autoReadReplies) Cyan else Muted,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
             Box {
                 IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
                     Text("⋮", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -3609,24 +3619,8 @@ private fun ChatPage(
                 Text("清除", color = Muted, fontSize = 12.sp, modifier = Modifier.clickable { selectedFiles = emptyList() })
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.End) {
-            HyperCatTextButton(
-                onClick = { onAutoReadReplies(!autoReadReplies) },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Icon(
-                    if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
-                    else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
-                    contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
-                    tint = if (autoReadReplies) Cyan else Muted,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(if (autoReadReplies) "自动朗读已开启" else "自动朗读已关闭", color = if (autoReadReplies) Cyan else Muted, fontSize = 10.sp)
-            }
-        }
         AnimatedVisibility(
-            visible = !isKeyboardVisible,
+            visible = !isKeyboardVisible && !userScrolledUp,
             enter = fadeIn(animationSpec = tween(180)),
             exit = fadeOut(animationSpec = tween(120))
         ) {
@@ -5009,11 +5003,11 @@ private fun SettingsPage(
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     ThemeModeTile("system", "跟随系统", "使用手机设置", fluentIconResource(R.drawable.ic_fluent_settings_24_regular), themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
-                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", fluentIconResource(R.drawable.ic_fluent_stop_24_regular), themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
+                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", fluentIconResource(R.drawable.ic_fluent_clock_24_regular), themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    ThemeModeTile("light", "固定浅色", "始终使用浅色", fluentIconResource(R.drawable.ic_fluent_camera_24_regular), themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
-                    ThemeModeTile("dark", "固定深色", "始终使用深色", fluentIconResource(R.drawable.ic_fluent_mic_off_24_regular), themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
+                    ThemeModeTile("light", "固定浅色", "始终使用浅色", fluentIconResource(R.drawable.ic_fluent_weather_sunny_24_regular), themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
+                    ThemeModeTile("dark", "固定深色", "始终使用深色", fluentIconResource(R.drawable.ic_fluent_weather_moon_24_regular), themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
                 }
             }
             Text(if (themeMode == "time") "当前规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前设置：跟随手机系统外观" else if (themeMode == "light") "当前设置：固定浅色外观" else "当前设置：固定深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
