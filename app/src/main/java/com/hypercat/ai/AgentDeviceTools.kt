@@ -24,6 +24,18 @@ import java.net.URL
 import java.util.Locale
 
 object AgentDeviceTools {
+    /** True only for direct accessibility gestures, not alarm/calendar hand-offs. */
+    fun isDeviceActionRequest(text: String): Boolean {
+        val value = text.trim()
+        return value.contains("返回上一页") || value == "返回" || value == "后退" ||
+            value.contains("回到桌面") || value.contains("返回桌面") ||
+            value.contains("最近任务") || value.contains("下拉通知栏") ||
+            value == "打开通知栏" || value.contains("快捷设置") ||
+            value.contains("控制中心") || value.contains("向上滑动") ||
+            value == "上滑" || value.contains("向下滑动") ||
+            value == "下滑" || value.startsWith("点击")
+    }
+
     fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -124,6 +136,21 @@ object AgentDeviceTools {
         }.maxByOrNull { it.first }?.second
     }
 
+    fun normalizedDeviceCommand(text: String): String? {
+        val value = text.trim()
+        return when {
+            value.contains("返回上一页") || value == "返回" || value == "后退" -> "返回"
+            value.contains("回到桌面") || value.contains("返回桌面") -> "回到桌面"
+            value.contains("最近任务") -> "最近任务"
+            value.contains("下拉通知栏") || value == "打开通知栏" -> "下拉通知栏"
+            value.contains("快捷设置") || value.contains("快速设置") || value.contains("控制中心") -> "打开快速设置"
+            value.contains("向上滑动") || value == "上滑" -> "向上滑动"
+            value.contains("向下滑动") || value == "下滑" -> "向下滑动"
+            value.startsWith("点击") -> value
+            else -> null
+        }
+    }
+
     fun handleSystemAction(context: Context, text: String): String? {
         val value = text.trim()
         val alarm = Regex("(?:设置|添加|帮我)?(?:一个)?(?:闹钟|提醒我)(?:在|到|为)?\\s*(上午|下午|晚上)?\\s*(\\d{1,2})(?:[:：点时](\\d{1,2})分?)?").find(value)
@@ -162,17 +189,7 @@ object AgentDeviceTools {
             } catch (_: Exception) { "无法打开日历应用，请先安装或启用系统日历。" }
         }
 
-        val deviceCommand = when {
-            value.contains("返回上一页") || value == "返回" || value == "后退" -> "返回"
-            value.contains("回到桌面") || value.contains("返回桌面") -> "回到桌面"
-            value.contains("最近任务") -> "最近任务"
-            value.contains("下拉通知栏") || value == "打开通知栏" -> "下拉通知栏"
-            value.contains("快捷设置") || value.contains("控制中心") -> "打开快速设置"
-            value.contains("向上滑动") || value == "上滑" -> "向上滑动"
-            value.contains("向下滑动") || value == "下滑" -> "向下滑动"
-            value.startsWith("点击") -> value
-            else -> null
-        }
+        val deviceCommand = normalizedDeviceCommand(value)
         if (deviceCommand != null) {
             return if (HyperCatAccessibilityService.executeCommand(deviceCommand)) "已执行手机操作：$deviceCommand"
             else "尚未执行手机操作。请先在系统设置中启用 HyperCat AI 无障碍服务，并确保当前页面允许该操作。"
