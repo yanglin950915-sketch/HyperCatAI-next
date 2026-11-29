@@ -220,11 +220,23 @@ private fun applyPlatformNightMode(context: Context, mode: String) {
     }
 }
 
+private fun drawerSectionRank(section: String): Int = when (section) {
+    "pet" -> 0
+    "avatar_settings" -> 1
+    "settings" -> 2
+    else -> 0
+}
+
 private object HyperCatMotion {
+    // One motion scale for the whole app: navigation is calm, while transient
+    // content responds slightly faster so interactions never feel sluggish.
     const val PAGE_ENTER_MS = 230
     const val PAGE_EXIT_MS = 170
     const val DRAWER_ENTER_MS = 240
     const val DRAWER_EXIT_MS = 190
+    const val SECTION_ENTER_MS = 220
+    const val SECTION_EXIT_MS = 160
+    const val SECTION_FADE_MS = 180
     const val CONTENT_MS = 180
 }
 
@@ -3062,16 +3074,15 @@ private fun ChatPage(
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
-    BackHandler(enabled = drawerState.isOpen) {
-        if (drawerSection == "settings" || drawerSection == "avatar_settings") {
-            drawerSection = "pet"
-        } else {
-            drawerScope.launch { drawerState.close() }
+    // A single ordered back stack keeps Android back, predictive back and
+    // in-app navigation consistent. Dismiss the visually topmost surface first.
+    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions) {
+        when {
+            showFullScreenEditor -> showFullScreenEditor = false
+            showComposerActions -> showComposerActions = false
+            drawerSection == "settings" || drawerSection == "avatar_settings" -> drawerSection = "pet"
+            drawerState.isOpen -> drawerScope.launch { drawerState.close() }
         }
-    }
-    BackHandler(enabled = showFullScreenEditor || showComposerActions) {
-        if (showFullScreenEditor) showFullScreenEditor = false
-        else if (showComposerActions) showComposerActions = false
     }
     LaunchedEffect(drawerState) { androidx.compose.runtime.snapshotFlow { drawerState.isOpen }.collect { onDrawerVisibility(it) } }
     LaunchedEffect(showSettingsOnEnter) {
@@ -3447,8 +3458,17 @@ private fun ChatPage(
                 AnimatedContent(
                     targetState = drawerSection,
                     transitionSpec = {
-                        (slideInHorizontally(animationSpec = tween(240)) { it / 10 } + fadeIn(animationSpec = tween(180))) togetherWith
-                            (slideOutHorizontally(animationSpec = tween(200)) { -it / 10 } + fadeOut(animationSpec = tween(140)))
+                        // Forward navigation moves content left; Back reverses the
+                        // direction instead of replaying the forward animation.
+                        val forward = drawerSectionRank(targetState) >= drawerSectionRank(initialState)
+                        (slideInHorizontally(
+                            animationSpec = tween(HyperCatMotion.SECTION_ENTER_MS)
+                        ) { width -> if (forward) width / 10 else -width / 10 } +
+                            fadeIn(animationSpec = tween(HyperCatMotion.SECTION_FADE_MS))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(HyperCatMotion.SECTION_EXIT_MS)
+                            ) { width -> if (forward) -width / 10 else width / 10 } +
+                                fadeOut(animationSpec = tween(HyperCatMotion.SECTION_EXIT_MS)))
                     },
                     label = "drawer-section-transition"
                 ) { section ->
