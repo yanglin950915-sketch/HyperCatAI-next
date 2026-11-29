@@ -247,15 +247,15 @@ private object HyperCatMotion {
 private val Bg get() = if (appDarkState) Color(0xFF11151D) else Color(0xFFF5F5F2)
 private val Panel get() = if (appDarkState) Color(0xFF1A202B) else Color(0xFFFFFEFC)
 private val Panel2 get() = if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
-private val Cyan get() = if (appDarkState) Color(0xFF69A0FF) else Color(0xFF286FF2)
+private val Cyan get() = if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
 private val Muted get() = if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
 private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
 private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
-private val ActionAccent get() = if (appDarkState) Color(0xFF69A0FF) else Color(0xFF286FF2)
+private val ActionAccent get() = if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
 private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
 // User messages use a restrained slate-blue surface: distinct from assistant content without a bright blue block.
-private val UserBubble get() = if (appDarkState) Color(0xFF1F5FA8) else Color(0xFFAED1FF)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF5F9FF) else Color(0xFF173554)
+private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
 class MainActivity : ComponentActivity() {
 
@@ -1864,7 +1864,8 @@ private fun HyperCatApp() {
                     onThemeMode = { mode ->
                         themeMode = mode
                         context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).edit().putString("theme_mode", mode).apply()
-                        runCatching { applyPlatformNightMode(context, mode) }
+                        // Apply the platform night mode only on cold start. Runtime calls recreate
+                        // the Activity on some Android builds and close the settings drawer.
                     },
                     currentVersion = currentVersion,
                     updateStatus = updateStatus,
@@ -2082,7 +2083,7 @@ private fun ChatPage(
     avatarSettingsContent: @Composable (Modifier, Boolean) -> Unit
 ) {
     val context: Context = LocalContext.current
-    val isKeyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val isKeyboardVisible = WindowInsets.isImeVisible || WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val drawerKeyboardController = LocalSoftwareKeyboardController.current
     val drawerFocusManager = LocalFocusManager.current
     val dismissKeyboard: () -> Unit = {
