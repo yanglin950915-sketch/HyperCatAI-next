@@ -3547,22 +3547,6 @@ private fun ChatPage(
             }
         }
         Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("✦ Skill", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.width(7.dp))
-                visibleSkillPrompts.forEach { (label, prompt) ->
-                    Surface(
-                        modifier = Modifier.padding(end = 6.dp).clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
-                        color = Panel, shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-                    ) {
-                        Text(label, color = MainText, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
-                    }
-                }
-                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                    Text("换一组", color = Cyan, fontSize = 10.sp)
-                }
-            }
             AnimatedVisibility(
                 visible = showComposerActions,
                 enter = fadeIn(animationSpec = tween(HyperCatMotion.CONTENT_MS)) +
@@ -3607,6 +3591,25 @@ private fun ChatPage(
                                     Column(Modifier.fillMaxSize().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                         Icon(icon, contentDescription = label, tint = Cyan, modifier = Modifier.size(23.dp))
                                         Text(label, color = MainText, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                                    }
+                                }
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("快捷提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                                    Text("换一组", color = Cyan, fontSize = 10.sp)
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                visibleSkillPrompts.forEach { (label, prompt) ->
+                                    Surface(
+                                        modifier = Modifier.clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
+                                        color = Panel2, shape = RoundedCornerShape(13.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                                    ) {
+                                        Text(label, color = MainText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
                                     }
                                 }
                             }
