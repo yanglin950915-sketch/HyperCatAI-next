@@ -175,6 +175,7 @@ import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
+import com.hypercat.ai.agent.AgentDocumentParser
 import com.hypercat.ai.agent.AgentKnowledgeEngine
 import com.hypercat.ai.agent.AgentKnowledgeHit
 import com.hypercat.ai.agent.AgentKnowledgeSourceType
