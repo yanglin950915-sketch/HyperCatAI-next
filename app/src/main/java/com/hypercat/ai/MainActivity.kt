@@ -3684,33 +3684,102 @@ private fun ChatPage(
     }
     if (showMessageActionMenu) {
         val actionLine = messages.getOrNull(activeMessageActionIndex)
-        AlertDialog(
+        Dialog(
             onDismissRequest = { showMessageActionMenu = false },
-            title = { Text(if (actionLine?.fromUser == true) "消息操作" else "AI 回复操作") },
-            text = { Text(actionLine?.text?.take(180)?.ifBlank { "这条消息没有可操作的文本" } ?: "消息已不存在", color = Muted, maxLines = 4) },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        actionLine?.let { clipboardManager.setText(AnnotatedString(it.text)); Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show() }
-                        showMessageActionMenu = false
-                    }) { Text("复制") }
-                    if (actionLine?.fromUser == false) {
-                        TextButton(onClick = {
-                            actionLine.text.takeIf { it.isNotBlank() }?.let { reply ->
-                                val quoted = reply.lineSequence().joinToString("\n") { "> $it" }
-                                onDraft(if (draft.isBlank()) "请继续围绕这条回复追问：\n$quoted\n\n" else "$draft\n\n请继续围绕这条回复追问：\n$quoted\n")
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = true
+            )
+        ) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = .10f))
+                    .clickable { showMessageActionMenu = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(.88f)
+                        .widthIn(max = 360.dp)
+                        .clickable(enabled = false) {},
+                    color = Panel,
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 20.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        actionLine?.let {
+                                            clipboardManager.setText(AnnotatedString(it.text))
+                                            Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                                        }
+                                        showMessageActionMenu = false
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
+                                Spacer(Modifier.height(7.dp))
+                                Text("复制", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            showMessageActionMenu = false
-                        }) { Text("追问") }
+                            if (actionLine?.fromUser == false) {
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable {
+                                            actionLine.text.takeIf { it.isNotBlank() }?.let { reply ->
+                                                val quoted = reply.lineSequence().joinToString("\n") { "> $it" }
+                                                onDraft(if (draft.isBlank()) "请继续围绕这条回复追问：\n$quoted\n\n" else "$draft\n\n请继续围绕这条回复追问：\n$quoted\n")
+                                            }
+                                            showMessageActionMenu = false
+                                        },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Outlined.Send, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
+                                    Spacer(Modifier.height(7.dp))
+                                    Text("追问", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        if (activeMessageActionIndex >= 0) {
+                                            selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
+                                        }
+                                        showMessageActionMenu = false
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Outlined.Share, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
+                                Spacer(Modifier.height(7.dp))
+                                Text("加入分享", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        HorizontalDivider(color = GlassBorder.copy(alpha = .75f), thickness = 7.dp)
+                        Row(
+                            Modifier.fillMaxWidth().height(58.dp)
+                                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                                .clickable { showMessageActionMenu = false }
+                                .padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("消息操作", color = Muted, fontSize = 13.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("取消", color = Cyan, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                    TextButton(onClick = {
-                        if (activeMessageActionIndex >= 0) selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
-                        showMessageActionMenu = false
-                    }) { Text("分享") }
                 }
-            },
-            dismissButton = { TextButton(onClick = { showMessageActionMenu = false }) { Text("取消") } }
-        )
+            }
+        }
     }
     if (showMessageShareDialog) {
         AlertDialog(
