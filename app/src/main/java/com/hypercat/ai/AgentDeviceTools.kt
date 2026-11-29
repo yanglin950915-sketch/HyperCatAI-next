@@ -204,11 +204,124 @@ object AgentDeviceTools {
 
     private fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
 
-    suspend fun currentWeather(context: Context, requestedPlace: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun currentWeatherWithFallback(
+        context: Context,
+        requestedPlace: String? = null,
+        modelWeatherFallback: (suspend (String) -> String)? = null
+    ): String {
         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-        val provider = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        val selected = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        val primary = currentWeather(context, requestedPlace, selected)
+        if (!isWeatherFailure(primary)) return primary
+        val fallback = if (selected == "openmeteo") primary else currentWeather(context, requestedPlace, "openmeteo")
+        if (!isWeatherFailure(fallback)) {
+            return if (selected == "openmeteo") fallback else
+                fallback + "\n备用来源：Open-Meteo（首选天气服务不可用后自动切换）"
+        }
+
+        // Only call the reasoning model after obtaining live web-search evidence.
+        // A plain completion request without search results must never invent current conditions.
+        if (modelWeatherFallback != null) {
+            val evidence = searchCurrentWeather(context, requestedPlace)
+            if (evidence != null) {
+                val summary = runCatching { modelWeatherFallback(evidence) }.getOrNull()
+                if (!summary.isNullOrBlank()) {
+                    return summary.trim() + "\n数据来源：Agent 联网搜索（DuckDuckGo 搜索结果）" +
+                        "\n参考来源：\n" + evidence.substringAfter("搜索结果：").take(1800)
+                }
+            }
+        }
+
+        val deviceHandoff = openDeviceWeatherApp(context)
+        return (deviceHandoff ?: "当前天气服务均不可用，且未检测到可打开的手机天气应用。") +
+            "\n天气服务诊断：${primary.take(150)}" +
+            (if (selected == "openmeteo") "" else "\nOpen-Meteo 备用查询：${fallback.take(150)}") +
+            "\n联网搜索未能取得可用天气证据，或当前没有配置可用的 Agent 模型。"
+    }
+
+    private suspend fun searchCurrentWeather(context: Context, requestedPlace: String?): String? = withContext(Dispatchers.IO) {
+        val place = requestedPlace?.trim()?.takeIf { it.isNotBlank() } ?: run {
+            if (!hasPreciseLocationPermission(context)) return@withContext null
+            val location = currentDeviceLocation(context) ?: return@withContext null
+            val address = runCatching {
+                @Suppress("DEPRECATION")
+                Geocoder(context, Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
+            }.getOrNull() ?: return@withContext null
+            listOf(address.adminArea, address.locality, address.subLocality)
+                .filterNotNull().filter { it.isNotBlank() }.distinct().joinToString("")
+                .ifBlank { return@withContext null }
+        }
+        try {
+            val query = encode("current weather $place today temperature forecast")
+            val connection = (URL("https://html.duckduckgo.com/html/?q=$query").openConnection() as HttpURLConnection)
+            try {
+                connection.connectTimeout = 10000
+                connection.readTimeout = 12000
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                connection.setRequestProperty("Accept", "text/html")
+                val code = connection.responseCode
+                if (code !in 200..299) return@withContext null
+                val html = connection.inputStream.bufferedReader().use { it.readText() }.take(900_000)
+                fun clean(value: String): String = value
+                    .replace(Regex("(?is)<script.*?</script>|<style.*?</style>"), " ")
+                    .replace(Regex("<[^>]+>"), " ")
+                    .replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "'")
+                    .replace("&#x27;", "'").replace("&lt;", "<").replace("&gt;", ">")
+                    .replace(Regex("\\s+"), " ").trim()
+                val titleMatches = Regex("""(?is)<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""").findAll(html).toList()
+                val snippets = Regex("""(?is)<(?:a|div)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</(?:a|div)>""").findAll(html).map { clean(it.groupValues[1]) }.toList()
+                val entries = titleMatches.take(5).mapIndexedNotNull { index, match ->
+                    val title = clean(match.groupValues[2])
+                    val rawUrl = match.groupValues[1].replace("&amp;", "&")
+                    val url = if (rawUrl.startsWith("//")) "https:$rawUrl" else rawUrl
+                    val snippet = snippets.getOrNull(index).orEmpty()
+                    if (title.isBlank() || snippet.length < 20 || !url.startsWith("http")) null
+                    else "$title：$snippet（$url）"
+                }
+                if (entries.isEmpty()) null else "查询地点：$place\n搜索结果：\n" + entries.joinToString("\n")
+            } finally { connection.disconnect() }
+        } catch (_: Exception) { null }
+    }
+
+    private fun isWeatherFailure(result: String): Boolean {
+        val value = result.trim()
+        return value.startsWith("高德") || value.startsWith("彩云") || value.startsWith("Open-Meteo") ||
+            value.startsWith("地点解析失败") || value.startsWith("无法可靠匹配") ||
+            value.startsWith("无法获取当前") || value.startsWith("查询当前位置天气需要") ||
+            value.startsWith("系统无法识别") || value.startsWith("地点坐标无效")
+    }
+
+    /** Android has no public cross-vendor weather-data API; this is an explicit app hand-off only. */
+    fun openDeviceWeatherApp(context: Context): String? {
+        val packages = listOf(
+            "com.miui.weather2", "com.huawei.android.totemweather", "com.coloros.weather2",
+            "com.oppo.weather", "com.sec.android.daemonapp", "com.google.android.apps.weather",
+            "com.asus.weathertime", "com.vivo.weather"
+        )
+        for (packageName in packages) {
+            val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: continue
+            return try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                "已切换到手机天气应用（设备天气应用）。Android 未提供统一接口读取其他天气应用的实时数据，请以天气应用内显示为准。"
+            } catch (_: Exception) { null }
+        }
+        return null
+    }
+
+    suspend fun currentWeather(context: Context, requestedPlace: String? = null, providerOverride: String? = null): String = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val configuredProvider = providerOverride ?: (prefs.getString("weather_provider", "openmeteo") ?: "openmeteo")
         val amapKey = prefs.getString("amap_weather_key", "").orEmpty().trim()
         val caiyunToken = prefs.getString("caiyun_weather_token", "").orEmpty().trim()
+        // Weather requests are handled locally before the Agent model request. If an
+        // optional provider has no credential configured, use no-key Open-Meteo and
+        // the device's current location rather than returning a setup error.
+        val provider = when {
+            configuredProvider == "amap" && amapKey.isBlank() -> "openmeteo"
+            configuredProvider == "caiyun" && caiyunToken.isBlank() -> "openmeteo"
+            else -> configuredProvider
+        }
         val weatherPlace = requestedPlace?.trim()?.takeIf { it.isNotBlank() }
         fun json(url: String): JSONObject {
             val c = URL(url).openConnection() as HttpURLConnection

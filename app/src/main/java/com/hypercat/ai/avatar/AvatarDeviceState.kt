@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
@@ -303,37 +304,28 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
 fun AvatarStatusBadges(modifier: Modifier = Modifier, rearControls: Boolean = false) {
     val s by AvatarDeviceStateStore.state.collectAsState()
     val context = LocalContext.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AvatarStatusBadge(if (s.battery >= 0) (if (s.charging) "⚡ " else "电量 ") + s.battery + "%" else "电量读取中", Modifier.weight(1f))
-            AvatarStatusBadge(
-                if (s.weather.isNotBlank()) "☀ " + s.weather + (if (s.temperature.isNotBlank()) " " + s.temperature + "°C" else "") else "天气获取中",
-                Modifier.weight(1f).clickable {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AvatarStatusBadge(if (s.steps >= 0) "👣 " + s.steps + " 步" else "👣 步数未授权", Modifier.weight(1f))
-            AvatarStatusBadge(
-                if (s.music) "♫ " + s.track.ifBlank { "正在播放" } else "♫ 音乐同步设置",
-                Modifier.weight(1f).clickable {
-                    if (s.music) AvatarDeviceStateStore.handleMediaAction(context, "media_toggle")
-                    else AvatarDeviceStateStore.handleMediaAction(context, "music_settings")
-                }
-            )
-        }
-        if (rearControls) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AvatarStatusBadge("⏮ 上一首", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_previous") })
-                AvatarStatusBadge(if (s.music) "⏸ 暂停" else "▶ 播放", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_toggle") })
-                AvatarStatusBadge("⏭ 下一首", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_next") })
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        AvatarStatusBadge(
+            if (s.battery >= 0) (if (s.charging) "⚡" else "🔋") + s.battery + "%" else "🔋 --",
+            Modifier
+        )
+        AvatarStatusBadge(
+            if (s.temperature.isNotBlank()) "☀ " + s.temperature + "°" else if (s.weather.isNotBlank()) "☀ " + s.weather.take(4) else "☀ --",
+            Modifier.clickable {
+                runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
+        )
+    }
+    if (rearControls) {
+        Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AvatarStatusBadge("⏮ 上一首", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_previous") })
+            AvatarStatusBadge(if (s.music) "⏸ 暂停" else "▶ 播放", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_toggle") })
+            AvatarStatusBadge("⏭ 下一首", Modifier.weight(1f).clickable { AvatarDeviceStateStore.handleMediaAction(context, "media_next") })
         }
     }
 }
 @Composable
 private fun AvatarStatusBadge(t: String, modifier: Modifier = Modifier) {
-    Text(t, color = Color.White, fontSize = 9.sp, maxLines = 1,
-        modifier = modifier.background(Color(0xB8222B3B), RoundedCornerShape(20.dp)).padding(horizontal = 7.dp, vertical = 4.dp))
+    Text(t, color = Color.White, fontSize = 8.5.sp, maxLines = 1,
+        modifier = modifier.background(Color(0xB8222B3B), RoundedCornerShape(20.dp)).padding(horizontal = 5.dp, vertical = 3.dp))
 }
