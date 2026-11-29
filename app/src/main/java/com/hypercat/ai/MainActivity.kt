@@ -5358,7 +5358,7 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
                 Text(title, color = MainText, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
                 Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
             }
-            Icon(Icons.Outlined.ArrowForwardIos, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
+            Text("›", color = Muted, fontSize = 18.sp, fontWeight = FontWeight.Normal)
         }
         Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
     }
