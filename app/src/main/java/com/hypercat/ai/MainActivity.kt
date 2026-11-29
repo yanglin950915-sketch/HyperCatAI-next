@@ -2011,7 +2011,8 @@ private fun ChatPage(
     LaunchedEffect(chatListState) {
         androidx.compose.runtime.snapshotFlow {
             val layout = chatListState.layoutInfo
-            layout.totalItemsCount > 0 &&
+            !chatListState.isScrollInProgress &&
+                layout.totalItemsCount > 0 &&
                 layout.visibleItemsInfo.lastOrNull()?.index == layout.totalItemsCount - 1
         }.collect { isAtLatestMessage ->
             if (isAtLatestMessage) userMovedChat = false
