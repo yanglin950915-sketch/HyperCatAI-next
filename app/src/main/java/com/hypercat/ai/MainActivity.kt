@@ -3354,9 +3354,7 @@ private fun ChatPage(
             }) {
                 Box(contentAlignment = Alignment.Center) { Text("☰", color = MainText, fontSize = 18.sp) }
             }
-            Spacer(Modifier.width(12.dp))
-            Text(if (currentSessionTitle.isBlank()) "新对话" else currentSessionTitle, modifier = Modifier.weight(1f),
-                color = MainText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Spacer(Modifier.weight(1f))
             Surface(shape = RoundedCornerShape(13.dp), color = Panel, border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
                 modifier = Modifier.clickable { dismissKeyboard(); showModelPicker = true }) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
