@@ -264,6 +264,11 @@ private val Cyan get() = if (appDarkState) Color(0xFFD1D3D4) else Color(0xFF3436
 private val Muted get() = if (appDarkState) Color(0xFF9B9EA1) else Color(0xFF777A7D)
 private val GlassBorder get() = if (appDarkState) Color.White.copy(alpha = .10f) else Color(0xFFD9DAD8)
 private val MainText get() = if (appDarkState) Color(0xFFF2F2F0) else Color(0xFF202123)
+// A restrained steel-blue accent is reserved for primary actions and the user's own messages.
+private val ActionAccent get() = if (appDarkState) Color(0xFF8FAFC4) else Color(0xFF526F85)
+private val ActionAccentDeep get() = if (appDarkState) Color(0xFF344B5C) else Color(0xFFDFEAF1)
+private val UserBubble get() = if (appDarkState) Color(0xFF304657) else Color(0xFFDCE8EF)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFF3F7FA) else Color(0xFF233746)
 
 class MainActivity : ComponentActivity() {
 
@@ -432,9 +437,9 @@ private fun VoiceMessageBubble(path: String, durationMs: Long, fromUser: Boolean
         Spacer(Modifier.width(8.dp))
         Text(if (playing) "正在播放" else "语音消息", color = if (fromUser) Color.White else MainText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.width(10.dp))
-        Text("${seconds}″", color = if (fromUser) Color.White.copy(alpha = .8f) else Muted, fontSize = 11.sp)
+        Text("${seconds}″", color = if (fromUser) UserBubbleText.copy(alpha = .82f) else Muted, fontSize = 11.sp)
         Spacer(Modifier.width(5.dp))
-        Text("▶ 〰〰〰", color = if (fromUser) Color.White.copy(alpha = .85f) else Cyan, fontSize = 11.sp)
+        Text("▶ 〰〰〰", color = if (fromUser) UserBubbleText.copy(alpha = .9f) else Cyan, fontSize = 11.sp)
     }
 }
 
@@ -3399,7 +3404,7 @@ private fun ChatPage(
                 val line = messages[messageIndex]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.isSystemEvent) Arrangement.Center else if (line.fromUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                     if (selectedMessageIndices.isNotEmpty() && !line.isSystemEvent) Checkbox(checked = messageIndex in selectedMessageIndices, onCheckedChange = { checked -> selectedMessageIndices = if (checked) selectedMessageIndices + messageIndex else selectedMessageIndices - messageIndex }, modifier = Modifier.size(34.dp))
-                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(enabled = activeMessageSelectionIndex != messageIndex, onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = if (activeMessageSelectionIndex == messageIndex) null else ({ if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } })), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) Cyan else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
+                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(enabled = activeMessageSelectionIndex != messageIndex, onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = if (activeMessageSelectionIndex == messageIndex) null else ({ if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } })), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) UserBubble else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                             if (line.reasoning.startsWith("方法摘要：") && !line.fromUser && shouldShowReasoning(messages.take(messageIndex))) {
                                 var reasoningExpanded by remember(line) { mutableStateOf(true) }
@@ -3424,7 +3429,7 @@ private fun ChatPage(
                                 if (activeMessageSelectionIndex == messageIndex) {
                                     SelectableMarkdownMessage(
                                         text = line.text,
-                                        textColor = if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText,
+                                        textColor = if (line.fromUser) UserBubbleText else MainText,
                                         onSelectionChanged = { selectedMessageText = it }
                                     )
                                 } else {
@@ -3445,7 +3450,7 @@ private fun ChatPage(
                                     }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                                    val actionTint = if (line.fromUser) MaterialTheme.colorScheme.onPrimary.copy(alpha=.82f) else Cyan
+                                    val actionTint = if (line.fromUser) UserBubbleText.copy(alpha=.86f) else Cyan
                                     HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(line.text)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                                         Icon(Icons.Outlined.ContentCopy, contentDescription = "复制消息", modifier = Modifier.size(13.dp), tint = actionTint)
                                         Spacer(Modifier.width(3.dp)); Text("复制", color = actionTint, fontSize = 10.sp)
@@ -3499,7 +3504,7 @@ private fun ChatPage(
                             }
                             line.photos.forEach { photo -> Image(bitmap = photo.asImageBitmap(), contentDescription = "照片", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp))) }
                             line.voiceAudioPath?.let { path -> VoiceMessageBubble(path, line.voiceDurationMs, line.fromUser) }
-                            line.attachments.forEach { name -> Text("📎 $name", color = if (line.fromUser) Color.White.copy(alpha=.8f) else Cyan, fontSize = 11.sp) }
+                            line.attachments.forEach { name -> Text("📎 $name", color = if (line.fromUser) UserBubbleText.copy(alpha=.86f) else Cyan, fontSize = 11.sp) }
                         }
                     }
                 }
@@ -4671,7 +4676,7 @@ private fun AvatarSettingsPage(
                         Text("虚拟形象投放到背屏", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (rearAvatarEnabled) "已开启" else "关闭状态 · 不影响主屏虚拟形象", color = Muted, fontSize = 11.sp)
                     }
-                    Switch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
+                    HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
                 }
                 AvatarColorEditor(
                     title = "背屏虚拟形象背景颜色",
@@ -5169,7 +5174,7 @@ private fun SettingsPage(
                             Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(if (granted) "应用内已授权" else "尚未授权", color = if (granted) Color(0xFF70C99A) else Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
                         }
-                        Switch(checked = granted, onCheckedChange = {
+                        HyperCatSwitch(checked = granted, onCheckedChange = {
                             granted = it
                             prefs.edit().putBoolean(key, it).apply()
                         })
@@ -5199,7 +5204,7 @@ private fun SettingsPage(
                     Text("自动朗读回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("仅朗读 Agent 新生成的最终答复，不重播历史消息", color = Muted, fontSize = 10.sp)
                 }
-                Switch(checked = autoReadReplies, onCheckedChange = onAutoReadReplies)
+                HyperCatSwitch(checked = autoReadReplies, onCheckedChange = onAutoReadReplies)
             }
             Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
             SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
@@ -5323,7 +5328,7 @@ private fun SettingsPage(
             Text("支持接入 HTTPS REST API 插件。可手动登记或导入 JSON 清单；插件默认关闭，启用前请确认服务来源与权限。当前提供插件登记、启停和配置持久化，Agent 自动调用/参数映射将在工具执行层接入后开放。", color = Muted, fontSize = 11.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("允许启用第三方插件", modifier = Modifier.weight(1f), color = MainText, fontSize = 13.sp)
-                Switch(checked = pluginEnabled, onCheckedChange = { pluginEnabled = it; prefs.edit().putBoolean("plugins_enabled", it).apply() })
+                HyperCatSwitch(checked = pluginEnabled, onCheckedChange = { pluginEnabled = it; prefs.edit().putBoolean("plugins_enabled", it).apply() })
             }
             Divider(color = GlassBorder)
             Text("添加插件", color = MainText, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
@@ -5359,7 +5364,7 @@ private fun SettingsPage(
                         Text("\${item.method} · \${item.endpoint}", color = Muted, fontSize = 9.sp, maxLines = 2)
                         if (item.description.isNotBlank()) Text(item.description, color = Muted, fontSize = 10.sp, maxLines = 2)
                     }
-                    Switch(checked = item.enabled, enabled = pluginEnabled, onCheckedChange = { enabled ->
+                    HyperCatSwitch(checked = item.enabled, enabled = pluginEnabled, onCheckedChange = { enabled ->
                         val index = plugins.indexOf(item)
                         if (index >= 0) plugins[index] = item.copy(enabled = enabled)
                         persistPlugins()
@@ -5554,8 +5559,11 @@ private fun HyperCatButton(onClick: () -> Unit, modifier: Modifier = Modifier, e
     val scale by animateFloatAsState(if (pressed && enabled) .965f else 1f, spring(dampingRatio = .48f, stiffness = 760f), label = "primary-button-scale")
     val highlight by animateFloatAsState(if (pressed && enabled) .22f else 0f, tween(100), label = "primary-button-highlight")
     Box(modifier.defaultMinSize(minHeight = 46.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(15.dp))
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF505357), Color(0xFF303337))))
-        .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = highlight))
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
+            if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4),
+            if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85)
+        )))
+        .border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = highlight))
         .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
     }
@@ -5584,4 +5592,35 @@ private fun HyperCatTextButton(onClick: () -> Unit, modifier: Modifier = Modifie
     Row(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(11.dp)).background(Cyan.copy(alpha = tint))
         .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
+}
+
+
+@Composable
+private fun HyperCatSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val thumbOffset by animateDpAsState(if (checked) 20.dp else 3.dp, spring(dampingRatio = .62f, stiffness = 680f), label = "switch-thumb-position")
+    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, spring(dampingRatio = .5f, stiffness = 760f), label = "switch-press-scale")
+    val trackColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (checked) ActionAccent else Panel2,
+        animationSpec = tween(180), label = "switch-track-color"
+    )
+    Box(
+        Modifier.size(width = 48.dp, height = 29.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(50))
+            .background(trackColor)
+            .border(1.dp, if (checked) ActionAccent.copy(alpha = .75f) else GlassBorder, RoundedCornerShape(50))
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled) { onCheckedChange(!checked) }
+    ) {
+        Box(
+            Modifier.padding(start = thumbOffset, top = 4.dp)
+                .size(20.dp).shadow(2.dp, CircleShape)
+                .background(if (checked) Color.White else MainText.copy(alpha = .72f), CircleShape)
+        )
+    }
 }
