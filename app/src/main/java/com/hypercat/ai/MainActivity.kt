@@ -102,6 +102,7 @@ import java.util.concurrent.TimeUnit
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -119,6 +120,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -5553,47 +5555,88 @@ private fun HyperCatDialog(
 }
 
 @Composable
-private fun HyperCatButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+private fun HyperCatButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    colors: ButtonColors? = null,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(15.dp),
+    content: @Composable RowScope.() -> Unit
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) .965f else 1f, spring(dampingRatio = .48f, stiffness = 760f), label = "primary-button-scale")
     val highlight by animateFloatAsState(if (pressed && enabled) .22f else 0f, tween(100), label = "primary-button-highlight")
-    Box(modifier.defaultMinSize(minHeight = 46.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(15.dp))
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
-            if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4),
-            if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85)
-        )))
-        .border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = highlight))
-        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+    val baseColor = colors?.containerColor(enabled)?.value
+    Box(
+        modifier.defaultMinSize(minHeight = 44.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(
+                if (baseColor != null) baseColor
+                else androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4), if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85))
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = .22f), shape)
+            .background(Color.White.copy(alpha = highlight))
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
     }
 }
 
 @Composable
-private fun HyperCatOutlineButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+private fun HyperCatOutlineButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
+    content: @Composable RowScope.() -> Unit
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, spring(dampingRatio = .5f, stiffness = 720f), label = "outline-button-scale")
-    Box(modifier.defaultMinSize(minHeight = 40.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(13.dp))
-        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = .9f), Panel)))
-        .border(1.dp, GlassBorder.copy(alpha = if (pressed) 1f else .9f), RoundedCornerShape(13.dp))
-        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.defaultMinSize(minHeight = 38.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(13.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = .9f), Panel)))
+            .border(1.dp, GlassBorder.copy(alpha = if (pressed) 1f else .9f), RoundedCornerShape(13.dp))
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
     }
 }
 
 @Composable
-private fun HyperCatTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content: @Composable RowScope.() -> Unit) {
+private fun HyperCatTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    content: @Composable RowScope.() -> Unit
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, spring(dampingRatio = .45f, stiffness = 800f), label = "text-button-scale")
     val tint by animateFloatAsState(if (pressed && enabled) .13f else 0f, tween(90), label = "text-button-tint")
-    Row(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(11.dp)).background(Cyan.copy(alpha = tint))
-        .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
+    Row(
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(11.dp))
+            .background(Cyan.copy(alpha = tint))
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        content = content
+    )
 }
-
 
 @Composable
 private fun HyperCatSwitch(
