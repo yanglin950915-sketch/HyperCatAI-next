@@ -3584,9 +3584,9 @@ private fun ChatPage(
                             )
                         },
                     color = Panel,
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 18.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 14.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder.copy(alpha = .72f))
                 ) {
                     Column(
                         Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 44.dp, bottom = 14.dp),
@@ -3604,8 +3604,8 @@ private fun ChatPage(
                                         showComposerActions = false
                                         when (index) { 0 -> { dismissKeyboard(); cameraCapture.launch(null) }; 1 -> { dismissKeyboard(); photoPicker.launch("image/*") }; 2 -> { dismissKeyboard(); filePicker.launch(arrayOf("*/*")) }; else -> { dismissKeyboard(); startUnifiedCall() } }
                                     },
-                                    color = Panel2, shape = RoundedCornerShape(16.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                                    color = if (appDarkState) Color(0xFF292D32) else Color(0xFFE8EDF1),
+                                    shape = RoundedCornerShape(17.dp)
                                 ) {
                                     Column(Modifier.fillMaxSize().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                         Icon(icon, contentDescription = label, tint = Cyan, modifier = Modifier.size(23.dp))
@@ -3816,13 +3816,13 @@ private fun ChatPage(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(.72f).widthIn(max = 270.dp)
+                    modifier = Modifier.fillMaxWidth(.84f).widthIn(max = 340.dp)
                         .padding(horizontal = 4.dp)
                         .clickable(enabled = false) { },
                     color = Panel,
-                    shape = RoundedCornerShape(24.dp),
-                    shadowElevation = 26.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                    shape = RoundedCornerShape(22.dp),
+                    shadowElevation = 20.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder.copy(alpha = .72f))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)) {
                         Row(
@@ -3831,10 +3831,10 @@ private fun ChatPage(
                         ) {
                             Box(
                                 Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
-                                    .background(Cyan.copy(alpha = .14f)),
+                                    .background(ActionAccent.copy(alpha = if (appDarkState) .16f else .12f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             }
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
@@ -3861,7 +3861,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("复制内容", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3878,7 +3878,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("选取文字", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3894,7 +3894,7 @@ private fun ChatPage(
                                     }.padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.Send, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Outlined.Send, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                                 Spacer(Modifier.width(13.dp))
                                 Column {
                                     Text("追问这条回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3910,7 +3910,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Outlined.Share, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("加入分享清单", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
