@@ -5796,8 +5796,24 @@ private fun SettingsPage(
                             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(value = modelEditorName, onValueChange = { modelEditorName = it.take(32) }, label = { Text("列表显示名称") }, singleLine = true, modifier = Modifier.fillMaxWidth(), readOnly = modelEditorOriginalName.isNotBlank())
                                 if (inferenceEditor) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        listOf("本地模型", "OpenAI 兼容接口").forEach { v -> FilterChip(selected = modelEditorProvider == v, onClick = { modelEditorProvider = v }, label = { Text(v, fontSize = 10.sp) }) }
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("服务商预设（仍需填写自己的 API Key 和可用模型 ID）", color = Muted, fontSize = 10.sp)
+                                        listOf("本地模型", "OpenAI 兼容接口", "DeepSeek", "通义千问", "豆包", "智谱 GLM").chunked(3).forEach { row ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                row.forEach { v ->
+                                                    FilterChip(selected = modelEditorProvider == v, onClick = {
+                                                        modelEditorProvider = v
+                                                        if (modelEditorEndpoint.isBlank()) modelEditorEndpoint = when (v) {
+                                                            "DeepSeek" -> "https://api.deepseek.com"
+                                                            "通义千问" -> "https://dashscope.aliyuncs.com/compatible-mode/v1"
+                                                            "豆包" -> "https://ark.cn-beijing.volces.com/api/v3"
+                                                            "智谱 GLM" -> "https://open.bigmodel.cn/api/paas/v4"
+                                                            else -> modelEditorEndpoint
+                                                        }
+                                                    }, label = { Text(v, fontSize = 10.sp) })
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 if (modelEditorCategory == "视觉模型") {
