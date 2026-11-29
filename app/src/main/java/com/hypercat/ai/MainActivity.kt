@@ -1206,19 +1206,6 @@ private fun HyperCatApp() {
     val messages = remember { mutableStateListOf<ChatLine>() }
     var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
     var pendingAgentPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
-    LaunchedEffect(Unit) {
-        val restoredPlan = withContext(Dispatchers.IO) {
-            agentPlanStore.pending().firstOrNull { it.status.name == "WAITING_APPROVAL" }
-        }
-        if (restoredPlan != null) {
-            val approvalId = restoredPlan.steps.firstOrNull { it.status.name == "WAITING_APPROVAL" }?.approvalId
-            val restoredApproval = agentToolEngine.pendingApprovals().firstOrNull { it.id == approvalId }
-            if (restoredApproval != null) {
-                pendingAgentPlan = restoredPlan
-                pendingToolApproval = restoredApproval
-            }
-        }
-    }
     var pendingMemorySuggestions by remember { mutableStateOf(emptyList<AgentMemoryDraft>()) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
@@ -1280,6 +1267,19 @@ private fun HyperCatApp() {
     val agentKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     val agentToolEngine = remember { AgentToolEngine(context) }
     val agentPlanStore = remember { AgentPlanStore(context) }
+    LaunchedEffect(Unit) {
+        val restoredPlan = withContext(Dispatchers.IO) {
+            agentPlanStore.pending().firstOrNull { it.status.name == "WAITING_APPROVAL" }
+        }
+        if (restoredPlan != null) {
+            val approvalId = restoredPlan.steps.firstOrNull { it.status.name == "WAITING_APPROVAL" }?.approvalId
+            val restoredApproval = agentToolEngine.pendingApprovals().firstOrNull { it.id == approvalId }
+            if (restoredApproval != null) {
+                pendingAgentPlan = restoredPlan
+                pendingToolApproval = restoredApproval
+            }
+        }
+    }
     var appFontScale by remember { mutableFloatStateOf(chatPrefs.getFloat("app_font_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var recentPrompts by remember {
         mutableStateOf(chatPrefs.getString("recent_chat_titles", "")?.split("||")?.filter { it.isNotBlank() } ?: emptyList())
