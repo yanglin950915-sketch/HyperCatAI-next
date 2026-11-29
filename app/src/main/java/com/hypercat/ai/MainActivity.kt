@@ -625,7 +625,7 @@ private suspend fun requestModelReply(
     allowToolCalls: Boolean = true, toolMessages: List<JSONObject> = emptyList()
 ): ModelReply {
     val base = endpoint.trim().trimEnd('/')
-    val apiUrl = when { base.endsWith("/chat/completions") -> base; base.endsWith("/v1") -> "$base/chat/completions"; else -> "$base/v1/chat/completions" }
+    val apiUrl = when { base.endsWith("/chat/completions") -> base; Regex("/v[0-9]+$").containsMatchIn(base) -> "$base/chat/completions"; else -> "$base/v1/chat/completions" }
     val requestMessages = org.json.JSONArray()
     val baseSystemPrompt = "请根据问题复杂度组织答复。简单问候、天气、常识、简单事实和直接指引：只给简洁结论，不输出思路说明。复杂任务（工作或生活问题分析、方案比较、决策规划、代码开发、文档撰写、创作、优化修复及多步骤事务）：在最终答复前用<思路说明>...</思路说明>标签给出2-4条简短、可理解、可核验的方法摘要或关键依据，帮助用户了解处理路径；这必须是结论性摘要，不是隐式思维链、私人内心独白或逐字推理。不要把 reasoning_content、analysis 等内部推理字段直接展示给用户。语音朗读只朗读最终答复，不朗读思路摘要。代码请使用标准 Markdown 三反引号代码块，并标注语言。"
     val memoryContext = memories.filter { it.isNotBlank() }.take(40).joinToString("\n") { "- ${it.take(500)}" }
