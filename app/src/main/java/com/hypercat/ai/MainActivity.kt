@@ -123,6 +123,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
@@ -1989,7 +1990,7 @@ private fun SelectableMarkdownMessage(
                 var selectionCallback: (String) -> Unit = {}
                 override fun onSelectionChanged(selStart: Int, selEnd: Int) {
                     super.onSelectionChanged(selStart, selEnd)
-                    val value = text ?: return
+                    val value = this.text ?: return
                     val start = minOf(selStart, selEnd).coerceIn(0, value.length)
                     val end = maxOf(selStart, selEnd).coerceIn(0, value.length)
                     selectionCallback(if (start < end) value.subSequence(start, end).toString() else "")
