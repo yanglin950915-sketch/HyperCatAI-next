@@ -284,6 +284,32 @@ class AgentPlanRunner(
     private fun replaceStep(plan: AgentTaskPlan, index: Int, step: AgentPlanStep) =
         plan.copy(steps = plan.steps.toMutableList().also { it[index] = step }, updatedAt = System.currentTimeMillis())
 
+    /**
+     * A side-effecting step interrupted while RUNNING is ambiguous. Never replay it blindly:
+     * the user must verify whether it happened before the plan can continue.
+     */
+    fun resolveInterruptedStep(plan: AgentTaskPlan, stepId: String, actionCompleted: Boolean): AgentTaskPlan {
+        val index = plan.steps.indexOfFirst { it.id == stepId }
+        require(index >= 0) { "找不到中断的任务步骤" }
+        val step = plan.steps[index]
+        require(step.status == AgentStepStatus.RUNNING) { "该步骤不是等待核实的中断状态" }
+        val risk = gate.inspect(step.toolId)?.risk ?: error("工具已从注册表移除")
+        require(risk != AgentToolRisk.READ_ONLY) { "只读步骤不需要人工核实副作用" }
+        val resolved = step.copy(
+            status = if (actionCompleted) AgentStepStatus.SUCCEEDED else AgentStepStatus.PENDING,
+            attempts = if (actionCompleted) maxOf(1, step.attempts) else step.attempts,
+            result = if (actionCompleted) "用户核实：操作已完成" else null,
+            approvalId = null,
+            error = if (actionCompleted) null else "用户核实：上次操作未执行，等待重新授权"
+        )
+        val updated = replaceStep(plan, index, resolved).copy(
+            status = AgentPlanStatus.READY,
+            updatedAt = System.currentTimeMillis()
+        )
+        store.save(updated)
+        return updated
+    }
+
     private fun fail(plan: AgentTaskPlan, index: Int, reason: String): AgentStepExecution.Failed {
         val step = plan.steps[index].copy(status = AgentStepStatus.FAILED, error = reason)
         val failed = replaceStep(plan, index, step).copy(status = AgentPlanStatus.FAILED)
