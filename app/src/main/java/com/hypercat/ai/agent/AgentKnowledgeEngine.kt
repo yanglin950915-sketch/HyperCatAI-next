@@ -85,15 +85,10 @@ class AgentKnowledgeEngine(context: Context) {
             val chunkList = chunkText(body)
             val vectorScores = if (queryVector != null) {
                 val cached = loadVectors(item.id, item.updatedAt, embeddingEngine.modelRevision())
-                val pairs = cached?.let { vectors ->
-                    vectors.mapIndexedNotNull { index, vector ->
-                        val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
-                        chunk to vector
-                    }
-                } ?: chunkList.mapNotNull { chunk ->
+                val pairs = cached ?: chunkList.mapNotNull { chunk ->
                     embeddingEngine.vector(chunk, isQuery = false, title = title)?.let { vector -> chunk to vector }
                 }.also { generated ->
-                    if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, embeddingEngine.modelRevision(), generated.map { it.second })
+                    if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, embeddingEngine.modelRevision(), generated)
                 }
                 pairs.mapNotNull { (chunk, vector) ->
                     cosine(queryVector, vector)?.let { it to chunk }
@@ -137,22 +132,25 @@ class AgentKnowledgeEngine(context: Context) {
         return chunks
     }
 
-    private fun loadVectors(id: String, updatedAt: Long, modelRevision: Long): List<FloatArray>? = runCatching {
+    private fun loadVectors(id: String, updatedAt: Long, modelRevision: Long): List<Pair<String, FloatArray>>? = runCatching {
         val key = "vectors_${id}_${updatedAt}_${modelRevision}"
         val encoded = embeddingPrefs.getString(key, null) ?: return null
         val json = AgentLocalVault.decrypt(Base64.decode(encoded, Base64.NO_WRAP))
         val array = JSONArray(json)
         (0 until array.length()).map { index ->
-            val vector = array.getJSONArray(index)
-            FloatArray(vector.length()) { vector.getDouble(it).toFloat() }
+            val item = array.getJSONObject(index)
+            val vector = item.getJSONArray("vector")
+            item.getString("chunk") to FloatArray(vector.length()) { vector.getDouble(it).toFloat() }
         }
     }.getOrNull()
 
-    private fun saveVectors(id: String, updatedAt: Long, modelRevision: Long, vectors: List<FloatArray>) {
+    private fun saveVectors(id: String, updatedAt: Long, modelRevision: Long, vectors: List<Pair<String, FloatArray>>) {
         runCatching {
             val json = JSONArray()
-            vectors.forEach { vector ->
-                json.put(JSONArray().also { values -> vector.forEach { values.put(it.toDouble()) } })
+            vectors.forEach { (chunk, vector) ->
+                json.put(JSONObject().put("chunk", chunk).put("vector", JSONArray().also { values ->
+                    vector.forEach { values.put(it.toDouble()) }
+                }))
             }
             val encrypted = AgentLocalVault.encrypt(json.toString())
             embeddingPrefs.edit().putString(
