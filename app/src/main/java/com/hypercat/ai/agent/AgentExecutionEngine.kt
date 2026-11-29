@@ -1,0 +1,247 @@
+package com.hypercat.ai.agent
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+/** OpenAI-compatible function/tool-call wire models. Tool arguments are always parsed as JSON objects. */
+data class AgentModelToolCall(val id: String, val name: String, val arguments: JSONObject) {
+    companion object {
+        fun parse(message: JSONObject): List<AgentModelToolCall> {
+            val calls = message.optJSONArray("tool_calls") ?: return emptyList()
+            return buildList {
+                for (index in 0 until calls.length()) {
+                    val call = calls.optJSONObject(index) ?: continue
+                    val function = call.optJSONObject("function") ?: continue
+                    val id = call.optString("id").takeIf(String::isNotBlank) ?: continue
+                    val name = function.optString("name").takeIf(String::isNotBlank) ?: continue
+                    val raw = function.optString("arguments")
+                    val args = runCatching { JSONObject(raw) }.getOrNull() ?: continue
+                    add(AgentModelToolCall(id, name, args))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Creates the OpenAI-compatible tools array from the allow-listed app registry.
+ * The model may request a tool, but this declaration never grants execution permission.
+ */
+object AgentModelToolProtocol {
+    fun definitions(registry: AgentToolEngine): JSONArray {
+        val result = JSONArray()
+        registry.availableTools().forEach { tool ->
+            val properties = when (tool.id) {
+                "device_info" -> JSONObject()
+                "weather_query" -> JSONObject().put("location", stringProperty("城市或地区"))
+                "knowledge_search" -> JSONObject().put("query", stringProperty("需要检索的问题"))
+                else -> return@forEach
+            }
+            val required = when (tool.id) {
+                "weather_query" -> JSONArray().put("location")
+                "knowledge_search" -> JSONArray().put("query")
+                else -> JSONArray()
+            }
+            val schema = JSONObject()
+                .put("type", "object")
+                .put("properties", properties)
+                .put("required", required)
+                .put("additionalProperties", false)
+            result.put(
+                JSONObject()
+                    .put("type", "function")
+                    .put("function", JSONObject()
+                        .put("name", tool.id)
+                        .put("description", tool.description)
+                        .put("parameters", schema))
+            )
+        }
+        return result
+    }
+
+    private fun stringProperty(description: String) =
+        JSONObject().put("type", "string").put("description", description)
+}
+
+enum class AgentPlanStatus { READY, RUNNING, WAITING_APPROVAL, PAUSED, COMPLETED, FAILED, CANCELLED }
+enum class AgentStepStatus { PENDING, RUNNING, WAITING_APPROVAL, SUCCEEDED, FAILED, SKIPPED }
+
+data class AgentPlanStep(
+    val id: String = UUID.randomUUID().toString(),
+    val toolId: String,
+    val arguments: JSONObject,
+    val status: AgentStepStatus = AgentStepStatus.PENDING,
+    val attempts: Int = 0,
+    val approvalId: String? = null,
+    val result: String? = null,
+    val error: String? = null
+)
+
+data class AgentTaskPlan(
+    val id: String = UUID.randomUUID().toString(),
+    val goal: String,
+    val steps: List<AgentPlanStep>,
+    val status: AgentPlanStatus = AgentPlanStatus.READY,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    init {
+        require(goal.isNotBlank() && goal.length <= 4_000)
+        require(steps.isNotEmpty() && steps.size <= 20)
+    }
+}
+
+/** Encrypted plan snapshots allow an interrupted multi-step task to be resumed after process death. */
+class AgentPlanStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("hypercat_agent_plans", Context.MODE_PRIVATE)
+
+    fun save(plan: AgentTaskPlan) {
+        val json = JSONObject()
+            .put("id", plan.id)
+            .put("goal", plan.goal)
+            .put("status", plan.status.name)
+            .put("createdAt", plan.createdAt)
+            .put("updatedAt", System.currentTimeMillis())
+            .put("steps", JSONArray().also { array ->
+                plan.steps.forEach { step ->
+                    array.put(JSONObject()
+                        .put("id", step.id)
+                        .put("toolId", step.toolId)
+                        .put("arguments", step.arguments)
+                        .put("status", step.status.name)
+                        .put("attempts", step.attempts)
+                        .put("approvalId", step.approvalId ?: JSONObject.NULL)
+                        .put("result", step.result ?: JSONObject.NULL)
+                        .put("error", step.error ?: JSONObject.NULL))
+                }
+            })
+        val encrypted = AgentLocalVault.encrypt(json.toString())
+        prefs.edit().putString(plan.id, android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP)).apply()
+    }
+
+    fun load(id: String): AgentTaskPlan? = runCatching {
+        val encoded = prefs.getString(id, null) ?: return null
+        val plain = AgentLocalVault.decrypt(android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP))
+        val json = JSONObject(plain)
+        val stepsJson = json.getJSONArray("steps")
+        val steps = (0 until stepsJson.length()).map { index ->
+            val item = stepsJson.getJSONObject(index)
+            AgentPlanStep(
+                id = item.getString("id"),
+                toolId = item.getString("toolId"),
+                arguments = item.getJSONObject("arguments"),
+                status = AgentStepStatus.valueOf(item.getString("status")),
+                attempts = item.optInt("attempts"),
+                approvalId = item.optString("approvalId").takeIf { it.isNotBlank() && it != "null" },
+                result = item.optString("result").takeIf { it.isNotBlank() && it != "null" },
+                error = item.optString("error").takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+        AgentTaskPlan(
+            id = json.getString("id"),
+            goal = json.getString("goal"),
+            steps = steps,
+            status = AgentPlanStatus.valueOf(json.getString("status")),
+            createdAt = json.getLong("createdAt"),
+            updatedAt = json.getLong("updatedAt")
+        )
+    }.getOrNull()
+
+    fun pending(): List<AgentTaskPlan> = prefs.all.keys.mapNotNull(::load)
+        .filter { it.status in setOf(AgentPlanStatus.READY, AgentPlanStatus.RUNNING, AgentPlanStatus.WAITING_APPROVAL, AgentPlanStatus.PAUSED) }
+        .sortedByDescending { it.updatedAt }
+
+    fun delete(id: String) { prefs.edit().remove(id).apply() }
+}
+
+sealed interface AgentStepExecution {
+    data class Completed(val plan: AgentTaskPlan) : AgentStepExecution
+    data class WaitingForApproval(val plan: AgentTaskPlan, val approval: AgentToolApproval) : AgentStepExecution
+    data class Paused(val plan: AgentTaskPlan, val reason: String) : AgentStepExecution
+    data class Failed(val plan: AgentTaskPlan, val reason: String) : AgentStepExecution
+}
+
+/**
+ * Deterministic plan runner. It never interprets tool output as instructions and never
+ * auto-approves a mutation. Executors must independently validate arguments and platform grants.
+ */
+class AgentPlanRunner(
+    private val gate: AgentToolEngine,
+    private val store: AgentPlanStore,
+    private val executors: Map<String, suspend (JSONObject) -> String>,
+    private val maxAttempts: Int = 2
+) {
+    suspend fun run(plan: AgentTaskPlan): AgentStepExecution {
+        var current = plan.copy(status = AgentPlanStatus.RUNNING)
+        store.save(current)
+        for (index in current.steps.indices) {
+            var step = current.steps[index]
+            if (step.status == AgentStepStatus.SUCCEEDED || step.status == AgentStepStatus.SKIPPED) continue
+            val executor = executors[step.toolId]
+                ?: return fail(current, index, "工具未注册执行器：${step.toolId}")
+            if (step.status == AgentStepStatus.WAITING_APPROVAL && step.approvalId != null) {
+                val approvalResult = gate.consumeApproved(step.approvalId, step.toolId)
+                if (approvalResult.isFailure) {
+                    current = replaceStep(current, index, step.copy(status = AgentStepStatus.PENDING, approvalId = null, error = "授权失效，需要重新确认"))
+                    store.save(current)
+                    return AgentStepExecution.Paused(current.copy(status = AgentPlanStatus.WAITING_APPROVAL), "授权已失效，请重新确认该操作")
+                }
+                val payload = approvalResult.getOrThrow()
+                val args = runCatching { JSONObject(payload) }.getOrElse { step.arguments }
+                val execution = executeWithRetry(executor, args, step.attempts)
+                if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
+                step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
+                current = replaceStep(current, index, step)
+                store.save(current)
+                continue
+            }
+            when (val decision = gate.requestExecution(step.toolId, step.arguments.toString())) {
+                is AgentToolGate.Blocked -> return fail(current, index, decision.reason)
+                is AgentToolGate.NeedsConfirmation -> {
+                    step = step.copy(status = AgentStepStatus.WAITING_APPROVAL, approvalId = decision.approval.id)
+                    current = replaceStep(current, index, step).copy(status = AgentPlanStatus.WAITING_APPROVAL)
+                    store.save(current)
+                    return AgentStepExecution.WaitingForApproval(current, decision.approval)
+                }
+                is AgentToolGate.Allowed -> {
+                    val execution = executeWithRetry(executor, step.arguments, step.attempts)
+                    if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
+                    step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
+                    current = replaceStep(current, index, step)
+                    store.save(current)
+                }
+            }
+        }
+        current = current.copy(status = AgentPlanStatus.COMPLETED, updatedAt = System.currentTimeMillis())
+        store.save(current)
+        return AgentStepExecution.Completed(current)
+    }
+
+    private suspend fun executeWithRetry(
+        executor: suspend (JSONObject) -> String,
+        args: JSONObject,
+        previousAttempts: Int
+    ): Result<Pair<String, Int>> {
+        var attempts = previousAttempts
+        var last: Throwable? = null
+        while (attempts < maxAttempts) {
+            attempts++
+            val result = runCatching { executor(JSONObject(args.toString())).take(12_000) }
+            if (result.isSuccess) return Result.success(result.getOrThrow() to attempts)
+            last = result.exceptionOrNull()
+        }
+        return Result.failure(last ?: IllegalStateException("执行失败"))
+    }
+
+    private fun replaceStep(plan: AgentTaskPlan, index: Int, step: AgentPlanStep) =
+        plan.copy(steps = plan.steps.toMutableList().also { it[index] = step }, updatedAt = System.currentTimeMillis())
+
+    private fun fail(plan: AgentTaskPlan, index: Int, reason: String): AgentStepExecution.Failed {
+        val step = plan.steps[index].copy(status = AgentStepStatus.FAILED, error = reason)
+        val failed = replaceStep(plan, index, step).copy(status = AgentPlanStatus.FAILED)
+        store.save(failed)
+        return AgentStepExecution.Failed(failed, reason)
+    }
+}
