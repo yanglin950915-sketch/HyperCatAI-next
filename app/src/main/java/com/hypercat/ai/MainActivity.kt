@@ -3420,7 +3420,13 @@ private fun ChatPage(
                     Text("换一组", color = Cyan, fontSize = 10.sp)
                 }
             }
-            if (showComposerActions) {
+            AnimatedVisibility(
+                visible = showComposerActions,
+                enter = fadeIn(animationSpec = tween(HyperCatMotion.CONTENT_MS)) +
+                    slideInHorizontally(animationSpec = tween(HyperCatMotion.CONTENT_MS)) { it / 14 },
+                exit = fadeOut(animationSpec = tween(HyperCatMotion.CONTENT_MS)) +
+                    slideOutHorizontally(animationSpec = tween(HyperCatMotion.CONTENT_MS)) { it / 14 }
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth()
                         .onGloballyPositioned { coordinates ->
