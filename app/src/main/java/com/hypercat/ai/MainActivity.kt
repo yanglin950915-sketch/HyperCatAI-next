@@ -3375,24 +3375,28 @@ private fun ChatPage(
                 IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
                     Text("⋮", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
-                DropdownMenu(expanded = showChatMenu, onDismissRequest = { showChatMenu = false }) {
+                DropdownMenu(
+                    expanded = showChatMenu,
+                    onDismissRequest = { showChatMenu = false },
+                    modifier = Modifier.border(1.dp, GlassBorder, RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = Panel,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 14.dp
+                ) {
                     DropdownMenuItem(
-                        text = { Text("分享当前对话") },
-                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
-                        onClick = { showChatMenu = false; onShareCurrentSession() }
+                        text = { Text("分享当前对话", color = MainText, fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null, tint = ActionAccent) },
+                        onClick = { showChatMenu = false; onShareCurrentSession() },
+                        colors = MenuDefaults.itemColors(textColor = MainText, leadingIconColor = ActionAccent)
                     )
                     DropdownMenuItem(
-                        text = { Text("查看历史对话") },
-                        onClick = { showChatMenu = false; dismissKeyboard(); drawerScope.launch { drawerState.open() } }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("清空当前对话") },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                        onClick = { showChatMenu = false; showClear = true }
+                        text = { Text("清空当前对话", color = Color(0xFFE27C7C), fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = Color(0xFFE27C7C)) },
+                        onClick = { showChatMenu = false; showClear = true },
+                        colors = MenuDefaults.itemColors(textColor = Color(0xFFE27C7C), leadingIconColor = Color(0xFFE27C7C))
                     )
                 }
-            }
-        }
         if (!configured) {
             Spacer(Modifier.height(12.dp))
             Surface(Modifier.fillMaxWidth().clickable(onClick = openSettings), color = Panel2, shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
@@ -4489,11 +4493,11 @@ private fun AvatarColorEditor(title: String, color: String, onColorChange: (Stri
             }
         }
         Text("色相", color = Muted, fontSize = 10.sp)
-        Slider(value = hue, onValueChange = { hue = it; publish() }, valueRange = 0f..360f)
+        HyperCatSlider(value = hue, onValueChange = { hue = it; publish() }, valueRange = 0f..360f)
         Text("饱和度", color = Muted, fontSize = 10.sp)
-        Slider(value = saturation, onValueChange = { saturation = it; publish() }, valueRange = 0f..1f)
+        HyperCatSlider(value = saturation, onValueChange = { saturation = it; publish() }, valueRange = 0f..1f)
         Text("明度", color = Muted, fontSize = 10.sp)
-        Slider(value = brightness, onValueChange = { brightness = it; publish() }, valueRange = 0f..1f)
+        HyperCatSlider(value = brightness, onValueChange = { brightness = it; publish() }, valueRange = 0f..1f)
     }
 }
 
@@ -4546,51 +4550,15 @@ private fun AvatarSettingsPage(
             }
         }
         if (selectedAvatarCategory.isBlank()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clickable { onAvatarInteraction("avatar_touch") },
-                color = Panel,
-                shape = RoundedCornerShape(24.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(148.dp).clip(RoundedCornerShape(20.dp)).background(avatarColor(mainAvatarBackgroundColor)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false) { action, _ -> onAvatarInteraction(action) }
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(avatarName, color = MainText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            when (avatarMood) {
-                                "happy" -> "心情愉快 · 正在陪伴你"
-                                "thinking" -> "正在思考"
-                                "sad" -> "需要一点安慰"
-                                "sleepy" -> "休息中"
-                                else -> "在线 · 随时可以互动"
-                            },
-                            color = Muted, fontSize = 11.sp
-                        )
-                        Text("点击角色即可互动", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                        if (rearAvatarEnabled) Text("背屏投放已开启", color = Color(0xFF61C79A), fontSize = 10.sp)
-                    }
-                }
-            }
-            SettingsSectionHeader("角色管理", "先看角色，再进入对应设置")
-            SettingsListGroup {
-                SettingsAction("◉", "形象与资料", "切换角色、预览互动、设置名称与性格") { selectedAvatarCategory = "形象与资料" }
-                SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
-                SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
-            }
+            SettingsSectionHeader("形象与资料", "角色预览、角色选择与资料编辑")
         } else {
-            Text(when (selectedAvatarCategory) {
-                "形象与资料" -> "选择角色并编辑展示资料"
-                "外观定制" -> "调整主屏角色的显示效果"
-                else -> "管理背屏投放与同步状态"
-            }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp))
+            Text(
+                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else "管理背屏投放与同步状态",
+                color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp)
+            )
         }
-        if (selectedAvatarCategory == "形象与资料") {
+        if (selectedAvatarCategory.isBlank()) {
         Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -4703,6 +4671,13 @@ private fun AvatarSettingsPage(
                 }
             }
         }
+        }
+        if (selectedAvatarCategory.isBlank()) {
+            SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
+            SettingsListGroup {
+                SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
+                SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
+            }
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
@@ -4991,7 +4966,7 @@ private fun SettingsPage(
                             Text("预览文字：HyperCat AI 让阅读更舒适", color = MainText, fontSize = 15.sp)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("小", color = Muted, fontSize = 12.sp)
-                                Slider(value = appFontScale, onValueChange = onAppFontScale, valueRange = 0.85f..1.30f, steps = 8, modifier = Modifier.weight(1f))
+                                HyperCatSlider(value = appFontScale, onValueChange = onAppFontScale, valueRange = 0.85f..1.30f, steps = 8, modifier = Modifier.weight(1f))
                                 Text("大", color = Muted, fontSize = 18.sp)
                             }
                             Text("字号比例：${(appFontScale * 100).toInt()}%", color = Muted, fontSize = 12.sp)
@@ -5069,12 +5044,12 @@ private fun SettingsPage(
                     Text("系统语音无需配置模型；云端 TTS 参数在编辑弹窗中设置。", color = Muted, fontSize = 10.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("语速", color = MainText, fontSize = 12.sp, modifier = Modifier.width(52.dp))
-                        Slider(value = ttsRate, onValueChange = onTtsRate, valueRange = 0.6f..1.6f, modifier = Modifier.weight(1f))
+                        HyperCatSlider(value = ttsRate, onValueChange = onTtsRate, valueRange = 0.6f..1.6f, modifier = Modifier.weight(1f))
                         Text(String.format(Locale.US, "%.1fx", ttsRate), color = Muted, fontSize = 11.sp, modifier = Modifier.width(42.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("音调", color = MainText, fontSize = 12.sp, modifier = Modifier.width(52.dp))
-                        Slider(value = ttsPitch, onValueChange = onTtsPitch, valueRange = 0.7f..1.4f, modifier = Modifier.weight(1f))
+                        HyperCatSlider(value = ttsPitch, onValueChange = onTtsPitch, valueRange = 0.7f..1.4f, modifier = Modifier.weight(1f))
                         Text(String.format(Locale.US, "%.1f", ttsPitch), color = Muted, fontSize = 11.sp, modifier = Modifier.width(42.dp))
                     }
                 }
@@ -5765,6 +5740,34 @@ private fun HyperCatTextButton(
         content = content
     )
 }
+
+@Composable
+private fun HyperCatSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0
+) {
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.heightIn(min = 34.dp),
+        valueRange = valueRange,
+        steps = steps,
+        colors = SliderDefaults.colors(
+            thumbColor = Color.White,
+            activeTrackColor = ActionAccent,
+            inactiveTrackColor = if (appDarkState) Color(0xFF3A4350) else Color(0xFFD8DEE7),
+            activeTickColor = Color.White.copy(alpha = .72f),
+            inactiveTickColor = Muted.copy(alpha = .35f),
+            disabledThumbColor = Muted,
+            disabledActiveTrackColor = ActionAccent.copy(alpha = .35f),
+            disabledInactiveTrackColor = Panel2
+        )
+    )
+}
+
 @Composable
 private fun HyperCatSwitch(
     checked: Boolean,
@@ -5774,6 +5777,16 @@ private fun HyperCatSwitch(
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        enabled = enabled
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = ActionAccent,
+            checkedBorderColor = ActionAccent,
+            uncheckedThumbColor = if (appDarkState) Color(0xFFD1D7E0) else Color(0xFFF9FAFC),
+            uncheckedTrackColor = if (appDarkState) Color(0xFF3A4350) else Color(0xFFD8DEE7),
+            uncheckedBorderColor = GlassBorder,
+            disabledCheckedTrackColor = ActionAccent.copy(alpha = .35f),
+            disabledUncheckedTrackColor = Panel2
+        )
     )
 }
