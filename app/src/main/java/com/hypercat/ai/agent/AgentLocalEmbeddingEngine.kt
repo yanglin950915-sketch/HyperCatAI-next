@@ -6,6 +6,7 @@ import android.util.Base64
 import com.google.mediapipe.tasks.text.textembedder.TextEmbedder
 import org.json.JSONArray
 import java.io.File
+import java.util.Optional
 
 /**
  * Fully on-device MediaPipe TextEmbedder. A compatible multilingual .task/.tflite model
@@ -57,11 +58,16 @@ class AgentLocalEmbeddingEngine(context: Context) {
     }
 
     @Synchronized
-    fun vector(text: String): FloatArray? {
+    fun vector(text: String, isQuery: Boolean = true, title: String? = null): FloatArray? {
         if (!isReady() || text.isBlank()) return null
         return runCatching {
             val active = embedder ?: TextEmbedder.createFromFile(app, modelFile).also { embedder = it }
-            active.embed(text.take(8_000)).embeddingResult().embeddings().firstOrNull()
+            val format = TextEmbedder.TextFormatContext.create(
+                if (isQuery) TextEmbedder.EmbeddingType.RETRIEVAL_QUERY else TextEmbedder.EmbeddingType.RETRIEVAL_DOCUMENT,
+                if (!isQuery && !title.isNullOrBlank()) Optional.of(title) else Optional.empty(),
+                if (isQuery) TextEmbedder.TextRole.QUERY else TextEmbedder.TextRole.DOCUMENT
+            )
+            active.embed(text.take(8_000), format).embeddingResult().embeddings().firstOrNull()
                 ?.floatEmbedding()?.takeIf { it.isNotEmpty() && it.all { value -> value.isFinite() } }
         }.getOrNull()
     }
