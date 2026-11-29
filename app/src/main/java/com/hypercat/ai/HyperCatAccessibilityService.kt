@@ -49,7 +49,23 @@ class HyperCatAccessibilityService : AccessibilityService() {
 
     companion object {
         @Volatile private var instance: HyperCatAccessibilityService? = null
-        fun executeCommand(command: String): Boolean = instance?.execute(command) ?: false
+        @Volatile private var lastAcceptedCommand: String? = null
+        @Volatile private var lastAcceptedAt: Long = 0L
+
+        fun executeCommand(command: String): Boolean {
+            val accepted = instance?.execute(command) ?: false
+            if (accepted) {
+                lastAcceptedCommand = command.trim()
+                lastAcceptedAt = System.currentTimeMillis()
+            }
+            return accepted
+        }
+
+        /** Verifies the accessibility framework accepted this exact command very recently. */
+        fun verifyLastAction(command: String): Boolean =
+            isEnabled() && lastAcceptedCommand == command.trim() &&
+                lastAcceptedAt > 0L && System.currentTimeMillis() - lastAcceptedAt in 0L..15_000L
+
         fun isEnabled(): Boolean = instance != null
     }
 }
