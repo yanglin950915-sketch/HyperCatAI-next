@@ -34,10 +34,22 @@ object AgentModelToolProtocol {
         val result = JSONArray()
         registry.availableTools().forEach { tool ->
             val properties = when (tool.id) {
-                "knowledge_search" -> JSONObject().put("query", stringProperty("需要检索的问题"))
+                "device_info" -> JSONObject()
+                "weather_query" -> JSONObject().put("location", stringProperty("城市或地区"))
+                "web_search" -> JSONObject().put("query", stringProperty("需要搜索的关键词或问题"))
+                "knowledge_search", "file_search" -> JSONObject().put("query", stringProperty("本地文件或知识库检索问题"))
+                "create_reminder" -> JSONObject()
+                    .put("title", stringProperty("提醒标题"))
+                    .put("note", stringProperty("提醒说明，可选"))
+                    .put("delay_minutes", JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 525600))
                 else -> return@forEach
             }
-            val required = JSONArray().put("query")
+            val required = when (tool.id) {
+                "weather_query" -> JSONArray().put("location")
+                "web_search", "knowledge_search", "file_search" -> JSONArray().put("query")
+                "create_reminder" -> JSONArray().put("title").put("delay_minutes")
+                else -> JSONArray()
+            }
             val schema = JSONObject()
                 .put("type", "object")
                 .put("properties", properties)
