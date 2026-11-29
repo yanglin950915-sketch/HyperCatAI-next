@@ -178,6 +178,9 @@ import com.hypercat.ai.agent.AgentMemoryType
 import com.hypercat.ai.agent.AgentKnowledgeEngine
 import com.hypercat.ai.agent.AgentKnowledgeHit
 import com.hypercat.ai.agent.AgentKnowledgeSourceType
+import com.hypercat.ai.agent.AgentToolEngine
+import com.hypercat.ai.agent.AgentToolGate
+import com.hypercat.ai.agent.AgentToolApproval
 import kotlin.random.Random
 
 private var appDarkState by mutableStateOf(true)
@@ -1171,6 +1174,7 @@ private fun HyperCatApp() {
         }
     }
     val messages = remember { mutableStateListOf<ChatLine>() }
+    var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
     // A reply may finish while the user is outside the Agent screen. Never replay it on re-entry.
@@ -1229,6 +1233,7 @@ private fun HyperCatApp() {
     // Local-first context engines; neither memory nor indexed documents are uploaded by these stores.
     val agentMemoryEngine = remember { AgentMemoryEngine(context) }
     val agentKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
+    val agentToolEngine = remember { AgentToolEngine(context) }
     var appFontScale by remember { mutableFloatStateOf(chatPrefs.getFloat("app_font_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var recentPrompts by remember {
         mutableStateOf(chatPrefs.getString("recent_chat_titles", "")?.split("||")?.filter { it.isNotBlank() } ?: emptyList())
@@ -1566,12 +1571,31 @@ private fun HyperCatApp() {
                                     }
                                 } else weatherPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                             } else {
-                                val localAction = AgentDeviceTools.handleSystemAction(context, value)
-                                if (localAction != null) {
-                                    appendAgentReply(context, messages, localAction)
-                                    avatarReply = localAction
-                                    avatarMood = "happy"
-                                } else if (!saved || endpoint.isBlank() || model.isBlank()) {
+                                if (AgentDeviceTools.isDeviceActionRequest(value)) {
+                                    when (val gate = agentToolEngine.requestExecution("device_action", value)) {
+                                        is AgentToolGate.NeedsConfirmation -> {
+                                            pendingToolApproval = gate.approval
+                                            val notice = "这项手机操作尚未执行，需要你在确认窗口中授权：${value}"
+                                            appendAgentReply(context, messages, notice)
+                                            avatarReply = notice
+                                            avatarMood = "thinking"
+                                        }
+                                        is AgentToolGate.Blocked -> {
+                                            appendAgentReply(context, messages, gate.reason)
+                                            avatarReply = gate.reason
+                                            avatarMood = "sad"
+                                        }
+                                        is AgentToolGate.Allowed -> {
+                                            appendAgentReply(context, messages, "该操作未配置为可自动执行。")
+                                        }
+                                    }
+                                } else {
+                                    val localAction = AgentDeviceTools.handleSystemAction(context, value)
+                                    if (localAction != null) {
+                                        appendAgentReply(context, messages, localAction)
+                                        avatarReply = localAction
+                                        avatarMood = "happy"
+                                    } else if (!saved || endpoint.isBlank() || model.isBlank()) {
                                     val setupHint = "请先在设置中完成模型配置，再发送消息。"
                                     messages.add(ChatLine(setupHint, false))
                                     avatarReply = setupHint
@@ -1632,6 +1656,7 @@ private fun HyperCatApp() {
                                                 agentReplyJob = null
                                             }
                                         }
+                                    }
                                     }
                                 }
                             }
@@ -2043,6 +2068,46 @@ private fun HyperCatApp() {
     )
         }
     }
+    if (pendingToolApproval != null) {
+        val approval = pendingToolApproval!!
+        AlertDialog(
+            onDismissRequest = {
+                agentToolEngine.reject(approval.id)
+                pendingToolApproval = null
+            },
+            title = { Text("确认执行手机操作") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Agent 请求通过 Android 无障碍服务执行以下操作：", color = MainText)
+                    Surface(color = Panel2, shape = RoundedCornerShape(12.dp)) {
+                        Text(approval.payload, color = MainText, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(12.dp))
+                    }
+                    Text("此授权仅适用于本次操作，有效期 5 分钟，确认后只执行一次。若未启用 HyperCat AI 无障碍服务，系统仍会拒绝执行。", color = Muted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                HyperCatTextButton(onClick = {
+                    val approved = agentToolEngine.approve(approval.id)
+                    val execution = if (approved) agentToolEngine.consumeApproved(approval.id, approval.toolId) else Result.failure(IllegalStateException("授权状态已失效"))
+                    val result = execution.fold(
+                        onSuccess = { payload -> AgentDeviceTools.handleSystemAction(context, payload) ?: "操作未能执行：系统未返回结果。" },
+                        onFailure = { "操作未执行：${it.message ?: "授权失败"}" }
+                    )
+                    appendAgentReply(context, messages, result)
+                    avatarReply = result
+                    avatarMood = if (result.startsWith("尚未执行") || result.startsWith("操作未执行")) "sad" else "happy"
+                    pendingToolApproval = null
+                }) { Text("确认并执行") }
+            },
+            dismissButton = {
+                HyperCatTextButton(onClick = {
+                    agentToolEngine.reject(approval.id)
+                    pendingToolApproval = null
+                }) { Text("取消") }
+            }
+        )
+    }
+
 }
 
 @Composable
