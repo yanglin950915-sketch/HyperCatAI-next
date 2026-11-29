@@ -93,6 +93,7 @@ data class AgentSkill(
     val description: String,
     val triggers: Set<String>,
     val requiredTools: Set<String> = emptySet(),
+    val instructions: String = "",
     val priority: Int = 0,
     val enabled: Boolean = true
 )
