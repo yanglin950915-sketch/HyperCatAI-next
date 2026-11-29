@@ -5719,28 +5719,16 @@ private fun HyperCatButton(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(15.dp),
     content: @Composable RowScope.() -> Unit
 ) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .965f else 1f, spring(dampingRatio = .48f, stiffness = 760f), label = "primary-button-scale")
-    val highlight by animateFloatAsState(if (pressed && enabled) .22f else 0f, tween(100), label = "primary-button-highlight")
-    val baseColor = colors?.containerColor
-    Box(
-        modifier.defaultMinSize(minHeight = 44.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(shape)
-            .then(
-                Modifier.background((baseColor ?: ActionAccent).copy(alpha = if (enabled) 1f else .48f))
-            )
-            .border(1.dp, if (enabled) Color.White.copy(alpha = .16f) else GlassBorder, shape)
-            .background(Color.White.copy(alpha = highlight))
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
-    }
+    Button(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 44.dp),
+        enabled = enabled,
+        shape = shape,
+        colors = colors ?: ButtonDefaults.buttonColors(containerColor = ActionAccent),
+        contentPadding = contentPadding,
+        content = content
+    )
 }
-
 @Composable
 private fun HyperCatOutlineButton(
     onClick: () -> Unit,
@@ -5749,23 +5737,17 @@ private fun HyperCatOutlineButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit
 ) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, spring(dampingRatio = .5f, stiffness = 720f), label = "outline-button-scale")
-    Box(
-        modifier.defaultMinSize(minHeight = 38.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(13.dp))
-            .background(Panel2)
-            .border(1.dp, GlassBorder.copy(alpha = if (pressed) 1f else .9f), RoundedCornerShape(13.dp))
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, content = content)
-    }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 38.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(13.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MainText),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
+        contentPadding = contentPadding,
+        content = content
+    )
 }
-
 @Composable
 private fun HyperCatTextButton(
     onClick: () -> Unit,
@@ -5774,22 +5756,15 @@ private fun HyperCatTextButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit
 ) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, spring(dampingRatio = .45f, stiffness = 800f), label = "text-button-scale")
-    val tint by animateFloatAsState(if (pressed && enabled) .13f else 0f, tween(90), label = "text-button-tint")
-    Row(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(11.dp))
-            .background(Cyan.copy(alpha = tint))
-            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
-            .padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = Cyan),
+        contentPadding = contentPadding,
         content = content
     )
 }
-
 @Composable
 private fun HyperCatSwitch(
     checked: Boolean,
