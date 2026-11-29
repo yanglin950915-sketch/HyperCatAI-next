@@ -6,7 +6,6 @@ import android.util.Base64
 import com.google.mediapipe.tasks.text.textembedder.TextEmbedder
 import org.json.JSONArray
 import java.io.File
-import java.util.Optional
 
 /**
  * Fully on-device MediaPipe TextEmbedder. A compatible multilingual .task/.tflite model
@@ -63,12 +62,12 @@ class AgentLocalEmbeddingEngine(context: Context) {
         if (!isReady() || text.isBlank()) return null
         return runCatching {
             val active = embedder ?: TextEmbedder.createFromFile(app, modelFile).also { embedder = it }
-            val format = TextEmbedder.TextFormatContext.create(
-                if (isQuery) TextEmbedder.EmbeddingType.RETRIEVAL_QUERY else TextEmbedder.EmbeddingType.RETRIEVAL_DOCUMENT,
-                if (!isQuery && !title.isNullOrBlank()) Optional.of(title) else Optional.empty(),
-                if (isQuery) TextEmbedder.TextRole.QUERY else TextEmbedder.TextRole.DOCUMENT
-            )
-            active.embed(text.take(8_000), format).embeddingResult().embeddings().firstOrNull()
+            val formattedText = if (isQuery) {
+                "task: search result | query: ${text.take(8_000)}"
+            } else {
+                "title: ${title?.take(300)?.ifBlank { "none" } ?: "none"} | text: ${text.take(8_000)}"
+            }
+            active.embed(formattedText).embeddingResult().embeddings().firstOrNull()
                 ?.floatEmbedding()?.takeIf { it.isNotEmpty() && it.all { value -> value.isFinite() } }
         }.getOrNull()
     }
