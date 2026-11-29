@@ -161,6 +161,24 @@ class AgentPlanStore(context: Context) {
         .filter { it.status in setOf(AgentPlanStatus.READY, AgentPlanStatus.RUNNING, AgentPlanStatus.WAITING_APPROVAL, AgentPlanStatus.PAUSED) }
         .sortedByDescending { it.updatedAt }
 
+    fun confirmInterruptedStep(id: String): AgentTaskPlan? {
+        val plan = load(id) ?: return null
+        val index = plan.steps.indexOfFirst { it.status == AgentStepStatus.RUNNING }
+        if (index < 0) return plan
+        val step = plan.steps[index].copy(
+            status = AgentStepStatus.SUCCEEDED,
+            result = "用户核实设备或应用状态后，明确确认该操作已经完成",
+            error = null
+        )
+        val updated = plan.copy(
+            steps = plan.steps.toMutableList().also { it[index] = step },
+            status = AgentPlanStatus.PAUSED,
+            updatedAt = System.currentTimeMillis()
+        )
+        save(updated)
+        return updated
+    }
+
     fun delete(id: String) { prefs.edit().remove(id).apply() }
 }
 
