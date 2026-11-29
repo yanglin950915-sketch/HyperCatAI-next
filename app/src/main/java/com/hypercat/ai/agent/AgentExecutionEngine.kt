@@ -188,6 +188,20 @@ class AgentPlanRunner(
         for (index in current.steps.indices) {
             var step = current.steps[index]
             if (step.status == AgentStepStatus.SUCCEEDED || step.status == AgentStepStatus.SKIPPED) continue
+            if (step.status == AgentStepStatus.RUNNING) {
+                val risk = gate.inspect(step.toolId)?.risk
+                if (risk != AgentToolRisk.READ_ONLY) {
+                    current = current.copy(status = AgentPlanStatus.PAUSED, updatedAt = System.currentTimeMillis())
+                    store.save(current)
+                    return AgentStepExecution.Paused(
+                        current,
+                        "「${step.toolId}」在上次中断前可能已经执行，但结果尚未持久化。为防止重复执行有副作用的操作，任务已暂停，请先核实实际状态。"
+                    )
+                }
+                step = step.copy(status = AgentStepStatus.PENDING, error = "只读步骤在进程中断后安全重试")
+                current = replaceStep(current, index, step)
+                store.save(current)
+            }
             val executor = executors[step.toolId]
                 ?: return fail(current, index, "工具未注册执行器：${step.toolId}")
             if (step.status == AgentStepStatus.WAITING_APPROVAL && step.approvalId != null) {
@@ -199,6 +213,9 @@ class AgentPlanRunner(
                 }
                 val payload = approvalResult.getOrThrow()
                 val args = runCatching { JSONObject(payload) }.getOrElse { step.arguments }
+                step = step.copy(status = AgentStepStatus.RUNNING, error = null)
+                current = replaceStep(current, index, step)
+                store.save(current)
                 val execution = executeWithRetry(step.toolId, executor, args, step.attempts)
                 if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
                 step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
@@ -215,6 +232,9 @@ class AgentPlanRunner(
                     return AgentStepExecution.WaitingForApproval(current, decision.approval)
                 }
                 is AgentToolGate.Allowed -> {
+                    step = step.copy(status = AgentStepStatus.RUNNING, error = null)
+                    current = replaceStep(current, index, step)
+                    store.save(current)
                     val execution = executeWithRetry(step.toolId, executor, step.arguments, step.attempts)
                     if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
                     step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
