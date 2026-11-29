@@ -1089,6 +1089,7 @@ private fun HyperCatApp() {
     var ttsPitch by remember { mutableFloatStateOf(1.0f) }
     var ttsMode by remember { mutableStateOf("cloud") }
     var systemTtsFallbackEnabled by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
     var ttsProfileName by remember { mutableStateOf("") }
     var ttsEndpoint by remember { mutableStateOf("") }
     var ttsApiKey by remember { mutableStateOf("") }
@@ -2280,7 +2281,6 @@ private fun ChatPage(
     // Defer push-to-talk release until RecognitionService confirms readiness.
     var recognitionReadyForSpeech by remember { mutableStateOf(false) }
     var recognitionStopPending by remember { mutableStateOf(false) }
-    var ttsReady by remember { mutableStateOf(false) }
     var isSpeaking by remember { mutableStateOf(false) }
     var cloudSpeechJob by remember { mutableStateOf<Job?>(null) }
     val speechScope = rememberCoroutineScope()
