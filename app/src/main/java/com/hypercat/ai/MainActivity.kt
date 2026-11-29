@@ -2011,7 +2011,7 @@ private fun SelectableMarkdownMessage(
                 post {
                     requestFocus()
                     if (length() > 0) {
-                        selectAll()
+                        android.text.Selection.setSelection(text as android.text.Spannable, 0, length())
                     }
                 }
             }
