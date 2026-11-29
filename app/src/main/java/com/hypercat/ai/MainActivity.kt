@@ -91,6 +91,7 @@ import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.content.ContextCompat
@@ -1361,7 +1362,7 @@ private fun HyperCatApp() {
         typography = appTypography,
         shapes = appShapes
     ) {
-        CompositionLocalProvider(LocalDensity provides baseDensity.copy(fontScale = baseDensity.fontScale * appFontScale)) {
+        CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * appFontScale)) {
         Scaffold(
             containerColor = Bg
         ) { padding ->
