@@ -67,28 +67,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.MicOff
-import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.OpenInFull
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.FlipCameraAndroid
-import androidx.compose.material.icons.outlined.CallEnd
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -129,6 +107,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
@@ -195,6 +174,10 @@ import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import kotlin.random.Random
 
 private var appDarkState by mutableStateOf(true)
+
+/** Fluent System Icons sourced from Microsoft's MIT-licensed Android VectorDrawable set. */
+@Composable
+private fun fluentIconResource(id: Int): ImageVector = ImageVector.vectorResource(id)
 
 private fun resolveInitialDarkMode(context: Context): Boolean {
     val mode = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
@@ -371,7 +354,7 @@ private fun RecentPhotoThumbnail(uri: Uri, onClick: () -> Unit) {
     }
     Box(Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Panel2).clickable { onClick() }, contentAlignment = Alignment.Center) {
         if (bitmap != null) Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "最近照片", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Outlined.Photo, contentDescription = "照片加载中", tint = Muted)
+        else Icon(fluentIconResource(R.drawable.ic_fluent_image_24_regular), contentDescription = "照片加载中", tint = Muted)
     }
 }
 
@@ -435,7 +418,7 @@ private fun VoiceMessageBubble(path: String, durationMs: Long, fromUser: Boolean
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(if (playing) Icons.Outlined.Stop else Icons.Outlined.VolumeUp, contentDescription = if (playing) "暂停语音" else "播放语音",
+        Icon(if (playing) fluentIconResource(R.drawable.ic_fluent_stop_24_regular) else fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular), contentDescription = if (playing) "暂停语音" else "播放语音",
             tint = if (fromUser) Color.White else Cyan, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(8.dp))
         Text(if (playing) "正在播放" else "语音消息", color = if (fromUser) Color.White else MainText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1964,7 +1947,7 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(language.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = "复制代码", tint = Cyan, modifier = Modifier.size(13.dp))
+                            Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = "复制代码", tint = Cyan, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("复制代码", color = Cyan, fontSize = 10.sp)
                         }
@@ -3369,7 +3352,7 @@ private fun ChatPage(
             }
             Spacer(Modifier.width(5.dp))
             IconButton(onClick = { startUnifiedCall() }, modifier = Modifier.size(38.dp)) {
-                Icon(Icons.Outlined.Call, contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
+                Icon(fluentIconResource(R.drawable.ic_fluent_call_24_regular), contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
             }
             Box {
                 IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
@@ -3386,13 +3369,13 @@ private fun ChatPage(
                 ) {
                     DropdownMenuItem(
                         text = { Text("分享当前对话", color = MainText, fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null, tint = ActionAccent) },
+                        leadingIcon = { Icon(fluentIconResource(R.drawable.ic_fluent_share_24_regular), contentDescription = null, tint = ActionAccent) },
                         onClick = { showChatMenu = false; onShareCurrentSession() },
                         colors = MenuDefaults.itemColors(textColor = MainText, leadingIconColor = ActionAccent)
                     )
                     DropdownMenuItem(
                         text = { Text("清空当前对话", color = Color(0xFFE27C7C), fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = Color(0xFFE27C7C)) },
+                        leadingIcon = { Icon(fluentIconResource(R.drawable.ic_fluent_delete_24_regular), contentDescription = null, tint = Color(0xFFE27C7C)) },
                         onClick = { showChatMenu = false; showClear = true },
                         colors = MenuDefaults.itemColors(textColor = Color(0xFFE27C7C), leadingIconColor = Color(0xFFE27C7C))
                     )
@@ -3466,7 +3449,7 @@ private fun ChatPage(
                                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             downloadableLinks.forEach { download ->
                                                 HyperCatTextButton(onClick = { saveGeneratedDownload(context, download) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                                                    Icon(Icons.Outlined.Download, contentDescription = if (download.isImage) "保存图片" else "保存文件", tint = Cyan, modifier = Modifier.size(14.dp))
+                                                    Icon(fluentIconResource(R.drawable.ic_fluent_arrow_download_24_regular), contentDescription = if (download.isImage) "保存图片" else "保存文件", tint = Cyan, modifier = Modifier.size(14.dp))
                                                     Spacer(Modifier.width(3.dp))
                                                     Text(if (download.isImage) "保存图片" else "保存文件", color = Cyan, fontSize = 10.sp)
                                                 }
@@ -3477,7 +3460,7 @@ private fun ChatPage(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                                     val actionTint = if (line.fromUser) UserBubbleText.copy(alpha=.86f) else Cyan
                                     HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(line.text)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                                        Icon(Icons.Outlined.ContentCopy, contentDescription = "复制消息", modifier = Modifier.size(13.dp), tint = actionTint)
+                                        Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = "复制消息", modifier = Modifier.size(13.dp), tint = actionTint)
                                         Spacer(Modifier.width(3.dp)); Text("复制", color = actionTint, fontSize = 10.sp)
                                     }
                                     if (!line.fromUser) {
@@ -3521,7 +3504,7 @@ private fun ChatPage(
                                                 }
                                             }
                                         }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                                            Icon(if (isSpeaking) Icons.Outlined.Stop else Icons.Outlined.VolumeUp, contentDescription = if (isSpeaking) "停止朗读" else "语音播放", modifier = Modifier.size(13.dp), tint = actionTint)
+                                            Icon(if (isSpeaking) fluentIconResource(R.drawable.ic_fluent_stop_24_regular) else fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular), contentDescription = if (isSpeaking) "停止朗读" else "语音播放", modifier = Modifier.size(13.dp), tint = actionTint)
                                             Spacer(Modifier.width(3.dp)); Text(if (isSpeaking) "停止" else "朗读", color = actionTint, fontSize = 10.sp)
                                         }
                                     }
@@ -3574,7 +3557,7 @@ private fun ChatPage(
         }
         Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Settings, contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
+                Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("skill提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
@@ -3626,7 +3609,7 @@ private fun ChatPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             listOf("拍照", "照片", "附件", "打电话").forEachIndexed { index, label ->
-                                val icon = when (index) { 0 -> Icons.Outlined.PhotoCamera; 1 -> Icons.Outlined.Photo; 2 -> Icons.Outlined.AttachFile; else -> Icons.Outlined.Call }
+                                val icon = when (index) { 0 -> fluentIconResource(R.drawable.ic_fluent_camera_24_regular); 1 -> fluentIconResource(R.drawable.ic_fluent_image_24_regular); 2 -> fluentIconResource(R.drawable.ic_fluent_attach_24_regular); else -> fluentIconResource(R.drawable.ic_fluent_call_24_regular) }
                                 Surface(
                                     modifier = Modifier.width(72.dp).height(74.dp).clickable {
                                         showComposerActions = false
@@ -3705,7 +3688,7 @@ private fun ChatPage(
                 border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shape = RoundedCornerShape(22.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(Modifier.requiredSize(36.dp).clickable { showComposerActions = !showComposerActions }, color = Panel2, shape = CircleShape) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Add, contentDescription = "更多操作", tint = Cyan, modifier = Modifier.size(21.dp)) }
+                        Box(contentAlignment = Alignment.Center) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "更多操作", tint = Cyan, modifier = Modifier.size(21.dp)) }
                     }
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         BasicTextField(value = draft, onValueChange = onDraft,
@@ -3713,7 +3696,7 @@ private fun ChatPage(
                             textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 14.sp, lineHeight = 20.sp),
                             decorationBox = { inner -> if (draft.isEmpty()) Text("发送消息给$avatarName…", color = Muted, fontSize = 14.sp); inner() })
                         if (draft.length > 80) IconButton(onClick = { showFullScreenEditor = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.OpenInFull, contentDescription = "展开输入框", tint = Muted, modifier = Modifier.size(16.dp))
+                            Icon(fluentIconResource(R.drawable.ic_fluent_arrow_expand_24_regular), contentDescription = "展开输入框", tint = Muted, modifier = Modifier.size(16.dp))
                         }
                     }
                     VoiceInputButton(isListening = isListening, onPressStart = { startInAppRecognition() }, onPressEnd = { stopInAppRecognition() })
@@ -3725,7 +3708,7 @@ private fun ChatPage(
                         else if (canSubmit) { showComposerActions = false; val messageToSend = pendingFollowUpContext?.let { "请继续围绕这条回复追问：\n> " + it.lineSequence().joinToString("\n> ") + "\n\n" + draft } ?: draft; onSend(messageToSend, selectedFiles, selectedPhotos, false, null, 0L); pendingFollowUpContext = null; selectedFiles = emptyList(); selectedPhotos = emptyList() }
                     }, color = if (sendOrStopActive) Cyan else Panel2, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(if (isThinking) Icons.Outlined.Stop else Icons.Outlined.Send,
+                            Icon(if (isThinking) fluentIconResource(R.drawable.ic_fluent_stop_24_regular) else fluentIconResource(R.drawable.ic_fluent_send_24_regular),
                                 contentDescription = if (isThinking) "停止回答" else "发送",
                                 tint = if (sendOrStopActive) (if (appDarkState) Color.Black else Color.White) else Muted,
                                 modifier = Modifier.size(19.dp))
@@ -3780,7 +3763,7 @@ private fun ChatPage(
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("个人空间", color = MainText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(40.dp)) {
-                                Icon(Icons.Outlined.Settings, contentDescription = "设置", tint = Muted, modifier = Modifier.size(20.dp))
+                                Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = "设置", tint = Muted, modifier = Modifier.size(20.dp))
                             }
                         }
                         Surface(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 9.dp), color = Panel2, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
@@ -3813,8 +3796,8 @@ private fun ChatPage(
                             items(orderedRecent, key = { prompt -> prompt }, contentType = { "recent-chat" }) { prompt ->
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f).clickable { onOpenRecentSession(prompt); drawerScope.launch { drawerState.close() } }.padding(vertical = 5.dp)) { Text(prompt, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2); Text("与 " + avatarName + " 的对话", color = Muted, fontSize = 10.sp) }
-                                    IconButton(onClick = { onShareRecentSession(prompt) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Share, contentDescription = "分享完整对话", tint = Cyan, modifier = Modifier.size(17.dp)) }
-                                    IconButton(onClick = { onDeleteRecentPrompt(prompt) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Delete, contentDescription = "删除对话", tint = Color(0xFFE07878), modifier = Modifier.size(17.dp)) }
+                                    IconButton(onClick = { onShareRecentSession(prompt) }, modifier = Modifier.size(36.dp)) { Icon(fluentIconResource(R.drawable.ic_fluent_share_24_regular), contentDescription = "分享完整对话", tint = Cyan, modifier = Modifier.size(17.dp)) }
+                                    IconButton(onClick = { onDeleteRecentPrompt(prompt) }, modifier = Modifier.size(36.dp)) { Icon(fluentIconResource(R.drawable.ic_fluent_delete_24_regular), contentDescription = "删除对话", tint = Color(0xFFE07878), modifier = Modifier.size(17.dp)) }
                                 }
                                 Divider(color = GlassBorder.copy(alpha = .4f))
                             }
@@ -3862,7 +3845,7 @@ private fun ChatPage(
                                     .background(ActionAccent.copy(alpha = if (appDarkState) .16f else .12f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                                Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             }
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
@@ -3889,7 +3872,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                            Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("复制内容", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3906,7 +3889,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                            Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("选取文字", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3922,7 +3905,7 @@ private fun ChatPage(
                                     }.padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.Send, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                                Icon(fluentIconResource(R.drawable.ic_fluent_send_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                                 Spacer(Modifier.width(13.dp))
                                 Column {
                                     Text("追问这条回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -3938,7 +3921,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                            Icon(fluentIconResource(R.drawable.ic_fluent_share_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("加入分享清单", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -4002,7 +3985,7 @@ private fun ChatPage(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { showFullScreenEditor = false }, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Outlined.OpenInFull, contentDescription = "收起输入框", tint = Cyan, modifier = Modifier.size(21.dp))
+                        Icon(fluentIconResource(R.drawable.ic_fluent_arrow_expand_24_regular), contentDescription = "收起输入框", tint = Cyan, modifier = Modifier.size(21.dp))
                     }
                 }
                 BasicTextField(
@@ -4034,7 +4017,7 @@ private fun ChatPage(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = if (appDarkState) Color.Black else Color.White, disabledContainerColor = Panel2, disabledContentColor = Muted)
                     ) {
-                        Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Icon(fluentIconResource(R.drawable.ic_fluent_send_24_regular), contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(7.dp))
                         Text("发送", fontWeight = FontWeight.SemiBold)
                     }
@@ -4112,7 +4095,7 @@ private fun ChatPage(
                     IconButton(onClick = {
                         endCall()
                     }) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回通话", tint = MainText)
+                        Icon(fluentIconResource(R.drawable.ic_fluent_arrow_left_24_regular), contentDescription = "返回通话", tint = MainText)
                     }
                     Spacer(Modifier.weight(1f))
                     Text("HyperCat AI 通话", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -4161,7 +4144,7 @@ private fun ChatPage(
                 }
                 Spacer(Modifier.height(15.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    CallControl(if (micEnabled) "麦克风" else "静音", if (micEnabled) Icons.Outlined.Mic else Icons.Outlined.MicOff, active = micEnabled, minimal = true) {
+                    CallControl(if (micEnabled) "麦克风" else "静音", if (micEnabled) fluentIconResource(R.drawable.ic_fluent_mic_24_regular) else fluentIconResource(R.drawable.ic_fluent_mic_off_24_regular), active = micEnabled, minimal = true) {
                         micEnabled = !micEnabled
                         if (!micEnabled) {
                             isListening = false
@@ -4180,9 +4163,9 @@ private fun ChatPage(
                             }
                         }
                     }
-                    CallControl("视频", Icons.Outlined.Videocam, active = videoEnabled, minimal = true) { toggleVideo() }
-                    if (videoEnabled) CallControl("翻转摄像头", Icons.Outlined.FlipCameraAndroid) { useFrontCamera = !useFrontCamera }
-                    CallControl("挂断", Icons.Outlined.CallEnd, danger = true) {
+                    CallControl("视频", fluentIconResource(R.drawable.ic_fluent_video_24_regular), active = videoEnabled, minimal = true) { toggleVideo() }
+                    if (videoEnabled) CallControl("翻转摄像头", fluentIconResource(R.drawable.ic_fluent_camera_switch_24_regular)) { useFrontCamera = !useFrontCamera }
+                    CallControl("挂断", fluentIconResource(R.drawable.ic_fluent_call_end_24_regular), danger = true) {
                         endCall()
                     }
                 }
@@ -4374,7 +4357,7 @@ private fun VoiceInputButton(isListening: Boolean, onPressStart: () -> Unit, onP
             })
         }, color = if (isListening) Cyan else Panel2, shape = CircleShape) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Mic, contentDescription = if (isListening) "正在聆听" else "语音输入",
+                Icon(fluentIconResource(R.drawable.ic_fluent_mic_24_regular), contentDescription = if (isListening) "正在聆听" else "语音输入",
                     tint = if (isListening) Color(0xFF06202A) else MainText)
             }
         }
@@ -4546,7 +4529,7 @@ private fun AvatarSettingsPage(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selectedAvatarCategory.isNotBlank()) {
                 IconButton(onClick = { selectedAvatarCategory = "" }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回虚拟形象设置", tint = Cyan)
+                    Icon(fluentIconResource(R.drawable.ic_fluent_arrow_left_24_regular), contentDescription = "返回虚拟形象设置", tint = Cyan)
                 }
                 Spacer(Modifier.width(4.dp))
             }
@@ -4906,7 +4889,7 @@ private fun SettingsPage(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selectedSettingsCategory.isNotBlank()) {
                 Surface(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Panel2).clickable { selectedSettingsCategory = "" }) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回设置分类", tint = MainText, modifier = Modifier.size(19.dp)) }
+                    Box(contentAlignment = Alignment.Center) { Icon(fluentIconResource(R.drawable.ic_fluent_arrow_left_24_regular), contentDescription = "返回设置分类", tint = MainText, modifier = Modifier.size(19.dp)) }
                 }
                 Spacer(Modifier.width(10.dp))
             }
@@ -4949,12 +4932,12 @@ private fun SettingsPage(
             SettingsSectionHeader("选择模式", "定时模式按本地时间 07:00 / 19:00 自动切换。")
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    ThemeModeTile("system", "跟随系统", "使用手机设置", Icons.Outlined.Settings, themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
-                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", Icons.Outlined.Stop, themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
+                    ThemeModeTile("system", "跟随系统", "使用手机设置", fluentIconResource(R.drawable.ic_fluent_settings_24_regular), themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
+                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", fluentIconResource(R.drawable.ic_fluent_stop_24_regular), themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    ThemeModeTile("light", "固定浅色", "始终使用浅色", Icons.Outlined.PhotoCamera, themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
-                    ThemeModeTile("dark", "固定深色", "始终使用深色", Icons.Outlined.MicOff, themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
+                    ThemeModeTile("light", "固定浅色", "始终使用浅色", fluentIconResource(R.drawable.ic_fluent_camera_24_regular), themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
+                    ThemeModeTile("dark", "固定深色", "始终使用深色", fluentIconResource(R.drawable.ic_fluent_mic_off_24_regular), themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
                 }
             }
             Text(if (themeMode == "time") "当前规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前设置：跟随手机系统外观" else if (themeMode == "light") "当前设置：固定浅色外观" else "当前设置：固定深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
@@ -4986,15 +4969,15 @@ private fun SettingsPage(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("你想让 HyperCat 做什么？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModelServiceTab("推理模型", "对话与 Agent", Icons.Outlined.Settings, modelSettingsTab == "推理模型", Modifier.weight(1f)) { modelSettingsTab = "推理模型" }
-                    ModelServiceTab("语音模型", "识别与合成", Icons.Outlined.Mic, modelSettingsTab == "语音模型", Modifier.weight(1f)) { modelSettingsTab = "语音模型" }
-                    ModelServiceTab("视觉模型", "图片与摄像头", Icons.Outlined.Photo, modelSettingsTab == "视觉模型", Modifier.weight(1f)) { modelSettingsTab = "视觉模型" }
+                    ModelServiceTab("推理模型", "对话与 Agent", fluentIconResource(R.drawable.ic_fluent_settings_24_regular), modelSettingsTab == "推理模型", Modifier.weight(1f)) { modelSettingsTab = "推理模型" }
+                    ModelServiceTab("语音模型", "识别与合成", fluentIconResource(R.drawable.ic_fluent_mic_24_regular), modelSettingsTab == "语音模型", Modifier.weight(1f)) { modelSettingsTab = "语音模型" }
+                    ModelServiceTab("视觉模型", "图片与摄像头", fluentIconResource(R.drawable.ic_fluent_image_24_regular), modelSettingsTab == "视觉模型", Modifier.weight(1f)) { modelSettingsTab = "视觉模型" }
                 }
                 Spacer(Modifier.height(2.dp))
                 if (modelSettingsTab == "推理模型") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("推理模型列表 · ${modelProfiles.size}", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { openModelEditor("推理模型") }) { Icon(Icons.Outlined.Add, contentDescription = "新增推理模型", tint = Cyan) }
+                        IconButton(onClick = { openModelEditor("推理模型") }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增推理模型", tint = Cyan) }
                     }
                     Text("点击条目编辑配置，右侧圆圈仅选择待启用模型。", color = Muted, fontSize = 10.sp)
                     modelProfiles.forEach { item ->
@@ -5019,7 +5002,7 @@ private fun SettingsPage(
                 if (modelSettingsTab == "语音模型") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("语音识别 ASR · ${asrProfiles.size}", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { openModelEditor("ASR", modelValue = "mimo-v2.5-asr") }) { Icon(Icons.Outlined.Add, contentDescription = "新增 ASR 模型", tint = Cyan) }
+                        IconButton(onClick = { openModelEditor("ASR", modelValue = "mimo-v2.5-asr") }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增 ASR 模型", tint = Cyan) }
                     }
                     asrProfiles.forEach { item ->
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("ASR", item.name, item.endpoint, item.apiKey, item.model) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -5031,7 +5014,7 @@ private fun SettingsPage(
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("语音合成 TTS · ${ttsProfiles.size}", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { openModelEditor("TTS", modelValue = ttsModel, voiceValue = ttsVoice) }) { Icon(Icons.Outlined.Add, contentDescription = "新增 TTS 模型", tint = Cyan) }
+                        IconButton(onClick = { openModelEditor("TTS", modelValue = ttsModel, voiceValue = ttsVoice) }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增 TTS 模型", tint = Cyan) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         FilterChip(selected = ttsMode == "system", onClick = { onTtsMode("system") }, label = { Text("系统语音") })
@@ -5058,7 +5041,7 @@ private fun SettingsPage(
                 if (modelSettingsTab == "视觉模型") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("视觉模型列表 · ${visionProfiles.size}", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { openModelEditor("视觉模型") }) { Icon(Icons.Outlined.Add, contentDescription = "新增视觉模型", tint = Cyan) }
+                        IconButton(onClick = { openModelEditor("视觉模型") }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增视觉模型", tint = Cyan) }
                     }
                     Text("负责理解图片和通话摄像头画面。", color = Muted, fontSize = 10.sp)
                     visionProfiles.forEach { item ->
@@ -5464,21 +5447,22 @@ private fun SettingsPage(
     )
 }
 
+@Composable
 private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
-    "◈" -> Icons.Outlined.Settings
-    "☼" -> Icons.Outlined.PhotoCamera
-    "✧" -> Icons.Outlined.Settings
-    "Aa" -> Icons.Outlined.ContentCopy
-    "♡" -> Icons.Outlined.Call
-    "⬡" -> Icons.Outlined.Stop
-    "ⓘ" -> Icons.Outlined.OpenInFull
-    "◉" -> Icons.Outlined.Settings
-    "◷" -> Icons.Outlined.Stop
-    "☀" -> Icons.Outlined.PhotoCamera
-    "☾" -> Icons.Outlined.MicOff
-    "⌖" -> Icons.Outlined.OpenInFull
-    "☁" -> Icons.Outlined.Settings
-    else -> Icons.Outlined.Settings
+    "◈" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
+    "☼" -> fluentIconResource(R.drawable.ic_fluent_camera_24_regular)
+    "✧" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
+    "Aa" -> fluentIconResource(R.drawable.ic_fluent_copy_24_regular)
+    "♡" -> fluentIconResource(R.drawable.ic_fluent_call_24_regular)
+    "⬡" -> fluentIconResource(R.drawable.ic_fluent_stop_24_regular)
+    "ⓘ" -> fluentIconResource(R.drawable.ic_fluent_arrow_expand_24_regular)
+    "◉" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
+    "◷" -> fluentIconResource(R.drawable.ic_fluent_stop_24_regular)
+    "☀" -> fluentIconResource(R.drawable.ic_fluent_camera_24_regular)
+    "☾" -> fluentIconResource(R.drawable.ic_fluent_mic_off_24_regular)
+    "⌖" -> fluentIconResource(R.drawable.ic_fluent_arrow_expand_24_regular)
+    "☁" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
+    else -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
 }
 
 /** Restrained, semantic accent colors keep the neutral surfaces while giving icons identity. */
@@ -5525,7 +5509,7 @@ private fun ThemeModeTile(
                 Text(title, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
             }
-            if (selected) Icon(Icons.Outlined.Stop, contentDescription = "已选择", tint = ActionAccent, modifier = Modifier.size(17.dp))
+            if (selected) Icon(fluentIconResource(R.drawable.ic_fluent_stop_24_regular), contentDescription = "已选择", tint = ActionAccent, modifier = Modifier.size(17.dp))
         }
     }
 }
@@ -5634,7 +5618,7 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
                 Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
             }
             Icon(
-                imageVector = Icons.Outlined.ArrowBack,
+                imageVector = fluentIconResource(R.drawable.ic_fluent_arrow_left_24_regular),
                 contentDescription = null,
                 tint = Muted.copy(alpha = .72f),
                 modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = 180f }
