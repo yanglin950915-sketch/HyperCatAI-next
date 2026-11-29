@@ -5473,7 +5473,8 @@ private fun SettingsPage(
     var mcpEndpoint by rememberSaveable { mutableStateOf("") }
     val prefs = remember { context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE) }
     var localContextToModel by rememberSaveable { mutableStateOf(prefs.getBoolean("agent_local_context_to_model", true)) }
-    var weatherProvider by rememberSaveable { mutableStateOf(prefs.getString("weather_provider", "openmeteo") ?: "openmeteo") }
+    var weatherProvider by rememberSaveable { mutableStateOf(prefs.getString("weather_provider", "auto") ?: "auto") }
+    var searchProvider by rememberSaveable { mutableStateOf(prefs.getString("search_provider", "auto") ?: "auto") }
     var amapWeatherKey by rememberSaveable { mutableStateOf(prefs.getString("amap_weather_key", "") ?: "") }
     var caiyunWeatherToken by rememberSaveable { mutableStateOf(prefs.getString("caiyun_weather_token", "") ?: "") }
     val pluginImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -5563,7 +5564,8 @@ private fun SettingsPage(
         }
         if (visionProfiles.isEmpty() && visionEndpoint.isNotBlank()) visionProfiles.add(ServiceModelProfile("视觉模型-1", visionEndpoint, visionApiKey, visionModel, visionProvider))
         pluginEnabled = prefs.getBoolean("plugins_enabled", false)
-        weatherProvider = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        weatherProvider = prefs.getString("weather_provider", "auto") ?: "auto"
+        searchProvider = prefs.getString("search_provider", "auto") ?: "auto"
         amapWeatherKey = prefs.getString("amap_weather_key", "") ?: ""
         caiyunWeatherToken = prefs.getString("caiyun_weather_token", "") ?: ""
         runCatching {
@@ -5609,7 +5611,8 @@ private fun SettingsPage(
             SettingsSectionHeader("AI 服务", "模型与 Agent 能力")
             SettingsListGroup {
                 SettingsAction("◈", "模型与服务", "推理模型、语音识别、语音合成与视觉模型") { selectedSettingsCategory = "模型与服务" }
-                SettingsAction("☀", "天气服务", "天气数据来源与服务密钥") { selectedSettingsCategory = "天气服务" }
+                SettingsAction("☀", "天气服务", "国内天气源优先与备用服务") { selectedSettingsCategory = "天气服务" }
+                SettingsAction("⌕", "国内服务适配", "网页搜索来源与国内网络备用策略") { selectedSettingsCategory = "国内服务适配" }
                 SettingsAction("✧", "扩展能力", "插件、技能与 MCP 服务") { selectedSettingsCategory = "扩展能力" }
             }
             SettingsSectionHeader("个性化", "调整交互与使用体验")
@@ -5628,6 +5631,7 @@ private fun SettingsPage(
                 when (selectedSettingsCategory) {
                     "模型与服务" -> "管理 Agent 的推理、语音和视觉能力"
                     "天气服务" -> "选择数据来源，并配置对应服务"
+                    "国内服务适配" -> "国内服务优先，国际服务与本地能力作为备用"
                     "外观与主题" -> "让 HyperCat 拥有自己的视觉个性"
                     "安全与权限" -> "明确每项能力的授权范围"
                     "Agent 偏好与数据" -> "管理回复方式与长期资料"
@@ -5849,10 +5853,42 @@ private fun SettingsPage(
         }
         Spacer(Modifier.height(22.dp))
         }
+        if (selectedSettingsCategory == "国内服务适配") {
+        SettingsSectionHeader("国内网络适配", "自动模式优先尝试国内可用服务，失败后再切换备用源。")
+        SettingsListGroup {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text("网页搜索来源", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                listOf("auto" to "智能优先（Bing 中国版 → DuckDuckGo）", "bing_cn" to "Bing 中国版", "duckduckgo" to "DuckDuckGo").forEach { (value, title) ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        searchProvider = value
+                        prefs.edit().putString("search_provider", value).apply()
+                    }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = MainText, fontSize = 12.sp)
+                            if (value == "auto") Text("推荐：中国大陆网络下优先尝试国内搜索入口", color = Muted, fontSize = 10.sp)
+                        }
+                        RadioButton(selected = searchProvider == value, onClick = {
+                            searchProvider = value
+                            prefs.edit().putString("search_provider", value).apply()
+                        })
+                    }
+                }
+                Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+                Text("模型服务", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                Text("推理模型支持自定义 OpenAI 兼容 API 地址。可配置 DeepSeek、通义千问、豆包、智谱等服务；请在「模型与服务」中添加服务商提供的 API 地址、模型 ID 和 API Key。服务商的接口协议与可用模型以其官方控制台为准。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                Text("离线能力", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+                Text("本地记忆、知识库、Embedding、PDF OCR 和提醒不依赖网页搜索服务。网络工具不可用时，Agent 会返回明确错误，不会伪造查询结果。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        }
         if (selectedSettingsCategory == "天气服务") {
         SettingsSectionHeader("天气服务", "选择天气数据来源，配置会独立保存。")
         SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                SettingsAction("✨", "智能优先", if (weatherProvider == "auto") "当前使用 · 高德 / 彩云优先，Open-Meteo 备用" else "国内服务优先，自动回退") {
+                    weatherProvider = "auto"; prefs.edit().putString("weather_provider", "auto").apply()
+                }
                 SettingsAction("🌤", "原有天气", if (weatherProvider == "openmeteo") "当前使用 · 无需 API Key" else "无需 API Key") {
                     weatherProvider = "openmeteo"; prefs.edit().putString("weather_provider", "openmeteo").apply()
                 }
@@ -5879,6 +5915,7 @@ private fun SettingsPage(
                         Text("申请入口：https://platform.caiyunapp.com/", color = Cyan, fontSize = 10.sp)
                         Text("使用彩云天气 v2.6 综合接口；分钟级降水、预警等数据是否返回取决于 Token 套餐权限。Token 仅保存在本机。", color = Muted, fontSize = 10.sp)
                     }
+                    "auto" -> Text("智能优先：已配置高德 Key 时优先高德；否则使用已配置的彩云 Token；均未配置或请求失败时回退 Open-Meteo。", color = Muted, fontSize = 11.sp)
                     else -> Text("原有 Open-Meteo 服务，无需 API Key。保留原有定位天气查询能力。", color = Muted, fontSize = 11.sp)
                 }
             }
