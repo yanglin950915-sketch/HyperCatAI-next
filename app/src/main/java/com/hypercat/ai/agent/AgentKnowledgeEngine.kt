@@ -79,14 +79,14 @@ class AgentKnowledgeEngine(context: Context) {
             val titleMatches = terms.count { titleText.contains(it) }
             val bodyMatches = terms.count { bodyText.contains(it) }
             val total = titleMatches + bodyMatches
-            if (total == 0) return@mapNotNull null
+            if (total == 0 && queryVector == null) return@mapNotNull null
             val lexical = ((titleMatches * 2f + bodyMatches) / (terms.size * 3f)).coerceIn(0f, 1f)
             val ngram = ngramCosine(query.lowercase(Locale.ROOT), (title + " " + body).lowercase(Locale.ROOT))
             val chunkList = chunkText(body)
             val vectorScores = if (queryVector != null) {
                 val cached = loadVectors(item.id, item.updatedAt)
                 val vectors = cached ?: chunkList.mapNotNull { chunk ->
-                    embeddingEngine.vector("title: $title\\ntext: $chunk")
+                    embeddingEngine.vector("title: $title\ntext: $chunk")
                 }.also { generated -> if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, generated) }
                 vectors.mapIndexedNotNull { index, vector ->
                     val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
