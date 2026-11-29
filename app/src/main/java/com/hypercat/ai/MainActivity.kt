@@ -3089,13 +3089,50 @@ private fun ChatPage(
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
+    // Keep call teardown in one idempotent path so system Back, dialog dismissal,
+    // the in-call back affordance and Hang up all release the same resources.
+    fun endCall() {
+        if (!showCallInfo && !callActive && realtimeCallSession == null && callPcmCaptureController == null) return
+        onCallEnd()
+        callActive = false
+        callGeneration += 1L
+        micEnabled = false
+        videoEnabled = false
+        isListening = false
+        recognitionStartJob?.cancel()
+        recognitionStartJob = null
+        recognitionSessionActive = false
+        recognitionStartCommandSent = false
+        recognitionReadyForSpeech = false
+        recognitionStopPending = false
+        callPcmCaptureController?.close()
+        callPcmCaptureController = null
+        realtimeVisionController?.close()
+        realtimeVisionController = null
+        speechAudioLease?.close()
+        speechAudioLease = null
+        realtimeCallSession?.close()
+        realtimeCallSession = null
+        realtimeAssistantDraft = ""
+        runCatching { speechRecognizer.cancel() }
+        cloudSpeechJob?.cancel()
+        cloudSpeechJob = null
+        runCatching { speechEngine.stop() }
+        isSpeaking = false
+        showCallInfo = false
+        agentPlaybackUntilMs = 0L
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager.isSpeakerphoneOn = previousSpeakerphoneOn
+        audioManager.mode = previousAudioMode
+    }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null) {
+    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
             showFullScreenEditor -> showFullScreenEditor = false
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
+            showCallInfo -> endCall()
             drawerSection == "settings" || drawerSection == "avatar_settings" -> drawerSection = "pet"
             drawerState.isOpen -> drawerScope.launch { drawerState.close() }
         }
@@ -3686,19 +3723,7 @@ private fun ChatPage(
     if (showModelPicker) AlertDialog(onDismissRequest={showModelPicker=false},title={Text("切换模型")},text={if(modelProfiles.isEmpty()) Text("请先在设置中添加推理模型",color=Muted) else Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) { modelProfiles.forEach { p -> Text("${p.name} · ${p.model}",color=MainText,modifier=Modifier.fillMaxWidth().clickable { dismissKeyboard(); onSelectModel(p);showModelPicker=false }.padding(vertical=10.dp)) } }},confirmButton={TextButton(onClick={dismissKeyboard();showModelPicker=false;openSettings()}) { Text("管理模型") }})
     if (showCallInfo) Dialog(
         onDismissRequest = {
-            onCallEnd()
-            callActive = false; callGeneration += 1L; micEnabled = false; videoEnabled = false; isListening = false
-            recognitionStartJob?.cancel(); recognitionStartJob = null
-            recognitionSessionActive = false; recognitionStartCommandSent = false
-            callPcmCaptureController?.close(); callPcmCaptureController = null
-            speechAudioLease?.close(); speechAudioLease = null
-            realtimeCallSession?.close(); realtimeCallSession = null
-            realtimeAssistantDraft = ""
-            runCatching { speechRecognizer.cancel() }; cloudSpeechJob?.cancel(); speechEngine.stop(); showCallInfo = false
-            agentPlaybackUntilMs = 0L
-            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            audioManager.isSpeakerphoneOn = previousSpeakerphoneOn
-            audioManager.mode = previousAudioMode
+            endCall()
         },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
@@ -3706,19 +3731,7 @@ private fun ChatPage(
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
-                        onCallEnd()
-            callActive = false; callGeneration += 1L; micEnabled = false; videoEnabled = false; isListening = false
-                        recognitionStartJob?.cancel(); recognitionStartJob = null
-                        recognitionSessionActive = false; recognitionStartCommandSent = false
-                        callPcmCaptureController?.close(); callPcmCaptureController = null
-                        speechAudioLease?.close(); speechAudioLease = null
-                        realtimeCallSession?.close(); realtimeCallSession = null
-                        realtimeAssistantDraft = ""
-                        runCatching { speechRecognizer.cancel() }; cloudSpeechJob?.cancel(); speechEngine.stop(); showCallInfo = false
-                        agentPlaybackUntilMs = 0L
-                        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        audioManager.isSpeakerphoneOn = previousSpeakerphoneOn
-                        audioManager.mode = previousAudioMode
+                        endCall()
                     }) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回通话", tint = MainText)
                     }
