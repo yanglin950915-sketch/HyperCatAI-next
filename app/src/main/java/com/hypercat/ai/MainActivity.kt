@@ -176,6 +176,8 @@ import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
 import com.hypercat.ai.agent.AgentKnowledgeEngine
+import com.hypercat.ai.agent.AgentKnowledgeHit
+import com.hypercat.ai.agent.AgentKnowledgeSourceType
 import kotlin.random.Random
 
 private var appDarkState by mutableStateOf(true)
@@ -381,6 +383,7 @@ private fun saveCapturedPcmAsWav(context: Context, pcm16: ByteArray, sampleRate:
 @Composable
 private fun VoiceMessageBubble(path: String, durationMs: Long, fromUser: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val localKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     var player by remember(path) { mutableStateOf<MediaPlayer?>(null) }
     var playing by remember(path) { mutableStateOf(false) }
     DisposableEffect(path) {
@@ -4963,6 +4966,10 @@ private fun SettingsPage(
     var showHelpDialog by rememberSaveable { mutableStateOf(false) }
     var showDocsDialog by rememberSaveable { mutableStateOf(false) }
     var showMemoryDialog by rememberSaveable { mutableStateOf(false) }
+    var showKnowledgeDialog by rememberSaveable { mutableStateOf(false) }
+    var knowledgeQuery by rememberSaveable { mutableStateOf("") }
+    var knowledgeStatus by rememberSaveable { mutableStateOf("支持导入 TXT、Markdown、JSON 和 CSV 文本资料") }
+    var knowledgeHits by remember { mutableStateOf(emptyList<AgentKnowledgeHit>()) }
     var memoryDraft by rememberSaveable { mutableStateOf("") }
     var showTaskDialog by rememberSaveable { mutableStateOf(false) }
     var showSecurityDetail by rememberSaveable { mutableStateOf(false) }
@@ -5050,6 +5057,17 @@ private fun SettingsPage(
             prefs.edit().putString("third_party_plugins", savedPlugins.toString()).apply()
             pluginStatus = "已导入插件：${item.name}（默认未启用）"
         }.onFailure { pluginStatus = "导入失败：${it.message ?: "文件格式错误"}" }
+    }
+    val knowledgeImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: error("无法读取所选资料")
+            val title = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
+                ?.ifBlank { "导入资料" } ?: "导入资料"
+            localKnowledgeEngine.indexText(title, raw, uri.toString(), AgentKnowledgeSourceType.USER_DOCUMENT)
+            knowledgeStatus = "已加密保存：$title（${raw.length} 字符）"
+            knowledgeHits = emptyList()
+        }.onFailure { knowledgeStatus = "导入失败：${it.message ?: "文件无法读取"}" }
     }
     val skillImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -5456,6 +5474,7 @@ private fun SettingsPage(
             }
             Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
             SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
+            SettingsAction("▣", "本地知识库", "导入资料并在后续对话中按问题检索") { knowledgeQuery = ""; knowledgeHits = emptyList(); showKnowledgeDialog = true }
             SettingsAction("⚙", "Android 系统权限", "管理位置、麦克风、相机、通知等系统权限") {
                 runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
@@ -5498,6 +5517,50 @@ private fun SettingsPage(
         text = { OutlinedTextField(value = avatarNameDraft, onValueChange = { avatarNameDraft = it.take(16) }, singleLine = true, label = { Text("虚拟形象名称") }) },
         confirmButton = { HyperCatTextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
         dismissButton = { HyperCatTextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
+    )
+    if (showKnowledgeDialog) HyperCatDialog(
+        onDismissRequest = { showKnowledgeDialog = false },
+        title = { Text("本地知识库") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState())) {
+                Text("资料只保存在本机，并使用 Android Keystore 加密。Agent 会根据当前问题检索相关片段；导入内容不会自动上传。暂支持可读取的文本类文件。", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(10.dp))
+                HyperCatButton(onClick = {
+                    knowledgeImporter.launch(arrayOf("text/plain", "text/markdown", "application/json", "text/csv", "application/octet-stream"))
+                }, modifier = Modifier.fillMaxWidth()) { Text("从手机文件导入资料") }
+                Text(knowledgeStatus, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
+                Divider(color = GlassBorder)
+                OutlinedTextField(
+                    value = knowledgeQuery,
+                    onValueChange = { knowledgeQuery = it },
+                    label = { Text("检索本地知识库") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                HyperCatOutlineButton(
+                    onClick = { knowledgeHits = runCatching { localKnowledgeEngine.search(knowledgeQuery, 10) }.getOrDefault(emptyList()) },
+                    enabled = knowledgeQuery.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("搜索资料") }
+                knowledgeHits.forEach { hit ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(hit.title, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(hit.excerpt, color = Muted, fontSize = 11.sp)
+                        Text("来源：${hit.source} · 相关度 ${(hit.relevance * 100).toInt()}%", color = Cyan, fontSize = 9.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            HyperCatTextButton(onClick = {
+                                localKnowledgeEngine.remove(hit.documentId)
+                                knowledgeHits = knowledgeHits.filterNot { it.documentId == hit.documentId }
+                                knowledgeStatus = "已从本地知识库删除：${hit.title}"
+                            }) { Text("删除", color = Color(0xFFE07878)) }
+                        }
+                    }
+                    Divider(color = GlassBorder.copy(alpha = .4f))
+                }
+                if (knowledgeQuery.isNotBlank() && knowledgeHits.isEmpty()) Text("没有找到匹配资料，或资料尚未导入。", color = Muted, fontSize = 10.sp)
+            }
+        },
+        confirmButton = { HyperCatTextButton(onClick = { showKnowledgeDialog = false }) { Text("完成") } }
     )
     if (showMemoryDialog) HyperCatDialog(
         onDismissRequest = { showMemoryDialog = false },
