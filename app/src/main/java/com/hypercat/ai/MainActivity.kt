@@ -176,6 +176,8 @@ import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
 import com.hypercat.ai.agent.AgentMemorySuggestionEngine
+import com.hypercat.ai.agent.AgentMemoryConflict
+import com.hypercat.ai.agent.LocalAgentMemoryAdapter
 import com.hypercat.ai.agent.AgentSkill
 import com.hypercat.ai.agent.RuleBasedAgentSkillRegistry
 import com.hypercat.ai.agent.AgentDocumentParser
@@ -1292,6 +1294,7 @@ private fun HyperCatApp() {
     var pendingAgentPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
     var pendingInterruptedPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
     var pendingMemorySuggestions by remember { mutableStateOf(emptyList<AgentMemoryDraft>()) }
+    var pendingMemoryConflict by remember { mutableStateOf<AgentMemoryConflict?>(null) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
     // A reply may finish while the user is outside the Agent screen. Never replay it on re-entry.
@@ -1352,6 +1355,20 @@ private fun HyperCatApp() {
     val agentKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     val agentToolEngine = remember { AgentToolEngine(context) }
     val agentPlanStore = remember { AgentPlanStore(context) }
+    suspend fun persistMemoryQueue(queue: List<AgentMemoryDraft>) {
+        val adapter = LocalAgentMemoryAdapter(agentMemoryEngine)
+        for ((index, candidate) in queue.withIndex()) {
+            val conflict = adapter.conflicts(candidate).firstOrNull()
+            if (conflict != null) {
+                withContext(Dispatchers.Main.immediate) {
+                    pendingMemoryConflict = conflict
+                    pendingMemorySuggestions = queue.drop(index + 1)
+                }
+                return
+            }
+            adapter.confirm(candidate)
+        }
+    }
     LaunchedEffect(Unit) {
         val restoredPlan = withContext(Dispatchers.IO) {
             agentPlanStore.pending().firstOrNull()
@@ -2396,14 +2413,74 @@ private fun HyperCatApp() {
                     val confirmed = pendingMemorySuggestions.toList()
                     pendingMemorySuggestions = emptyList()
                     scope.launch(Dispatchers.IO) {
-                        confirmed.forEach { suggestion ->
-                            runCatching { agentMemoryEngine.remember(suggestion.copy(source = "user_confirmed_suggestion")) }
-                        }
+                        runCatching { persistMemoryQueue(confirmed.map { it.copy(source = "user_confirmed_suggestion") }) }
+                            .onFailure { error ->
+                                withContext(Dispatchers.Main.immediate) {
+                                    Toast.makeText(context, "记忆保存失败：${error.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                                }
+                            }
                     }
                 }) { Text("确认保存") }
             },
             dismissButton = {
                 HyperCatTextButton(onClick = { pendingMemorySuggestions = emptyList() }) { Text("不保存") }
+            }
+        )
+    }
+    if (pendingMemoryConflict != null) {
+        val conflict = pendingMemoryConflict!!
+        AlertDialog(
+            onDismissRequest = {
+                pendingMemoryConflict = null
+                val remaining = pendingMemorySuggestions.toList()
+                pendingMemorySuggestions = emptyList()
+                scope.launch(Dispatchers.IO) { runCatching { persistMemoryQueue(remaining) } }
+            },
+            title = { Text("发现可能冲突的长期记忆") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("已有记忆：${conflict.existing.content}", color = MainText, fontSize = 13.sp)
+                    Text("新记忆：${conflict.candidate.content}", color = MainText, fontSize = 13.sp)
+                    Text("请选择如何处理。Agent 不会自动覆盖已确认的记忆。", color = Muted, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                HyperCatTextButton(onClick = {
+                    pendingMemoryConflict = null
+                    val remaining = pendingMemorySuggestions.toList()
+                    pendingMemorySuggestions = emptyList()
+                    scope.launch(Dispatchers.IO) {
+                        runCatching {
+                            LocalAgentMemoryAdapter(agentMemoryEngine).resolveConflict(
+                                conflict.candidate, conflict.existing.id, replaceExisting = true
+                            )
+                            persistMemoryQueue(remaining)
+                        }.onFailure { error ->
+                            withContext(Dispatchers.Main.immediate) {
+                                Toast.makeText(context, "记忆处理失败：${error.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }) { Text("用新内容替换旧记忆") }
+            },
+            dismissButton = {
+                HyperCatTextButton(onClick = {
+                    pendingMemoryConflict = null
+                    val remaining = pendingMemorySuggestions.toList()
+                    pendingMemorySuggestions = emptyList()
+                    scope.launch(Dispatchers.IO) {
+                        runCatching {
+                            LocalAgentMemoryAdapter(agentMemoryEngine).resolveConflict(
+                                conflict.candidate, conflict.existing.id, replaceExisting = false
+                            )
+                            persistMemoryQueue(remaining)
+                        }.onFailure { error ->
+                            withContext(Dispatchers.Main.immediate) {
+                                Toast.makeText(context, "记忆处理失败：${error.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }) { Text("两条都保留") }
             }
         )
     }
