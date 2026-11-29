@@ -1739,13 +1739,13 @@ private fun HyperCatApp() {
     }
 
     LaunchedEffect(avatarName, avatarId, avatarMood, avatarReply) {
-        // Name/mood changes are presentation updates, not fresh replies. Only a changed
-        // reply is a new event; otherwise preserve the stored interaction timestamp.
-        val isNewReplyEvent = avatarReply != rearAvatarState.reply
+        // This effect only mirrors local presentation state. It must never manufacture
+        // an interaction event or carry a previous interaction's userText marker forward.
+        // Genuine user/rear-screen interactions are written by RearAgentInteractionWorker.
         AvatarStateStore.update(
             context, avatarName, avatarId, avatarMood, avatarReply,
-            userText = rearAvatarState.userText,
-            updatedAt = if (isNewReplyEvent) null else rearAvatarState.updatedAt
+            userText = "",
+            updatedAt = rearAvatarState.updatedAt
         )
     }
 
