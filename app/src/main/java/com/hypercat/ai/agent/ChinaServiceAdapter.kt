@@ -131,7 +131,7 @@ internal object ChinaServiceAdapter {
         }
         require(lat.isFinite() && lon.isFinite()) { "地点坐标无效" }
         val data = getJson("https://api.caiyunapp.com/v2.6/${enc(token)}/$lon,$lat/realtime,daily?dailysteps=2")
-        require(data.optInt("status", 0) == 0) { "彩云天气返回错误状态：${data.optString("status")}" }
+        require(data.optString("status") == "ok") { "彩云天气返回错误状态：${data.optString("status")}" }
         val result = data.optJSONObject("result") ?: error("彩云天气没有返回数据")
         val realtime = result.optJSONObject("realtime") ?: error("彩云天气没有返回实时天气")
         val daily = result.optJSONObject("daily")
