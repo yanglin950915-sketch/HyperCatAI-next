@@ -1737,7 +1737,11 @@ private fun HyperCatApp() {
                                                     }
                                                 }
                                                 if (requestGeneration != agentRequestGeneration) return@launch
-                                                val finalReply = reply.text.ifBlank { "模型请求了工具，但没有生成最终答复。请检查模型服务的工具调用兼容性。" }
+                                                val finalReply = if (pendingToolApproval != null) {
+                                                    "多步骤任务已保存并暂停，等待你确认下一步操作。确认后会继续执行剩余步骤；拒绝则不会执行该操作。"
+                                                } else {
+                                                    reply.text.ifBlank { "模型请求了工具，但没有生成最终答复。请检查模型服务的工具调用兼容性。" }
+                                                }
                                                 appendAgentReply(context, messages, finalReply, reply.reasoning.takeIf { shouldShowReasoning(requestHistory) }.orEmpty())
                                                 avatarReply = finalReply
                                                 avatarMood = inferMood(finalReply)
