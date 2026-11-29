@@ -5229,6 +5229,7 @@ private fun SettingsPage(
     var showKnowledgeDialog by rememberSaveable { mutableStateOf(false) }
     var knowledgeQuery by rememberSaveable { mutableStateOf("") }
     var knowledgeStatus by rememberSaveable { mutableStateOf("支持导入 TXT、Markdown、JSON 和 CSV 文本资料") }
+    var embeddingModelStatus by rememberSaveable { mutableStateOf("尚未安装多语言 Embedding 模型；当前使用关键词与 n-gram 备用检索") }
     var knowledgeHits by remember { mutableStateOf(emptyList<AgentKnowledgeHit>()) }
     var memoryDraft by rememberSaveable { mutableStateOf("") }
     var showTaskDialog by rememberSaveable { mutableStateOf(false) }
@@ -5342,6 +5343,22 @@ private fun SettingsPage(
                     withContext(Dispatchers.Main.immediate) {
                         knowledgeStatus = "导入失败：${error.message ?: "文件无法读取"}"
                     }
+                }
+            }
+        }
+    }
+    val embeddingModelImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            embeddingModelStatus = "正在验证本地 Embedding 模型…"
+            knowledgeImportScope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) { localKnowledgeEngine.installEmbeddingModel(uri) }
+                }.onSuccess { status ->
+                    embeddingModelStatus = status
+                    knowledgeStatus = "本地语义检索模型已就绪；新查询将优先使用向量相似度。"
+                    knowledgeHits = emptyList()
+                }.onFailure { error ->
+                    embeddingModelStatus = "模型导入失败：${error.message ?: "模型格式不兼容"}"
                 }
             }
         }
@@ -5813,6 +5830,13 @@ private fun SettingsPage(
             Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState())) {
                 Text("资料会在本机解析并加密保存，支持 PDF、DOCX、PPTX、XLSX、TXT、Markdown、JSON 和 CSV。开启本地上下文共享后，检索片段才会随提问发送给当前模型服务。", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
+                Text("本地 Embedding 语义检索", color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("导入兼容 MediaPipe TextEmbedder 的多语言 .task/.tflite 模型（推荐 EmbeddingGemma 300M）。模型在设备本地运行；首次使用前需自行从模型发布页接受对应许可并取得模型文件。模型验证通过后，知识库将使用真实向量相似度排序。", color = Muted, fontSize = 10.sp)
+                HyperCatOutlineButton(onClick = {
+                    embeddingModelImporter.launch(arrayOf("application/octet-stream", "application/zip", "application/x-tflite", "*/*"))
+                }, modifier = Modifier.fillMaxWidth()) { Text("导入本地 Embedding 模型") }
+                Text(embeddingModelStatus, color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
+                Spacer(Modifier.height(8.dp))
                 HyperCatButton(onClick = {
                     knowledgeImporter.launch(arrayOf(
                         "application/pdf",
@@ -5832,7 +5856,14 @@ private fun SettingsPage(
                     singleLine = true
                 )
                 HyperCatOutlineButton(
-                    onClick = { knowledgeHits = runCatching { localKnowledgeEngine.search(knowledgeQuery, 10) }.getOrDefault(emptyList()) },
+                    onClick = {
+                        knowledgeImportScope.launch {
+                            knowledgeHits = withContext(Dispatchers.IO) {
+                                runCatching { localKnowledgeEngine.search(knowledgeQuery, 10) }.getOrDefault(emptyList())
+                            }
+                            embeddingModelStatus = localKnowledgeEngine.embeddingStatus()
+                        }
+                    },
                     enabled = knowledgeQuery.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("搜索资料") }
