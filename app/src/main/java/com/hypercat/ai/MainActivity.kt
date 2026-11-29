@@ -1220,6 +1220,15 @@ private fun HyperCatApp() {
             chatPrefs.edit().putString("recent_chat_titles", recentPrompts.joinToString("||")).apply()
         }
     }
+    fun avatarActionLabel(action: String): String = when (action) {
+        "avatar_touch", "avatar_happy" -> "你摸了摸虚拟形象"
+        "avatar_long_press" -> "你长按了虚拟形象"
+        "avatar_drag" -> "你拖动了虚拟形象"
+        "avatar_thinking" -> "你让虚拟形象思考了一下"
+        "avatar_rest" -> "你让虚拟形象休息"
+        "avatar_voice" -> "你和虚拟形象进行了语音互动"
+        else -> "你与虚拟形象互动了一下"
+    }
     LaunchedEffect(messages.size, currentSessionTitle) {
         if (currentSessionTitle.isNotBlank() && messages.isNotEmpty()) {
             chatPrefs.edit().putString("chat_session_$currentSessionTitle", serializeChatHistory(messages)).apply()
@@ -1296,34 +1305,28 @@ private fun HyperCatApp() {
             if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
                 val isRearInteraction = rearAvatarState.userText.startsWith("[背屏互动")
                 ensureInteractionSession(if (isRearInteraction) "背屏互动" else "虚拟形象互动")
-                messages.add(
-                    ChatLine(
-                        if (isRearInteraction) "[背屏互动] 背屏与虚拟形象互动" else "[互动] 与虚拟形象互动",
-                        fromUser = false,
-                        isSystemEvent = true
-                    )
-                )
             }
             avatarName = rearAvatarState.avatarName
             avatarMood = rearAvatarState.mood
             val transientRearFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
-            if (rearAvatarState.reply.isNotBlank() &&
-                rearAvatarState.reply != avatarReply &&
-                rearAvatarState.reply !in transientRearFeedback
-            ) {
-                val interactionText = when {
-                    rearAvatarState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
-                    rearAvatarState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
-                    rearAvatarState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
-                    rearAvatarState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了一次互动"
-                    else -> rearAvatarState.userText.trim()
-                }
-                // Keep the full avatar reply in avatar state; only a concise [背屏互动] marker enters the Agent transcript.
+            val interactionText = when {
+                rearAvatarState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
+                rearAvatarState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
+                rearAvatarState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
+                rearAvatarState.userText.contains("点击思考") -> "你让虚拟形象思考了一下"
+                rearAvatarState.userText.contains("让你休息") -> "你让虚拟形象休息"
+                rearAvatarState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了互动"
+                rearAvatarState.userText.startsWith("[互动") -> "你与虚拟形象进行了互动"
+                else -> rearAvatarState.userText.trim().ifBlank { "你与虚拟形象进行了互动" }
             }
             avatarReply = rearAvatarState.reply
             if (isAvatarInteractionEvent && rearAvatarState.reply.isNotBlank() && rearAvatarState.reply !in transientRearFeedback) {
-                // Do not treat the reply loaded from storage at app startup as a new event.
+                // The interaction becomes a normal user/assistant exchange in the active Agent transcript.
                 if (!isInitialPersistedSnapshot) {
+                    if (messages.lastOrNull()?.let { it.fromUser && it.text == interactionText } != true) {
+                        messages.add(ChatLine(interactionText, fromUser = true))
+                    }
+                    messages.add(ChatLine(rearAvatarState.reply, fromUser = false))
                     avatarInteractionReply = rearAvatarState.reply
                     avatarInteractionReplyId = rearAvatarState.updatedAt
                 }
@@ -1448,7 +1451,7 @@ private fun HyperCatApp() {
                     onAvatarInteraction = { action ->
                         if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                             ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                             isThinking = true
                             avatarInteractionReply = ""
                             avatarInteractionReplyId = System.currentTimeMillis()
@@ -1696,7 +1699,7 @@ private fun HyperCatApp() {
                             onAvatarInteraction = { action ->
                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                     ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                                     isThinking = true
                                     avatarInteractionReply = ""
                                     avatarInteractionReplyId = System.currentTimeMillis()
@@ -1743,7 +1746,7 @@ private fun HyperCatApp() {
                              onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                                  }
                                  RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
@@ -1829,7 +1832,7 @@ private fun HyperCatApp() {
                     onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                                  }
                                  RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
@@ -3586,7 +3589,7 @@ private fun ChatPage(
         }
         Surface(
             modifier = Modifier.align(Alignment.BottomEnd)
-                .padding(end = 10.dp, bottom = 12.dp)
+                .padding(end = 4.dp, bottom = 12.dp)
                 .size(42.dp)
                 .clickable { onAutoReadReplies(!autoReadReplies) },
             color = if (autoReadReplies) Panel2 else Panel,
@@ -5225,7 +5228,7 @@ private fun SettingsPage(
         SettingsSectionHeader("天气服务", "选择天气数据来源，配置会独立保存。")
         SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                SettingsAction("☼", "原有天气", if (weatherProvider == "openmeteo") "当前使用 · 无需 API Key" else "无需 API Key") {
+                SettingsAction("🌤", "原有天气", if (weatherProvider == "openmeteo") "当前使用 · 无需 API Key" else "无需 API Key") {
                     weatherProvider = "openmeteo"; prefs.edit().putString("weather_provider", "openmeteo").apply()
                 }
                 SettingsAction("⌖", "高德地图", if (weatherProvider == "amap") "当前使用 · 需配置 Web 服务 Key" else "需配置 Web 服务 Key") {
@@ -5536,6 +5539,7 @@ private fun SettingsPage(
 
 @Composable
 private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
+    "🌤" -> fluentIconResource(R.drawable.ic_fluent_weather_sunny_24_regular)
     "◈", "⚙" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
     "☼", "▧" -> fluentIconResource(R.drawable.ic_fluent_color_24_regular)
     "☀" -> fluentIconResource(R.drawable.ic_fluent_weather_sunny_24_regular)
@@ -5555,6 +5559,7 @@ private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
 
 /** Restrained, semantic accent colors keep the neutral surfaces while giving icons identity. */
 private fun settingsIconTintFor(glyph: String): Color = when (glyph) {
+    "🌤" -> Color(0xFFFFC36D)
     "◈", "⚙" -> Color(0xFF83AEFF)
     "☼", "▧" -> Color(0xFFB69BFF)
     "☀" -> Color(0xFFFFC36D)
