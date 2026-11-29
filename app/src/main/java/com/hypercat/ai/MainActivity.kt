@@ -2004,6 +2004,16 @@ private fun SelectableMarkdownMessage(
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
                 setText(buildSelectableMarkdown(text, textColor), android.widget.TextView.BufferType.SPANNABLE)
+                // Enter selection mode immediately: select the message initially so Android
+                // displays its native selection handles and contextual toolbar without an
+                // extra tap. The user can then drag either handle to refine the range.
+                isFocusableInTouchMode = true
+                post {
+                    requestFocus()
+                    if (length() > 0) {
+                        setSelection(0, length())
+                    }
+                }
             }
         },
         update = { view ->
