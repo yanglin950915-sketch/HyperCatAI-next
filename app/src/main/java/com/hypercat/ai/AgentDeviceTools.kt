@@ -208,13 +208,17 @@ object AgentDeviceTools {
         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val selected = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
         val primary = currentWeather(context, requestedPlace, selected)
-        if (selected == "openmeteo" || !isWeatherFailure(primary)) return primary
-        val fallback = currentWeather(context, requestedPlace, "openmeteo")
-        return if (!isWeatherFailure(fallback)) {
-            fallback + "\\n备用来源：Open-Meteo（首选天气服务不可用后自动切换）"
-        } else {
-            "首选天气服务失败：${primary.take(180)}\\nOpen-Meteo 备用查询也失败：${fallback.take(180)}"
+        if (!isWeatherFailure(primary)) return primary
+        val fallback = if (selected == "openmeteo") primary else currentWeather(context, requestedPlace, "openmeteo")
+        if (!isWeatherFailure(fallback)) {
+            return if (selected == "openmeteo") fallback else
+                fallback + "\\n备用来源：Open-Meteo（首选天气服务不可用后自动切换）"
         }
+        val deviceHandoff = openDeviceWeatherApp(context)
+        return (deviceHandoff ?: "当前天气服务均不可用，且未检测到可打开的手机天气应用。") +
+            "\\n天气服务诊断：${primary.take(150)}" +
+            (if (selected == "openmeteo") "" else "\\nOpen-Meteo 备用查询：${fallback.take(150)}") +
+            "\\n提示：当前 Agent 模型接口未接入可验证的实时联网搜索工具，因此不会让纯推理模型编造实时天气。请配置支持联网搜索的天气工具后再启用模型兜底。
     }
 
     private fun isWeatherFailure(result: String): Boolean {
