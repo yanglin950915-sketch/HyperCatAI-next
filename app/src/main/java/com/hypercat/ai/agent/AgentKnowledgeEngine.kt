@@ -68,7 +68,7 @@ class AgentKnowledgeEngine(context: Context) {
     fun search(query: String, limit: Int = 5): List<AgentKnowledgeHit> {
         val terms = tokenize(query)
         if (terms.isEmpty()) return emptyList()
-        val queryVector = embeddingEngine.vector(query)
+        val queryVector = embeddingEngine.vector(query, isQuery = true)
         return store.knowledge().mapNotNull { item ->
             val title = runCatching { AgentLocalVault.decrypt(item.encryptedTitle) }.getOrNull()
                 ?: return@mapNotNull null
