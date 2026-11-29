@@ -38,8 +38,21 @@ object AgentBuiltInTools {
         when (toolId) {
             "create_reminder" -> {
                 val id = args.optString("reminder_id")
-                id.isNotBlank() && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .contains("reminder_$id") && output.contains(id)
+                if (id.isBlank() || !output.contains(id)) return false
+                val record = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString("reminder_$id", null) ?: return false
+                val triggerAt = record.substringBefore('|').toLongOrNull() ?: return false
+                val title = record.substringAfter('|', "")
+                val expectedTitle = args.optString("title").trim()
+                val requestCode = id.hashCode()
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context, requestCode,
+                    Intent(context, AgentReminderReceiver::class.java),
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                pendingIntent != null && triggerAt > System.currentTimeMillis() &&
+                    title == expectedTitle && manager != null
             }
             else -> output.isNotBlank() && !output.startsWith("错误：")
         }
