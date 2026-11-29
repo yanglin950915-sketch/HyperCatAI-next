@@ -151,6 +151,7 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -2111,6 +2112,7 @@ private fun ChatPage(
     val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
     var userMovedChat by remember(currentSessionTitle) { mutableStateOf(false) }
     var userDraggingChat by remember { mutableStateOf(false) }
+    var userScrolledUp by remember(currentSessionTitle) { mutableStateOf(false) }
     var showJumpToBottom by remember(currentSessionTitle) { mutableStateOf(false) }
     val jumpArrowAlpha by animateFloatAsState(
         targetValue = if (showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty()) 1f else 0f,
@@ -2138,24 +2140,28 @@ private fun ChatPage(
             val previous = previousPosition
             if (userDraggingChat && scrolling && previous != null) {
                 val movedTowardHistory = index < previous.first || (index == previous.first && offset < previous.second)
-                // Wait until scrolling settles before showing the jump affordance.
+                if (movedTowardHistory && chatListState.canScrollForward) userScrolledUp = true
             }
-            if (!chatListState.canScrollForward) showJumpToBottom = false
+            if (!chatListState.canScrollForward) userScrolledUp = false
             previousPosition = currentPosition
         }
     }
     LaunchedEffect(chatListState, currentSessionTitle) {
-        androidx.compose.runtime.snapshotFlow { chatListState.isScrollInProgress }.collect { scrolling ->
-            if (scrolling) {
+        androidx.compose.runtime.snapshotFlow {
+            Triple(chatListState.isScrollInProgress, chatListState.canScrollForward, userScrolledUp)
+        }.collectLatest { (scrolling, canScrollForward, scrolledUp) ->
+            if (scrolling || !canScrollForward || !scrolledUp) {
                 showJumpToBottom = false
             } else {
                 delay(420)
-                showJumpToBottom = chatListState.canScrollForward && userMovedChat
+                showJumpToBottom = !chatListState.isScrollInProgress &&
+                    chatListState.canScrollForward && userScrolledUp
             }
         }
     }
     LaunchedEffect(currentSessionTitle) {
         userMovedChat = false
+        userScrolledUp = false
         if (messages.isNotEmpty()) chatListState.scrollToItem(messages.lastIndex)
     }
     LaunchedEffect(messages.size) {
@@ -3574,6 +3580,7 @@ private fun ChatPage(
                     .graphicsLayer { alpha = jumpArrowAlpha }
                     .clickable(enabled = jumpArrowAlpha > 0.95f) {
                         userMovedChat = false
+                        userScrolledUp = false
                         showJumpToBottom = false
                         speechScope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
                     },
