@@ -228,9 +228,10 @@ class AgentOrchestrator(
                     planStore.save(decision.value)
                     turn = turn.copy(planId = decision.value.id, updatedAt = System.currentTimeMillis())
                     turnStore.save(turn)
+                    turn = transition(turn, AgentTurnStatus.EXECUTING)
                     when (val execution = planRunner.run(decision.value)) {
                         is AgentStepExecution.Completed -> {
-                            turn = transition(turn, AgentTurnStatus.EXECUTING)
+                            turn = transition(turn, AgentTurnStatus.VERIFYING)
                             turn = transition(turn, AgentTurnStatus.COMPLETED)
                             turnStore.save(turn)
                             AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), knowledgeContext, memoryCandidates)
@@ -280,9 +281,18 @@ class AgentOrchestrator(
             turnStore.save(turn)
             when (val execution = planRunner.run(plan)) {
                 is AgentStepExecution.Completed -> {
+                    turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.VERIFYING)
                     turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.COMPLETED)
                     turnStore.save(turn)
-                    AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), emptyList())
+                    val conversation = contextProvider(turn.conversationId)
+                    val citations = if (conversation.policy.allowKnowledge)
+                        knowledge.retrieve(turn.userText, conversation.policy.maxKnowledgeHits.coerceIn(0, 12)) else emptyList()
+                    AgentTurnResult.Answer(
+                        turn,
+                        execution.plan.steps.mapNotNull { it.result }.joinToString("\n"),
+                        citations,
+                        memories.propose(turn.userText)
+                    )
                 }
                 is AgentStepExecution.WaitingForApproval -> {
                     turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.WAITING_APPROVAL)
