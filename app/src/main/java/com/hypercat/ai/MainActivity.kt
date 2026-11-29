@@ -1340,15 +1340,15 @@ private fun HyperCatApp() {
     val appShapes = Shapes(
         extraSmall = RoundedCornerShape(8.dp),
         small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
-        large = RoundedCornerShape(20.dp),
-        extraLarge = RoundedCornerShape(28.dp)
+        medium = RoundedCornerShape(18.dp),
+        large = RoundedCornerShape(24.dp),
+        extraLarge = RoundedCornerShape(30.dp)
     )
     val baseDensity = LocalDensity.current
     MaterialTheme(
         colorScheme = if (darkNow) darkColorScheme(
-            primary = Cyan, onPrimary = Color(0xFF211A30),
-            secondary = Muted, onSecondary = Color(0xFF211A30),
+            primary = Cyan, onPrimary = Color(0xFF10272B),
+            secondary = Muted, onSecondary = Color(0xFF10272B),
             background = Bg, onBackground = MainText,
             surface = Panel, onSurface = MainText,
             surfaceVariant = Panel2, onSurfaceVariant = Muted,
@@ -4673,6 +4673,7 @@ private fun SettingsPage(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var selectedSettingsCategory by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = selectedSettingsCategory.isNotBlank()) { selectedSettingsCategory = "" }
     var showPetNameDialog by rememberSaveable { mutableStateOf(false) }
     var showFontSizeDialog by rememberSaveable { mutableStateOf(false) }
     var avatarNameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
@@ -5434,7 +5435,7 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
             Modifier.fillMaxWidth()
                 .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
                 .clip(RoundedCornerShape(11.dp))
-                .background((if (appDarkState) Color.White else Cyan).copy(alpha = pressTint))
+                .background(Cyan.copy(alpha = pressTint))
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null
