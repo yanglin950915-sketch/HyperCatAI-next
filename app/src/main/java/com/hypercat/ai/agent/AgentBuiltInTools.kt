@@ -34,8 +34,8 @@ object AgentBuiltInTools {
             }
         }
 
-    fun verify(context: Context, toolId: String, args: JSONObject, output: String): Boolean =
-        when (toolId) {
+    fun verify(context: Context, toolId: String, args: JSONObject, output: String): Boolean {
+        return when (toolId) {
             "create_reminder" -> {
                 val id = args.optString("reminder_id")
                 if (id.isBlank() || !output.contains(id)) return false
@@ -56,6 +56,7 @@ object AgentBuiltInTools {
             }
             else -> output.isNotBlank() && !output.startsWith("错误：")
         }
+    }
 
     private fun deviceInfo(): String =
         "设备信息：Android ${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}），设备型号 ${Build.MANUFACTURER} ${Build.MODEL}。仅返回系统公开的基础信息。"
