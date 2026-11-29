@@ -259,18 +259,18 @@ private object HyperCatMotion {
     const val CONTENT_MS = 180
 }
 
-private val Bg get() = if (appDarkState) Color(0xFF101112) else Color(0xFFF4F4F2)
-private val Panel get() = if (appDarkState) Color(0xFF191A1C) else Color(0xFFFFFFFF)
-private val Panel2 get() = if (appDarkState) Color(0xFF25272A) else Color(0xFFE9EAE8)
-private val Cyan get() = if (appDarkState) Color(0xFFD1D3D4) else Color(0xFF343638)
-private val Muted get() = if (appDarkState) Color(0xFF9B9EA1) else Color(0xFF777A7D)
-private val GlassBorder get() = if (appDarkState) Color.White.copy(alpha = .10f) else Color(0xFFD9DAD8)
-private val MainText get() = if (appDarkState) Color(0xFFF2F2F0) else Color(0xFF202123)
-// A restrained steel-blue accent is reserved for primary actions and the user's own messages.
-private val ActionAccent get() = if (appDarkState) Color(0xFF8FAFC4) else Color(0xFF526F85)
-private val ActionAccentDeep get() = if (appDarkState) Color(0xFF344B5C) else Color(0xFFDFEAF1)
-private val UserBubble get() = if (appDarkState) Color(0xFF304657) else Color(0xFFDCE8EF)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF3F7FA) else Color(0xFF233746)
+// A warm editorial palette: ink/plum in dark mode, porcelain with violet accents in light mode.
+private val Bg get() = if (appDarkState) Color(0xFF10131B) else Color(0xFFF6F4F2)
+private val Panel get() = if (appDarkState) Color(0xFF191E29) else Color(0xFFFFFEFD)
+private val Panel2 get() = if (appDarkState) Color(0xFF242B39) else Color(0xFFECE9E7)
+private val Cyan get() = if (appDarkState) Color(0xFFC5B5FF) else Color(0xFF7255C7)
+private val Muted get() = if (appDarkState) Color(0xFFA0A7B6) else Color(0xFF817D82)
+private val GlassBorder get() = if (appDarkState) Color(0xFF69738A).copy(alpha = .22f) else Color(0xFFE4DEDC)
+private val MainText get() = if (appDarkState) Color(0xFFF4F1FA) else Color(0xFF29252D)
+private val ActionAccent get() = if (appDarkState) Color(0xFFC5B5FF) else Color(0xFF7255C7)
+private val ActionAccentDeep get() = if (appDarkState) Color(0xFF39304F) else Color(0xFFECE5FF)
+private val UserBubble get() = if (appDarkState) Color(0xFF39304F) else Color(0xFFECE5FF)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFF7F2FF) else Color(0xFF382A58)
 
 class MainActivity : ComponentActivity() {
 
@@ -3347,33 +3347,34 @@ private fun ChatPage(
             .padding(horizontal = 14.dp)
     ) {
         Spacer(Modifier.height(3.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = Panel2, modifier = Modifier.size(40.dp).clickable {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(15.dp), color = ActionAccentDeep, modifier = Modifier.size(44.dp).clickable {
                 dismissKeyboard()
                 drawerScope.launch { drawerState.open() }
             }) {
-                Box(contentAlignment = Alignment.Center) { Text("☰", color = MainText, fontSize = 18.sp) }
+                Box(contentAlignment = Alignment.Center) { Text("✦", color = ActionAccent, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.width(11.dp))
-            Spacer(Modifier.weight(1f))
-            Surface(shape = RoundedCornerShape(15.dp), color = Panel2, modifier = Modifier.clickable { dismissKeyboard(); showModelPicker = true }) {
-                Row(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("模型", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(5.dp))
-                    Text("⌄", color = Muted, fontSize = 13.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("HyperCat", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.35).sp)
+                Text(if (currentSessionTitle.isBlank()) "AI 伙伴 · 随时聊聊" else currentSessionTitle, color = Muted, fontSize = 10.sp, maxLines = 1)
+            }
+            Surface(shape = RoundedCornerShape(13.dp), color = Panel, border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
+                modifier = Modifier.clickable { dismissKeyboard(); showModelPicker = true }) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (configured) Color(0xFF61C79A) else Color(0xFFE4A45E)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (activeModel.isBlank() || activeModel == "未选择模型") "选择模型" else activeModel, color = MainText, fontSize = 10.sp, maxLines = 1)
+                    Spacer(Modifier.width(4.dp))
+                    Text("⌄", color = Muted, fontSize = 12.sp)
                 }
             }
-            Spacer(Modifier.width(7.dp))
-            Surface(shape = RoundedCornerShape(13.dp), color = Panel2, modifier = Modifier.size(38.dp).clickable { startUnifiedCall() }) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Call, contentDescription = "开始 AI 通话", tint = MainText, modifier = Modifier.size(19.dp)) }
+            Spacer(Modifier.width(5.dp))
+            IconButton(onClick = { startUnifiedCall() }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Outlined.Call, contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.width(6.dp))
-            Surface(shape = CircleShape, color = Panel2, modifier = Modifier.size(38.dp).clickable { showClear = true }) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Delete, contentDescription = "清理当前对话", tint = MainText, modifier = Modifier.size(19.dp)) }
-            }
-            Spacer(Modifier.width(2.dp))
-            IconButton(onClick = { onAutoReadReplies(!autoReadReplies) }, modifier = Modifier.size(38.dp)) {
-                Icon(if (autoReadReplies) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff, contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读", tint = if (autoReadReplies) Cyan else Muted)
+            IconButton(onClick = { showClear = true }, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Outlined.Delete, contentDescription = "清理当前对话", tint = Muted, modifier = Modifier.size(18.dp))
             }
         }
         if (!configured) {
@@ -4526,8 +4527,8 @@ private fun AvatarSettingsPage(
                 Spacer(Modifier.width(12.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("HYPERCAT  /  AVATAR STUDIO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                Text(if (selectedAvatarCategory.isBlank()) "虚拟形象" else selectedAvatarCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("HYPERCAT · COMPANION", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                Text(if (selectedAvatarCategory.isBlank()) "虚拟形象" else selectedAvatarCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
             }
         }
         if (selectedAvatarCategory.isBlank()) {
@@ -4877,39 +4878,55 @@ private fun SettingsPage(
         prefs.edit().putString("third_party_plugins", array.toString()).apply()
     }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selectedSettingsCategory.isNotBlank()) {
-                IconButton(onClick = { selectedSettingsCategory = "" }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回设置分类", tint = Cyan)
+                Surface(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Panel2).clickable { selectedSettingsCategory = "" }) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回设置分类", tint = ActionAccent, modifier = Modifier.size(19.dp)) }
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(11.dp))
             } else {
-                Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (appDarkState) Color(0xFF252B31) else Color(0xFFE7EDF2))
-                        .border(1.dp, GlassBorder, RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("H", color = ActionAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+                Surface(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(ActionAccentDeep)) {
+                    Box(contentAlignment = Alignment.Center) { Text("✦", color = ActionAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
                 }
                 Spacer(Modifier.width(12.dp))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("HyperCat", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .25.sp)
-                Text(if (selectedSettingsCategory.isBlank()) "设置" else selectedSettingsCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("HYPERCAT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                Text(if (selectedSettingsCategory.isBlank()) "设置中心" else selectedSettingsCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
             }
         }
         if (selectedSettingsCategory.isBlank()) {
-            Text("把你的 AI 助手，调成你喜欢的样子。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 17.dp, top = 5.dp, bottom = 16.dp))
-            SettingsAction("◈", "模型与服务", "推理、语音、视觉模型与 API 配置") { selectedSettingsCategory = "模型与服务" }
-            SettingsAction("☁", "天气服务", "天气数据来源与服务密钥") { selectedSettingsCategory = "天气服务" }
-            SettingsAction("✦", "外观与主题", "配色、主题模式和应用字号") { selectedSettingsCategory = "外观与主题" }
-            SettingsAction("⬡", "安全与权限", "Agent 操作边界、系统权限和隐私保护") { selectedSettingsCategory = "安全与权限" }
-            SettingsAction("♡", "Agent 偏好与数据", "回复习惯、长期记忆和本机数据") { selectedSettingsCategory = "Agent 偏好与数据" }
-            SettingsAction("✧", "扩展能力", "定时任务、插件、技能与 MCP") { selectedSettingsCategory = "扩展能力" }
-            SettingsAction("ⓘ", "应用与帮助", "版本更新、项目文档和反馈入口") { selectedSettingsCategory = "应用与帮助" }
-            Spacer(Modifier.height(18.dp))
+            Text("让每一项设置，都简单而清晰。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 2.dp, top = 7.dp, bottom = 15.dp))
+            Surface(Modifier.fillMaxWidth().padding(bottom = 16.dp), color = Panel, shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+                Row(Modifier.padding(horizontal = 15.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("你的 AI，准备就绪了吗？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("管理模型、个性化体验与设备连接", color = Muted, fontSize = 11.sp)
+                    }
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
+                        Text("✧", color = ActionAccent, fontSize = 22.sp)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsHubTile("◈", "模型与服务", "推理 · 语音 · 视觉", Modifier.weight(1f)) { selectedSettingsCategory = "模型与服务" }
+                SettingsHubTile("☼", "天气服务", "数据源与密钥", Modifier.weight(1f)) { selectedSettingsCategory = "天气服务" }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsHubTile("✦", "外观与主题", "主题 · 字号 · 配色", Modifier.weight(1f)) { selectedSettingsCategory = "外观与主题" }
+                SettingsHubTile("⬡", "安全与权限", "隐私 · 操作边界", Modifier.weight(1f)) { selectedSettingsCategory = "安全与权限" }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsHubTile("♡", "Agent 偏好", "回复 · 长期记忆", Modifier.weight(1f)) { selectedSettingsCategory = "Agent 偏好与数据" }
+                SettingsHubTile("✧", "扩展能力", "插件 · 技能 · MCP", Modifier.weight(1f)) { selectedSettingsCategory = "扩展能力" }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsHubTile("ⓘ", "应用与帮助", "版本 · 文档 · 反馈", Modifier.weight(1f)) { selectedSettingsCategory = "应用与帮助" }
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(22.dp))
         } else {
             Text(
                 when (selectedSettingsCategory) {
@@ -5442,25 +5459,35 @@ private fun SettingsPage(
 }
 
 @Composable
-private fun SettingsSectionHeader(title: String, subtitle: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.width(3.dp).height(27.dp).clip(RoundedCornerShape(3.dp)).background(Cyan.copy(alpha = .9f)))
-        Spacer(Modifier.width(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = .15.sp)
-            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+private fun SettingsHubTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier.height(112.dp).clickable(onClick = onClick), color = Panel,
+        shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), tonalElevation = 0.dp) {
+        Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
+                Text(icon, color = ActionAccent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
+            }
         }
+    }
+}
+
+@Composable
+private fun SettingsSectionHeader(title: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.3).sp)
+        Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
 @Composable
 private fun SettingsListGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        color = if (appDarkState) Color(0xFF1B1D20) else Color(0xFFF0F1F2),
+        color = Panel,
         shape = RoundedCornerShape(19.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
         tonalElevation = 0.dp
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), content = content)
