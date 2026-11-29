@@ -2112,8 +2112,9 @@ private fun ChatPage(
             "翻译润色" to "请准确翻译并润色下面的内容，保持原意和语气："
         )
     }
-    var skillPromptShuffle by remember { mutableIntStateOf(0) }
-    val visibleSkillPrompts = remember(skillPromptShuffle) { skillPromptOptions.shuffled().take(3) }
+    var skillPromptShuffle by remember(currentSessionTitle) { mutableIntStateOf(0) }
+    // Randomize the suggestions when entering a different conversation or refreshing the prompt set.
+    val visibleSkillPrompts = remember(currentSessionTitle, skillPromptShuffle) { skillPromptOptions.shuffled().take(4) }
     val latestCameraFrame = remember { AtomicReference<ByteArray?>(null) }
     var cameraVisionStatus by remember { mutableStateOf("") }
     val live2dModel by Live2DModelStore.state.collectAsState()
@@ -3631,24 +3632,19 @@ private fun ChatPage(
             enter = fadeIn(animationSpec = tween(180)),
             exit = fadeOut(animationSpec = tween(120))
         ) {
-        Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(fluentIconResource(R.drawable.ic_fluent_sparkle_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("skill提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
-                    Text("换一组", color = Cyan, fontSize = 10.sp)
-                }
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                visibleSkillPrompts.forEach { (label, prompt) ->
-                    Surface(
-                        modifier = Modifier.clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
-                        color = Panel2, shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-                    ) {
-                        Text(label, color = MainText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
-                    }
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(top = 5.dp, bottom = 2.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            visibleSkillPrompts.forEach { (label, prompt) ->
+                Surface(
+                    modifier = Modifier.clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
+                    color = Panel2, shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                ) {
+                    Text(label, color = MainText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
                 }
             }
         }
