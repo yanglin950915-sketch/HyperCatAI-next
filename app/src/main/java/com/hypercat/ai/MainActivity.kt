@@ -4886,23 +4886,23 @@ private fun SettingsPage(
                 color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
         }
         if (selectedSettingsCategory.isBlank()) {
-            Text("管理模型、体验偏好与设备连接", color = Muted, fontSize = 12.sp,
-                modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 17.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingsHubTile("◈", "模型与服务", "推理 · 语音 · 视觉", Modifier.weight(1f)) { selectedSettingsCategory = "模型与服务" }
-                SettingsHubTile("☼", "天气服务", "数据源与密钥", Modifier.weight(1f)) { selectedSettingsCategory = "天气服务" }
+            Text("按用途分类管理，不常用的选项收在对应分组内。", color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 18.dp))
+            SettingsSectionHeader("AI 服务", "模型与 Agent 能力")
+            SettingsListGroup {
+                SettingsAction("◈", "模型与服务", "推理模型、语音识别、语音合成与视觉模型") { selectedSettingsCategory = "模型与服务" }
+                SettingsAction("☼", "天气服务", "天气数据来源与服务密钥") { selectedSettingsCategory = "天气服务" }
+                SettingsAction("✧", "扩展能力", "插件、技能与 MCP 服务") { selectedSettingsCategory = "扩展能力" }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingsHubTile("✦", "外观与主题", "主题 · 字号 · 配色", Modifier.weight(1f)) { selectedSettingsCategory = "外观与主题" }
-                SettingsHubTile("⬡", "安全与权限", "隐私 · 操作边界", Modifier.weight(1f)) { selectedSettingsCategory = "安全与权限" }
+            SettingsSectionHeader("个性化", "调整交互与使用体验")
+            SettingsListGroup {
+                SettingsAction("Aa", "外观与主题", "深浅模式、应用字号与界面显示") { selectedSettingsCategory = "外观与主题" }
+                SettingsAction("♡", "Agent 偏好与数据", "回复习惯、自动朗读与长期记忆") { selectedSettingsCategory = "Agent 偏好与数据" }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingsHubTile("♡", "Agent 偏好", "回复 · 长期记忆", Modifier.weight(1f)) { selectedSettingsCategory = "Agent 偏好与数据" }
-                SettingsHubTile("✧", "扩展能力", "插件 · 技能 · MCP", Modifier.weight(1f)) { selectedSettingsCategory = "扩展能力" }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingsHubTile("ⓘ", "应用与帮助", "版本 · 文档 · 反馈", Modifier.weight(1f)) { selectedSettingsCategory = "应用与帮助" }
-                Spacer(Modifier.weight(1f))
+            SettingsSectionHeader("设备与应用", "权限、版本与帮助")
+            SettingsListGroup {
+                SettingsAction("⬡", "安全与权限", "隐私设置与设备能力授权") { selectedSettingsCategory = "安全与权限" }
+                SettingsAction("ⓘ", "应用与帮助", "版本更新、项目文档与问题反馈") { selectedSettingsCategory = "应用与帮助" }
             }
             Spacer(Modifier.height(22.dp))
         } else {
