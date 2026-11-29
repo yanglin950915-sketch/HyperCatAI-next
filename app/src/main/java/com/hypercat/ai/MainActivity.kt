@@ -1272,6 +1272,7 @@ private fun HyperCatApp() {
     val messages = remember { mutableStateListOf<ChatLine>() }
     var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
     var pendingAgentPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
+    var pendingInterruptedPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
     var pendingMemorySuggestions by remember { mutableStateOf(emptyList<AgentMemoryDraft>()) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
@@ -1372,7 +1373,15 @@ private fun HyperCatApp() {
                     }
                     is AgentStepExecution.Paused -> {
                         pendingAgentPlan = result.plan
-                        appendAgentReply(context, messages, "上次 Agent 任务暂时无法自动恢复：${result.reason}")
+                        val uncertainSideEffect = result.plan.steps.any { step ->
+                            step.status.name == "RUNNING" && agentToolEngine.inspect(step.toolId)?.risk != AgentToolRisk.READ_ONLY
+                        }
+                        if (uncertainSideEffect) pendingInterruptedPlan = result.plan
+                        appendAgentReply(
+                            context, messages,
+                            if (uncertainSideEffect) "上次任务中断时有一步可能已经执行。为避免重复操作，请先核实实际状态，再决定继续。"
+                            else "上次 Agent 任务暂时无法自动恢复：${result.reason}"
+                        )
                         avatarReply = "任务已暂停"
                         avatarMood = "thinking"
                     }
@@ -1380,6 +1389,52 @@ private fun HyperCatApp() {
                         agentPlanStore.delete(restoredPlan.id)
                         appendAgentReply(context, messages, "上次 Agent 任务状态已失效，未继续执行。请重新发起任务。")
                     }
+                }
+            }
+        }
+    }
+    fun resolveInterruptedAgentStep(actionCompleted: Boolean) {
+        val plan = pendingInterruptedPlan ?: return
+        val step = plan.steps.firstOrNull { it.status.name == "RUNNING" } ?: return
+        val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
+        val resolved = runCatching {
+            runner.resolveInterruptedStep(plan, step.id, actionCompleted)
+        }.getOrElse { error ->
+            appendAgentReply(context, messages, "无法恢复任务：${error.message ?: "步骤状态已变化"}")
+            return
+        }
+        pendingInterruptedPlan = null
+        pendingAgentPlan = resolved
+        scope.launch {
+            when (val resumed = runCatching { withContext(Dispatchers.IO) { runner.run(resolved) } }.getOrNull()) {
+                is AgentStepExecution.Completed -> {
+                    val summary = resumed.plan.steps.joinToString("\\n") { it.result ?: it.error.orEmpty() }
+                    appendAgentReply(context, messages, "Agent 任务已恢复并完成：\\n$summary")
+                    avatarReply = "任务已完成"
+                    avatarMood = "happy"
+                    pendingAgentPlan = null
+                }
+                is AgentStepExecution.WaitingForApproval -> {
+                    pendingAgentPlan = resumed.plan
+                    pendingToolApproval = resumed.approval
+                }
+                is AgentStepExecution.Failed -> {
+                    appendAgentReply(context, messages, "Agent 任务恢复失败：${resumed.reason}")
+                    avatarReply = resumed.reason
+                    avatarMood = "sad"
+                    pendingAgentPlan = null
+                }
+                is AgentStepExecution.Paused -> {
+                    pendingAgentPlan = resumed.plan
+                    if (resumed.plan.steps.any { it.status.name == "RUNNING" && agentToolEngine.inspect(it.toolId)?.risk != AgentToolRisk.READ_ONLY }) {
+                        pendingInterruptedPlan = resumed.plan
+                    }
+                    appendAgentReply(context, messages, "Agent 任务再次暂停：${resumed.reason}")
+                    avatarReply = "任务已暂停"
+                    avatarMood = "thinking"
+                }
+                null -> {
+                    appendAgentReply(context, messages, "Agent 任务恢复没有返回结果，请重新检查任务状态。")
                 }
             }
         }
@@ -2333,6 +2388,37 @@ private fun HyperCatApp() {
                 HyperCatTextButton(onClick = { pendingMemorySuggestions = emptyList() }) { Text("不保存") }
             }
         )
+    }
+    if (pendingInterruptedPlan != null) {
+        val interruptedPlan = pendingInterruptedPlan!!
+        val interruptedStep = interruptedPlan.steps.firstOrNull { it.status.name == "RUNNING" }
+        if (interruptedStep != null) {
+            AlertDialog(
+                onDismissRequest = { pendingInterruptedPlan = null },
+                title = { Text("核实中断前的操作") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("应用在执行此步骤时中断，系统无法确定操作是否已经生效。为避免重复操作，请先在手机上核实。", color = MainText)
+                        Surface(color = Panel2, shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(interruptedStep.toolId, color = Cyan, fontSize = 11.sp)
+                                Text(interruptedStep.arguments.toString(), color = MainText, fontSize = 12.sp)
+                            }
+                        }
+                        Text("选择“未执行”后会重新请求授权，不会直接执行；选择“已完成”则跳过该步骤并继续后续任务。", color = Muted, fontSize = 11.sp)
+                    }
+                },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HyperCatTextButton(onClick = { resolveInterruptedAgentStep(true) }) { Text("已核实完成") }
+                        HyperCatTextButton(onClick = { resolveInterruptedAgentStep(false) }) { Text("未执行，重试") }
+                    }
+                },
+                dismissButton = {
+                    HyperCatTextButton(onClick = { pendingInterruptedPlan = null }) { Text("稍后处理") }
+                }
+            )
+        }
     }
     if (pendingToolApproval != null) {
         val approval = pendingToolApproval!!
