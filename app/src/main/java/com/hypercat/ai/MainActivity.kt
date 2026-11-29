@@ -386,7 +386,6 @@ private fun saveCapturedPcmAsWav(context: Context, pcm16: ByteArray, sampleRate:
 @Composable
 private fun VoiceMessageBubble(path: String, durationMs: Long, fromUser: Boolean) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val localKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     var player by remember(path) { mutableStateOf<MediaPlayer?>(null) }
     var playing by remember(path) { mutableStateOf(false) }
     DisposableEffect(path) {
@@ -5049,6 +5048,7 @@ private fun SettingsPage(
     var taskTitle by rememberSaveable { mutableStateOf("") }
     var taskDelayMinutes by rememberSaveable { mutableStateOf("30") }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val localKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     var profileName by rememberSaveable { mutableStateOf("") }
     var profileRealtimeEndpoint by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_endpoint", "") ?: "") }
     var profileRealtimeProtocol by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_protocol", "none") ?: "none") }
