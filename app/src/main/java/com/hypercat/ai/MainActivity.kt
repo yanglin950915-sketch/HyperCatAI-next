@@ -552,6 +552,39 @@ private data class ModelReply(
     val toolCallMessage: JSONObject? = null
 )
 
+/** One executor map shared by live chat execution and process-death recovery. */
+private fun createAgentPlanRunner(
+    context: Context,
+    gate: AgentToolEngine,
+    store: AgentPlanStore
+): AgentPlanRunner = AgentPlanRunner(
+    gate = gate,
+    store = store,
+    executors = mapOf(
+        "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
+        "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
+        "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
+        "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
+        "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
+        "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
+        "device_action" to { args ->
+            val command = args.optString("command").trim()
+            require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
+            withContext(Dispatchers.Main.immediate) {
+                AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
+            }
+        }
+    ),
+    postconditionVerifiers = mapOf(
+        "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
+        "device_action" to { args, output ->
+            output.startsWith("已执行手机操作：") &&
+                AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))
+                    ?.let(HyperCatAccessibilityService::verifyLastAction) == true
+        }
+    )
+)
+
 /** Decide whether a user request benefits from a short, user-facing method summary. */
 private fun shouldShowReasoning(history: List<ChatLine>): Boolean {
     val prompt = history.lastOrNull { it.fromUser }?.text?.trim().orEmpty()
@@ -1269,7 +1302,7 @@ private fun HyperCatApp() {
     val agentPlanStore = remember { AgentPlanStore(context) }
     LaunchedEffect(Unit) {
         val restoredPlan = withContext(Dispatchers.IO) {
-            agentPlanStore.pending().firstOrNull { it.status.name == "WAITING_APPROVAL" }
+            agentPlanStore.pending().firstOrNull()
         }
         if (restoredPlan != null) {
             val approvalId = restoredPlan.steps.firstOrNull { it.status.name == "WAITING_APPROVAL" }?.approvalId
@@ -1277,6 +1310,42 @@ private fun HyperCatApp() {
             if (restoredApproval != null) {
                 pendingAgentPlan = restoredPlan
                 pendingToolApproval = restoredApproval
+            } else {
+                // A process may die during a read-only step or after an approval expires.
+                // Resume read-only work; mutations are gated again and require fresh approval.
+                val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
+                var resumed = runCatching { withContext(Dispatchers.IO) { runner.run(restoredPlan) } }.getOrNull()
+                if (resumed is AgentStepExecution.Paused &&
+                    resumed.plan.steps.any { it.status.name == "PENDING" && it.approvalId == null }) {
+                    resumed = runCatching { withContext(Dispatchers.IO) { runner.run(resumed.plan) } }.getOrNull()
+                }
+                when (val result = resumed) {
+                    is AgentStepExecution.Completed -> {
+                        val summary = result.plan.steps.joinToString("\\n") { it.result ?: it.error.orEmpty() }
+                        appendAgentReply(context, messages, "已恢复并完成上次 Agent 任务：\\n$summary")
+                        avatarReply = "上次任务已恢复完成"
+                        avatarMood = "happy"
+                    }
+                    is AgentStepExecution.WaitingForApproval -> {
+                        pendingAgentPlan = result.plan
+                        pendingToolApproval = result.approval
+                    }
+                    is AgentStepExecution.Failed -> {
+                        appendAgentReply(context, messages, "恢复上次 Agent 任务失败：${result.reason}")
+                        avatarReply = result.reason
+                        avatarMood = "sad"
+                    }
+                    is AgentStepExecution.Paused -> {
+                        pendingAgentPlan = result.plan
+                        appendAgentReply(context, messages, "上次 Agent 任务暂时无法自动恢复：${result.reason}")
+                        avatarReply = "任务已暂停"
+                        avatarMood = "thinking"
+                    }
+                    null -> {
+                        agentPlanStore.delete(restoredPlan.id)
+                        appendAgentReply(context, messages, "上次 Agent 任务状态已失效，未继续执行。请重新发起任务。")
+                    }
+                }
             }
         }
     }
