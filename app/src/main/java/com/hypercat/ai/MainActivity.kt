@@ -5053,6 +5053,8 @@ private fun SettingsPage(
     var taskDelayMinutes by rememberSaveable { mutableStateOf("30") }
     val context = androidx.compose.ui.platform.LocalContext.current
     val localKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
+    val knowledgeDocumentParser = remember { AgentDocumentParser(context) }
+    val knowledgeImportScope = rememberCoroutineScope()
     var profileName by rememberSaveable { mutableStateOf("") }
     var profileRealtimeEndpoint by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_endpoint", "") ?: "") }
     var profileRealtimeProtocol by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_protocol", "none") ?: "none") }
@@ -5129,15 +5131,28 @@ private fun SettingsPage(
         }.onFailure { pluginStatus = "导入失败：${it.message ?: "文件格式错误"}" }
     }
     val knowledgeImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("无法读取所选资料")
-            val title = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
-                ?.ifBlank { "导入资料" } ?: "导入资料"
-            localKnowledgeEngine.indexText(title, raw, uri.toString(), AgentKnowledgeSourceType.USER_DOCUMENT)
-            knowledgeStatus = "已加密保存：$title（${raw.length} 字符）"
-            knowledgeHits = emptyList()
-        }.onFailure { knowledgeStatus = "导入失败：${it.message ?: "文件无法读取"}" }
+        if (uri != null) {
+            knowledgeStatus = "正在本机解析并加密保存资料…"
+            knowledgeImportScope.launch {
+                runCatching {
+                    val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+                        ?.ifBlank { "导入资料" } ?: "导入资料"
+                    val mime = context.contentResolver.getType(uri)
+                    val parsed = withContext(Dispatchers.IO) { knowledgeDocumentParser.parse(uri, name, mime) }
+                    withContext(Dispatchers.IO) {
+                        localKnowledgeEngine.indexText(parsed.title, parsed.text, uri.toString(), AgentKnowledgeSourceType.USER_DOCUMENT)
+                    }
+                    withContext(Dispatchers.Main.immediate) {
+                        knowledgeStatus = "已加密保存：${parsed.title}（${parsed.text.length} 字符，${parsed.pageOrSectionCount} 页/节）"
+                        knowledgeHits = emptyList()
+                    }
+                }.onFailure { error ->
+                    withContext(Dispatchers.Main.immediate) {
+                        knowledgeStatus = "导入失败：${error.message ?: "文件无法读取"}"
+                    }
+                }
+            }
+        }
     }
     val skillImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
