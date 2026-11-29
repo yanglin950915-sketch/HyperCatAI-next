@@ -48,6 +48,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationInstance
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,6 +119,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
@@ -227,6 +232,15 @@ private fun drawerSectionRank(section: String): Int = when (section) {
     "avatar_settings" -> 1
     "settings" -> 2
     else -> 0
+}
+
+private object HyperCatNoIndication : Indication {
+    @Suppress("DEPRECATION")
+    @Composable
+    override fun rememberUpdatedInstance(interactionSource: InteractionSource): IndicationInstance =
+        object : IndicationInstance {
+            override fun ContentDrawScope.drawIndication() = drawContent()
+        }
 }
 
 private object HyperCatMotion {
@@ -1344,6 +1358,7 @@ private fun HyperCatApp() {
         typography = appTypography,
         shapes = appShapes
     ) {
+        CompositionLocalProvider(LocalIndication provides HyperCatNoIndication) {
         Scaffold(
             containerColor = Bg,
             modifier = Modifier.pointerInput(Unit) {
@@ -1912,7 +1927,7 @@ private fun HyperCatApp() {
         },
         confirmButton = { TextButton(enabled = !rearPickerBusy, onClick = { showRearPicker = false }) { Text("取消") } }
     )
-
+        }
     }
 }
 
@@ -3192,7 +3207,15 @@ private fun ChatPage(
                 }
             }
     ) {
-    Column(modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding(), bottom = if (WindowInsets.isImeVisible) 0.dp else contentPadding.calculateBottomPadding()).imePadding().padding(horizontal = 14.dp)) {
+    Column(
+        modifier.fillMaxSize()
+            .padding(top = contentPadding.calculateTopPadding())
+            // Use one stable inset source for both navigation bar and IME. The previous
+            // isImeVisible branch changed bottom padding during keyboard startup and could
+            // produce a one-frame jump/flash as the IME animated in.
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            .padding(horizontal = 14.dp)
+    ) {
         Spacer(Modifier.height(3.dp))
         Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = Panel2, modifier = Modifier.size(40.dp).clickable {
