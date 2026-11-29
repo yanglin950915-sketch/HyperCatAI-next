@@ -2157,6 +2157,7 @@ private fun ChatPage(
     val cameraCapture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> if (bitmap != null) selectedPhotos = selectedPhotos + bitmap }
     var showRecent by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
+    var showChatMenu by remember { mutableStateOf(false) }
     var selectedMessageIndices by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
     var showMessageActionMenu by remember { mutableStateOf(false) }
@@ -3369,8 +3370,27 @@ private fun ChatPage(
             IconButton(onClick = { startUnifiedCall() }, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Outlined.Call, contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
             }
-            IconButton(onClick = { showClear = true }, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Outlined.Delete, contentDescription = "清理当前对话", tint = Muted, modifier = Modifier.size(18.dp))
+            Box {
+                IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "对话更多操作", tint = Muted, modifier = Modifier.size(20.dp))
+                }
+                DropdownMenu(expanded = showChatMenu, onDismissRequest = { showChatMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("分享当前对话") },
+                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                        onClick = { showChatMenu = false; onShareCurrentSession() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("查看历史对话") },
+                        leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                        onClick = { showChatMenu = false; dismissKeyboard(); drawerScope.launch { drawerState.open() } }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("清空当前对话") },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                        onClick = { showChatMenu = false; showClear = true }
+                    )
+                }
             }
         }
         if (!configured) {
