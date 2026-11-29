@@ -24,6 +24,18 @@ import java.net.URL
 import java.util.Locale
 
 object AgentDeviceTools {
+    /** True only for direct accessibility gestures, not alarm/calendar hand-offs. */
+    fun isDeviceActionRequest(text: String): Boolean {
+        val value = text.trim()
+        return value.contains("返回上一页") || value == "返回" || value == "后退" ||
+            value.contains("回到桌面") || value.contains("返回桌面") ||
+            value.contains("最近任务") || value.contains("下拉通知栏") ||
+            value == "打开通知栏" || value.contains("快捷设置") ||
+            value.contains("控制中心") || value.contains("向上滑动") ||
+            value == "上滑" || value.contains("向下滑动") ||
+            value == "下滑" || value.startsWith("点击")
+    }
+
     fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
