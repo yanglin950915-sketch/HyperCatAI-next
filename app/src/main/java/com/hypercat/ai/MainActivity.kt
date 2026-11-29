@@ -3748,7 +3748,19 @@ private fun ChatPage(
                             HyperCatOutlineButton(onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("复制", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = {
                                 val spoken = speechText(selectedMessageText)
-                                if (spoken.isNotBlank()) { cloudSpeechJob?.cancel(); speechEngine.stop(); speechEngine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "hypercat-selection-" + System.nanoTime()) }
+                                val profile = selectedTtsProfile
+                                if (spoken.isBlank()) speechStatus = "这段内容没有可朗读的文字"
+                                else if (profile == null || ttsModel.isBlank()) Toast.makeText(context, "请先在设置的语音模型中添加并选择云端 TTS 模型", Toast.LENGTH_LONG).show()
+                                else {
+                                    cloudSpeechJob?.cancel()
+                                    cloudSpeechJob = speechScope.launch {
+                                        isSpeaking = true
+                                        try { speakWithCloudTts(context, profile, ttsModel, ttsVoice, spoken, ttsRate); speechStatus = "云端语音播报完成" }
+                                        catch (cancelled: CancellationException) { speechStatus = "已停止朗读"; throw cancelled }
+                                        catch (error: Exception) { speechStatus = "云端 TTS 失败：${error.message ?: "语音服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
+                                        finally { isSpeaking = false }
+                                    }
+                                }
                             }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
