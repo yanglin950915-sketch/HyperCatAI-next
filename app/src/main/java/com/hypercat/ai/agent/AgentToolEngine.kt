@@ -43,9 +43,9 @@ class AgentToolEngine(context: Context) {
     init {
         register(AgentToolSpec("device_info", "设备信息", "读取应用可访问的设备基础信息", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("weather_query", "天气查询", "查询天气服务提供的实时或预报数据", AgentToolRisk.READ_ONLY, enabledByDefault = true))
-        register(AgentToolSpec("web_search", "网页搜索", "检索公开网页并保留来源", AgentToolRisk.READ_ONLY))
+        register(AgentToolSpec("web_search", "网页搜索", "检索公开网页并保留来源", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("knowledge_search", "知识库检索", "检索用户本地知识资料", AgentToolRisk.READ_ONLY, enabledByDefault = true))
-        register(AgentToolSpec("create_reminder", "创建提醒", "创建系统提醒或日历事件", AgentToolRisk.REVERSIBLE))
+        register(AgentToolSpec("create_reminder", "创建提醒", "创建系统提醒或日历事件", AgentToolRisk.REVERSIBLE, enabledByDefault = true))
         register(AgentToolSpec("open_app", "打开应用", "启动用户指定的应用", AgentToolRisk.REVERSIBLE))
         register(AgentToolSpec("send_message", "发送消息", "向其他人发送消息或内容", AgentToolRisk.SENSITIVE))
         register(AgentToolSpec("delete_file", "删除文件", "删除用户文件或资料", AgentToolRisk.DESTRUCTIVE))
