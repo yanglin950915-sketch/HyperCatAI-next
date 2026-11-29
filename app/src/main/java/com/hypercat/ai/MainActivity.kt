@@ -1407,6 +1407,9 @@ private fun HyperCatApp() {
             ) { targetPage ->
             when (targetPage) {
                 Page.CHAT -> ChatPage(
+                    ttsReady = ttsReady,
+                    onTtsReady = { ttsReady = it },
+                    systemTtsFallbackEnabled = systemTtsFallbackEnabled,
                     modifier = Modifier,
                     contentPadding = padding,
                     onDrawerVisibility = { chatDrawerExpanded = it },
@@ -2107,6 +2110,7 @@ private fun buildSelectableMarkdown(source: String, textColor: Color): android.t
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ChatPage(
+    ttsReady: Boolean, onTtsReady: (Boolean) -> Unit, systemTtsFallbackEnabled: Boolean,
     modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, avatarInteractionReply: String, avatarInteractionReplyId: Long, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
@@ -2287,7 +2291,7 @@ private fun ChatPage(
     var ttsDiagnostic by remember { mutableStateOf<String?>(null) }
     val speechEngine = remember(context) {
         TextToSpeech(context) { status ->
-            ttsReady = status == TextToSpeech.SUCCESS
+            onTtsReady(status == TextToSpeech.SUCCESS)
             if (status != TextToSpeech.SUCCESS) speechStatus = "语音引擎初始化失败，请检查系统文字转语音服务"
         }
     }
@@ -2305,7 +2309,7 @@ private fun ChatPage(
             }
             if (selected == null || speechEngine.setLanguage(selected) < TextToSpeech.LANG_AVAILABLE) {
                 speechStatus = "系统未安装中文语音包，请在系统文字转语音设置中下载中文语音"
-                ttsReady = false
+                onTtsReady(false)
             } else {
                 speechEngine.setSpeechRate(ttsRate.coerceIn(0.6f, 1.6f))
                 speechEngine.setPitch(ttsPitch.coerceIn(0.7f, 1.4f))
