@@ -210,7 +210,7 @@ class AgentOrchestrator(
                 memories.retrieve(userText, conversation.policy.maxMemories.coerceIn(0, 12)) else emptyList()
             val knowledgeContext = if (conversation.policy.allowKnowledge)
                 knowledge.retrieve(userText, conversation.policy.maxKnowledgeHits.coerceIn(0, 12)) else emptyList()
-            val memoryCandidates = memories.propose(userText)
+            val memoryCandidates = if (conversation.policy.allowMemory) memories.propose(userText) else emptyList()
             val toolSpecs = toolEngine.availableTools()
             val skillMatches = skills.match(userText, toolSpecs.map { it.id }.toSet())
             turn = transition(turn, AgentTurnStatus.PLANNING)
