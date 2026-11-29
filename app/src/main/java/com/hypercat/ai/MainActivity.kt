@@ -3804,19 +3804,7 @@ private fun ChatPage(
                     CallControl("视频", Icons.Outlined.Videocam, active = videoEnabled, minimal = true) { toggleVideo() }
                     if (videoEnabled) CallControl("翻转摄像头", Icons.Outlined.FlipCameraAndroid) { useFrontCamera = !useFrontCamera }
                     CallControl("挂断", Icons.Outlined.CallEnd, danger = true) {
-                        onCallEnd()
-            callActive = false; callGeneration += 1L; micEnabled = false; videoEnabled = false; isListening = false
-                        recognitionStartJob?.cancel()
-                        recognitionSessionActive = false
-                        callPcmCaptureController?.close(); callPcmCaptureController = null
-                        speechAudioLease?.close(); speechAudioLease = null
-                        realtimeCallSession?.close(); realtimeCallSession = null
-                        realtimeAssistantDraft = ""
-                        runCatching { speechRecognizer.cancel() }; cloudSpeechJob?.cancel(); speechEngine.stop(); showCallInfo = false
-                        agentPlaybackUntilMs = 0L
-                        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        audioManager.isSpeakerphoneOn = previousSpeakerphoneOn
-                        audioManager.mode = previousAudioMode
+                        endCall()
                     }
                 }
                 Text(if (videoEnabled) "摄像头已开启：支持图像输入的 Realtime 模型会直接接收画面；其他通话模式会在你询问画面时调用独立视觉模型分析。" else "语音通话已启动。点击摄像头按钮可开启视频，点击麦克风按钮可静音。",
