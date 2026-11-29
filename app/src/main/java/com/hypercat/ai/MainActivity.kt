@@ -1088,6 +1088,7 @@ private fun HyperCatApp() {
     var ttsRate by remember { mutableFloatStateOf(1.0f) }
     var ttsPitch by remember { mutableFloatStateOf(1.0f) }
     var ttsMode by remember { mutableStateOf("cloud") }
+    var systemTtsFallbackEnabled by remember { mutableStateOf(false) }
     var ttsProfileName by remember { mutableStateOf("") }
     var ttsEndpoint by remember { mutableStateOf("") }
     var ttsApiKey by remember { mutableStateOf("") }
@@ -1264,7 +1265,8 @@ private fun HyperCatApp() {
         ttsLanguage = prefs.getString("tts_language", "zh-CN") ?: "zh-CN"
         ttsRate = prefs.getFloat("tts_rate", 1.0f).coerceIn(0.6f, 1.6f)
         ttsPitch = prefs.getFloat("tts_pitch", 1.0f).coerceIn(0.7f, 1.4f)
-        ttsMode = "cloud" // HyperCat does not bundle a system voice; TTS is cloud-model-only.
+        ttsMode = "cloud"
+        systemTtsFallbackEnabled = prefs.getBoolean("system_tts_fallback_enabled", false)
         ttsProfileName = prefs.getString("tts_profile_name", "") ?: ""
         ttsEndpoint = prefs.getString("tts_endpoint", "") ?: ""
         ttsApiKey = prefs.getString("tts_api_key", "") ?: ""
@@ -1773,6 +1775,9 @@ private fun HyperCatApp() {
                             ttsRate = ttsRate, onTtsRate = { ttsRate = it; chatPrefs.edit().putFloat("tts_rate", it).apply() },
                             ttsPitch = ttsPitch, onTtsPitch = { ttsPitch = it; chatPrefs.edit().putFloat("tts_pitch", it).apply() },
                     ttsMode = "cloud", onTtsMode = { ttsMode = "cloud"; chatPrefs.edit().putString("tts_mode", "cloud").apply() },
+                    systemTtsFallbackEnabled = systemTtsFallbackEnabled,
+                    onSystemTtsFallbackEnabled = { enabled -> systemTtsFallbackEnabled = enabled; chatPrefs.edit().putBoolean("system_tts_fallback_enabled", enabled).apply() },
+                    systemTtsReady = ttsReady,
                     ttsProfileName = ttsProfileName, onTtsProfileName = { ttsProfileName = it; chatPrefs.edit().putString("tts_profile_name", it).apply() },
                     ttsEndpoint = ttsEndpoint, onTtsEndpoint = { ttsEndpoint=it; chatPrefs.edit().putString("tts_endpoint",it).apply() },
                     ttsApiKey = ttsApiKey, onTtsApiKey = { ttsApiKey=it; chatPrefs.edit().putString("tts_api_key",it).apply() },
@@ -1859,6 +1864,9 @@ private fun HyperCatApp() {
                     ttsRate = ttsRate, onTtsRate = { ttsRate = it; chatPrefs.edit().putFloat("tts_rate", it).apply() },
                     ttsPitch = ttsPitch, onTtsPitch = { ttsPitch = it; chatPrefs.edit().putFloat("tts_pitch", it).apply() },
                     ttsMode = "cloud", onTtsMode = { ttsMode = "cloud"; chatPrefs.edit().putString("tts_mode", "cloud").apply() },
+                    systemTtsFallbackEnabled = systemTtsFallbackEnabled,
+                    onSystemTtsFallbackEnabled = { enabled -> systemTtsFallbackEnabled = enabled; chatPrefs.edit().putBoolean("system_tts_fallback_enabled", enabled).apply() },
+                    systemTtsReady = ttsReady,
                     ttsProfileName = ttsProfileName, onTtsProfileName = { ttsProfileName = it; chatPrefs.edit().putString("tts_profile_name", it).apply() },
                     ttsEndpoint = ttsEndpoint, onTtsEndpoint = { ttsEndpoint=it; chatPrefs.edit().putString("tts_endpoint",it).apply() },
                     ttsApiKey = ttsApiKey, onTtsApiKey = { ttsApiKey=it; chatPrefs.edit().putString("tts_api_key",it).apply() },
@@ -2257,6 +2265,7 @@ private fun ChatPage(
     val speechScope = rememberCoroutineScope()
     val selectedTtsProfile = ttsProfiles.firstOrNull { it.name == ttsProfileName }
     val canSpeak = if (ttsMode == "cloud") selectedTtsProfile != null && ttsModel.isNotBlank() else ttsReady
+    val canSpeakForChat = canSpeak || (systemTtsFallbackEnabled && ttsReady)
     var speechStatus by remember { mutableStateOf("语音引擎初始化中") }
     var ttsDiagnostic by remember { mutableStateOf<String?>(null) }
     val speechEngine = remember(context) {
@@ -2311,6 +2320,26 @@ private fun ChatPage(
                 speechStatus = if (selected.language == "zh") "中文朗读已就绪" else "语音朗读已就绪"
             }
         }
+    }
+    fun speakWithSystemTtsNow(text: String, prefix: String = "hypercat-system") {
+        if (!ttsReady) {
+            speechStatus = "手机系统中文语音引擎不可用，请检查系统文字转语音设置或下载中文语音包"
+            return
+        }
+        val chunks = splitSpeechText(text)
+        if (chunks.isEmpty()) return
+        speechEngine.stop()
+        isSpeaking = true
+        chunks.forEachIndexed { index, chunk ->
+            val id = "${prefix}-${System.nanoTime()}-${index}" + if (index == chunks.lastIndex) "-last" else ""
+            val result = speechEngine.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, id)
+            if (result == TextToSpeech.ERROR) {
+                isSpeaking = false
+                speechStatus = "系统语音朗读请求失败，请检查手机语音引擎"
+                return
+            }
+        }
+        speechStatus = "正在使用手机系统语音朗读"
     }
     DisposableEffect(speechEngine) { onDispose { speechEngine.stop(); speechEngine.shutdown() } }
     var showRemember by remember { mutableStateOf(false) }
@@ -3190,7 +3219,7 @@ private fun ChatPage(
             lastAvatarAutoReadId = avatarInteractionReplyId
             return@LaunchedEffect
         }
-        if (avatarInteractionReply.isBlank() || !canSpeak) return@LaunchedEffect
+        if (avatarInteractionReply.isBlank() || !canSpeakForChat) return@LaunchedEffect
         // A call reply is copied into the chat transcript on hangup. Do not replay it as
         // a separate avatar interaction if its state-store update arrives just after hangup.
         val latestChatReply = messages.lastOrNull { !it.fromUser && !it.isSystemEvent }?.text.orEmpty()
@@ -3202,7 +3231,11 @@ private fun ChatPage(
         val spokenText = speechText(avatarInteractionReply)
         if (spokenText.isBlank()) return@LaunchedEffect
         if (ttsMode == "cloud") {
-            val profile = selectedTtsProfile ?: return@LaunchedEffect
+            val profile = selectedTtsProfile
+            if (profile == null || ttsModel.isBlank()) {
+                if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-avatar-auto")
+                return@LaunchedEffect
+            }
             cloudSpeechJob?.cancel()
             cloudSpeechJob = speechScope.launch {
                 isSpeaking = true
@@ -3213,8 +3246,11 @@ private fun ChatPage(
                     speechStatus = "已停止朗读"
                     throw cancelled
                 } catch (error: Exception) {
-                    speechStatus = "虚拟形象互动朗读失败：${error.message ?: "TTS 服务异常"}"
-                    ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
+                    if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-avatar-fallback")
+                    else {
+                        speechStatus = "虚拟形象互动朗读失败：${error.message ?: "TTS 服务异常"}"
+                        ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
+                    }
                 } finally { isSpeaking = false }
             }
         } else if (ttsReady) {
@@ -3246,7 +3282,7 @@ private fun ChatPage(
         val lastAssistantIndex = messages.indexOfLast { !it.fromUser && !it.isSystemEvent }
         if (lastAssistantIndex <= agentAutoReadTargetIndex) return@LaunchedEffect
         val reply = messages.getOrNull(lastAssistantIndex)?.text.orEmpty()
-        if (reply.isBlank() || !canSpeak) return@LaunchedEffect
+        if (reply.isBlank() || !canSpeakForChat) return@LaunchedEffect
         val messageKey = "$currentSessionTitle:$lastAssistantIndex:${reply.hashCode()}"
         if (messageKey == lastAutoReadKey) {
             onAgentAutoReadConsumed()
@@ -3264,9 +3300,14 @@ private fun ChatPage(
                         isSpeaking = true
                         try { speakWithCloudTts(context, profile, ttsModel, ttsVoice, spokenText, ttsRate); speechStatus = "自动朗读完成" }
                         catch (cancelled: CancellationException) { speechStatus = "已停止朗读"; throw cancelled }
-                        catch (error: Exception) { speechStatus = "自动朗读失败：${error.message ?: "TTS 服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
+                        catch (error: Exception) {
+                            if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-auto-fallback")
+                            else { speechStatus = "自动朗读失败：${error.message ?: "TTS 服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
+                        }
                         finally { isSpeaking = false }
                     }
+                } else if (systemTtsFallbackEnabled && ttsReady) {
+                    speakWithSystemTtsNow(spokenText, "hypercat-auto")
                 } else speechStatus = "自动朗读未启动：请先选择 TTS 模型"
             } else if (ttsReady) {
                 val chunks = splitSpeechText(spokenText)
@@ -3527,7 +3568,7 @@ private fun ChatPage(
                                     }
                                     if (!line.fromUser) {
                                         HyperCatTextButton(enabled = true, onClick = {
-                                            if (!canSpeak && !isSpeaking) {
+                                            if (!canSpeakForChat && !isSpeaking) {
                                                 Toast.makeText(context, speechStatus, Toast.LENGTH_LONG).show()
                                             } else if (isSpeaking) {
                                                 cloudSpeechJob?.cancel(); cloudSpeechJob = null
@@ -3535,7 +3576,7 @@ private fun ChatPage(
                                             } else {
                                                 val spokenText = speechText(line.text)
                                                 if (spokenText.isBlank()) speechStatus = "这条回复没有可朗读的文字"
-                                                else if (ttsMode == "cloud") {
+                                                else if (ttsMode == "cloud" && selectedTtsProfile != null && ttsModel.isNotBlank()) {
                                                     val profile = selectedTtsProfile
                                                     if (profile == null) speechStatus = "请先在设置的语音模型中添加并选择 TTS 模型"
                                                     else {
@@ -3547,9 +3588,12 @@ private fun ChatPage(
                                                                 speechStatus = "已停止朗读"
                                                                 throw cancelled
                                                             } catch (error: Exception) {
-                                                                speechStatus = "云端 TTS 失败，点击查看完整诊断"
-                                ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
-                            }
+                                                                if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-manual-fallback")
+                                                                else {
+                                                                    speechStatus = "云端 TTS 失败，点击查看完整诊断"
+                                                                    ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
+                                                                }
+                                                            }
                                                             finally { isSpeaking = false }
                                                         }
                                                     }
@@ -3750,14 +3794,19 @@ private fun ChatPage(
                                 val spoken = speechText(selectedMessageText)
                                 val profile = selectedTtsProfile
                                 if (spoken.isBlank()) speechStatus = "这段内容没有可朗读的文字"
-                                else if (profile == null || ttsModel.isBlank()) Toast.makeText(context, "请先在设置的语音模型中添加并选择云端 TTS 模型", Toast.LENGTH_LONG).show()
-                                else {
+                                else if (profile == null || ttsModel.isBlank()) {
+                                    if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spoken, "hypercat-selection")
+                                    else Toast.makeText(context, "请先配置云端 TTS，或启用手机系统语音备用", Toast.LENGTH_LONG).show()
+                                } else {
                                     cloudSpeechJob?.cancel()
                                     cloudSpeechJob = speechScope.launch {
                                         isSpeaking = true
                                         try { speakWithCloudTts(context, profile, ttsModel, ttsVoice, spoken, ttsRate); speechStatus = "云端语音播报完成" }
                                         catch (cancelled: CancellationException) { speechStatus = "已停止朗读"; throw cancelled }
-                                        catch (error: Exception) { speechStatus = "云端 TTS 失败：${error.message ?: "语音服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
+                                        catch (error: Exception) {
+                                            if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spoken, "hypercat-selection-fallback")
+                                            else { speechStatus = "云端 TTS 失败：${error.message ?: "语音服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
+                                        }
                                         finally { isSpeaking = false }
                                     }
                                 }
@@ -4816,7 +4865,7 @@ private fun SettingsPage(
     apiKey: String, onApiKey: (String) -> Unit,
     ttsLanguage: String, onTtsLanguage: (String) -> Unit,
     ttsRate: Float, onTtsRate: (Float) -> Unit, ttsPitch: Float, onTtsPitch: (Float) -> Unit,
-    ttsMode: String, onTtsMode: (String) -> Unit, ttsProfileName: String, onTtsProfileName: (String) -> Unit, ttsEndpoint: String, onTtsEndpoint: (String) -> Unit, ttsApiKey: String, onTtsApiKey: (String) -> Unit,
+    ttsMode: String, onTtsMode: (String) -> Unit, systemTtsFallbackEnabled: Boolean, onSystemTtsFallbackEnabled: (Boolean) -> Unit, systemTtsReady: Boolean, ttsProfileName: String, onTtsProfileName: (String) -> Unit, ttsEndpoint: String, onTtsEndpoint: (String) -> Unit, ttsApiKey: String, onTtsApiKey: (String) -> Unit,
     ttsModel: String, onTtsModel: (String) -> Unit, ttsVoice: String, onTtsVoice: (String) -> Unit,
     onSave: () -> Unit, saved: Boolean,
     themeMode: String, onThemeMode: (String) -> Unit,
@@ -5119,7 +5168,7 @@ private fun SettingsPage(
                         IconButton(onClick = { openModelEditor("TTS", modelValue = ttsModel, voiceValue = ttsVoice) }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增 TTS 模型", tint = Cyan) }
                     }
                     Surface(color = ActionAccentDeep, shape = RoundedCornerShape(10.dp)) {
-                        Text("仅支持云端语音模型 · HyperCat 不内置系统语音", color = ActionAccent, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("云端 TTS 为主方案；可选手机系统语音作为备用。HyperCat 不内置语音模型。", color = ActionAccent, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     ttsProfiles.forEach { item ->
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("TTS", item.name, item.endpoint, item.apiKey, item.model, voiceValue = item.voice) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -5127,7 +5176,14 @@ private fun SettingsPage(
                             RadioButton(selected = pendingTtsName == item.name, onClick = { pendingTtsName = item.name })
                         }
                     }
-                    Text("添加并选择云端 TTS 模型后即可使用语音合成；未配置时不会调用系统语音代替。", color = Muted, fontSize = 10.sp)
+                    Text("手机系统语音引擎：${if (systemTtsReady) "已就绪" else "未就绪或中文语音包不可用"}", color = if (systemTtsReady) Color(0xFF65C99A) else Muted, fontSize = 10.sp)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("云端失败时使用系统语音", color = MainText, fontSize = 12.sp)
+                            Text("云端 TTS 未配置或请求失败时，自动回退到手机语音引擎", color = Muted, fontSize = 10.sp)
+                        }
+                        HyperCatSwitch(checked = systemTtsFallbackEnabled, onCheckedChange = onSystemTtsFallbackEnabled)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("语速", color = MainText, fontSize = 12.sp, modifier = Modifier.width(52.dp))
                         HyperCatSlider(value = ttsRate, onValueChange = onTtsRate, valueRange = 0.6f..1.6f, modifier = Modifier.weight(1f))
