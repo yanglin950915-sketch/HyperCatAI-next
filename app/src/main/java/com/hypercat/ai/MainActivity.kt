@@ -269,8 +269,9 @@ private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha =
 private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
 private val ActionAccent get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
 private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
-private val UserBubble get() = if (appDarkState) Color(0xFF263D63) else Color(0xFFDCE8FF)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF2F6FF) else Color(0xFF20375F)
+// User messages use a restrained slate-blue surface: distinct from assistant content without a bright blue block.
+private val UserBubble get() = if (appDarkState) Color(0xFF263342) else Color(0xFFE8EEF6)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFEAF1FA) else Color(0xFF263548)
 
 class MainActivity : ComponentActivity() {
 
@@ -3451,7 +3452,7 @@ private fun ChatPage(
                                         onSelectionChanged = { selectedMessageText = it }
                                     )
                                 } else {
-                                    MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
+                                    MarkdownMessage(line.text, if (line.fromUser) UserBubbleText else MainText, clipboardManager)
                                 }
                                 if (!line.fromUser) {
                                     val downloadableLinks = remember(line.text) { extractGeneratedDownloadLinks(line.text) }
@@ -3565,6 +3566,27 @@ private fun ChatPage(
                 Text("清除", color = Muted, fontSize = 12.sp, modifier = Modifier.clickable { selectedFiles = emptyList() })
             }
         }
+        Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("快捷提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
+                    Text("换一组", color = Cyan, fontSize = 10.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                visibleSkillPrompts.forEach { (label, prompt) ->
+                    Surface(
+                        modifier = Modifier.clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
+                        color = Panel2, shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                    ) {
+                        Text(label, color = MainText, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                    }
+                }
+            }
+        }
         Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             AnimatedVisibility(
                 visible = showComposerActions,
@@ -3610,25 +3632,6 @@ private fun ChatPage(
                                     Column(Modifier.fillMaxSize().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                         Icon(icon, contentDescription = label, tint = Cyan, modifier = Modifier.size(23.dp))
                                         Text(label, color = MainText, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                                    }
-                                }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("快捷提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
-                                    Text("换一组", color = Cyan, fontSize = 10.sp)
-                                }
-                            }
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                visibleSkillPrompts.forEach { (label, prompt) ->
-                                    Surface(
-                                        modifier = Modifier.clickable { onDraft(if (draft.isBlank()) prompt else "$prompt\n$draft") },
-                                        color = Panel2, shape = RoundedCornerShape(13.dp),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-                                    ) {
-                                        Text(label, color = MainText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
                                     }
                                 }
                             }
@@ -4978,6 +4981,44 @@ private fun SettingsPage(
             )
         }
         if (selectedSettingsCategory == "外观与主题") {
+            SettingsSectionHeader("外观模式", "先选择整体明暗策略，预览会跟随当前应用外观变化。")
+            Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), tonalElevation = 0.dp) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("HyperCat AI", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (appDarkState) "深色外观预览" else "浅色外观预览", color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(Icons.Outlined.Palette, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(21.dp))
+                    }
+                    Surface(color = Panel2, shape = RoundedCornerShape(15.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Surface(color = if (appDarkState) Color(0xFF303B49) else Color(0xFFF8FAFD), shape = RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp, bottomEnd = 13.dp)) {
+                                Text("你好！今天有什么想一起完成的？", color = MainText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp))
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Surface(color = UserBubble, shape = RoundedCornerShape(topStart = 13.dp, topEnd = 4.dp, bottomStart = 13.dp, bottomEnd = 13.dp)) {
+                                    Text("帮我整理一下今天的计划", color = UserBubbleText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp))
+                                }
+                            }
+                        }
+                    }
+                    Text("强调色保持科技蓝；聊天内容采用低饱和表面色，确保长时间阅读舒适。", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            SettingsSectionHeader("选择模式", "定时模式按本地时间 07:00 / 19:00 自动切换。")
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    ThemeModeTile("system", "跟随系统", "使用手机设置", Icons.Outlined.BrightnessAuto, themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
+                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", Icons.Outlined.Schedule, themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    ThemeModeTile("light", "固定浅色", "始终使用浅色", Icons.Outlined.LightMode, themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
+                    ThemeModeTile("dark", "固定深色", "始终使用深色", Icons.Outlined.DarkMode, themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
+                }
+            }
+            Text(if (themeMode == "time") "当前规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前设置：跟随手机系统外观" else if (themeMode == "light") "当前设置：固定浅色外观" else "当前设置：固定深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
             SettingsAction("Aa", "应用字号", "调整聊天内容与设置页面的文字大小") { showFontSizeDialog = true }
             if (showFontSizeDialog) {
                 HyperCatDialog(
@@ -5006,15 +5047,10 @@ private fun SettingsPage(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("你想让 HyperCat 做什么？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text("每个用途可以使用不同服务商；配置完成后点击保存即可。", color = Muted, fontSize = 10.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("推理模型", "语音模型", "视觉模型").forEach { tab ->
-                        FilterChip(
-                            selected = modelSettingsTab == tab,
-                            onClick = { modelSettingsTab = tab },
-                            label = { Text(tab, fontSize = 12.sp, maxLines = 1) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModelServiceTab("推理模型", "对话与 Agent", Icons.Outlined.Psychology, modelSettingsTab == "推理模型", Modifier.weight(1f)) { modelSettingsTab = "推理模型" }
+                    ModelServiceTab("语音模型", "识别与合成", Icons.Outlined.Mic, modelSettingsTab == "语音模型", Modifier.weight(1f)) { modelSettingsTab = "语音模型" }
+                    ModelServiceTab("视觉模型", "图片与摄像头", Icons.Outlined.Visibility, modelSettingsTab == "视觉模型", Modifier.weight(1f)) { modelSettingsTab = "视觉模型" }
                 }
                 Spacer(Modifier.height(2.dp))
                 if (modelSettingsTab == "推理模型") {
@@ -5024,10 +5060,20 @@ private fun SettingsPage(
                     }
                     Text("点击条目编辑配置，右侧圆圈仅选择待启用模型。", color = Muted, fontSize = 10.sp)
                     modelProfiles.forEach { item ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (pendingInferenceName == item.name) Panel2 else Color.Transparent).clickable { openModelEditor("推理模型", item.name, item.endpoint, item.apiKey, item.model, item.provider, realtimeValue = item.realtimeProtocol, realtimeUrl = item.realtimeEndpoint) }.padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text(item.name, color = MainText, fontSize = 12.sp); Text("${item.provider} · ${item.model}", color = Muted, fontSize = 10.sp) }
-                            if (model == item.model && endpoint == item.endpoint) Text("使用中", color = Color(0xFF76E0B1), fontSize = 9.sp)
-                            RadioButton(selected = pendingInferenceName == item.name, onClick = { pendingInferenceName = item.name })
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { openModelEditor("推理模型", item.name, item.endpoint, item.apiKey, item.model, item.provider, realtimeValue = item.realtimeProtocol, realtimeUrl = item.realtimeEndpoint) },
+                            color = if (pendingInferenceName == item.name) ActionAccentDeep else Panel2.copy(alpha = .48f),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(if (pendingInferenceName == item.name) 1.2.dp else 1.dp, if (pendingInferenceName == item.name) ActionAccent.copy(alpha = .72f) else GlassBorder)
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(item.name, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${item.provider} · ${item.model}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                                }
+                                if (model == item.model && endpoint == item.endpoint) Text("运行中", color = Color(0xFF65C99A), fontSize = 10.sp, modifier = Modifier.padding(end = 4.dp))
+                                RadioButton(selected = pendingInferenceName == item.name, onClick = { pendingInferenceName = item.name })
+                            }
                         }
                     }
                     if (modelProfiles.isEmpty()) Text("暂无推理模型，点击＋添加。", color = Muted, fontSize = 11.sp)
@@ -5202,20 +5248,6 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(18.dp))
-        }
-        if (selectedSettingsCategory == "外观与主题") {
-        SettingsSectionHeader("外观与主题", "跟随系统、按时间切换，或固定浅色与深色。")
-        Spacer(Modifier.height(10.dp))
-        SettingsListGroup {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                SettingsAction("◉", "跟随系统", if (themeMode == "system") "当前使用" else "外观与手机系统保持一致") { onThemeMode("system") }
-                SettingsAction("◷", "定时切换", if (themeMode == "time") "当前使用 · 07:00 浅色 / 19:00 深色" else "每天 07:00 切换浅色，19:00 切换深色") { onThemeMode("time") }
-                SettingsAction("☀", "固定浅色", if (themeMode == "light") "当前使用" else "始终使用浅色外观") { onThemeMode("light") }
-                SettingsAction("☾", "固定深色", if (themeMode == "dark") "当前使用" else "始终使用深色外观") { onThemeMode("dark") }
-                Text(if (themeMode == "time") "自动规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前跟随手机系统外观" else if (themeMode == "light") "已固定为浅色外观" else "已固定为深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-            }
-        }
-        Spacer(Modifier.height(22.dp))
         }
         if (selectedSettingsCategory == "安全与权限") {
         SettingsSectionHeader("安全防护", "为 Agent、插件和技能设定操作边界；高风险权限建议默认关闭。")
@@ -5494,13 +5526,86 @@ private fun SettingsPage(
     )
 }
 
+private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
+    "◈" -> Icons.Outlined.Cloud
+    "☼" -> Icons.Outlined.WbSunny
+    "✧" -> Icons.Outlined.AutoAwesome
+    "Aa" -> Icons.Outlined.TextFields
+    "♡" -> Icons.Outlined.FavoriteBorder
+    "⬡" -> Icons.Outlined.Security
+    "ⓘ" -> Icons.Outlined.Info
+    "◉" -> Icons.Outlined.BrightnessAuto
+    "◷" -> Icons.Outlined.Schedule
+    "☀" -> Icons.Outlined.LightMode
+    "☾" -> Icons.Outlined.DarkMode
+    "⌖" -> Icons.Outlined.LocationOn
+    "☁" -> Icons.Outlined.Cloud
+    else -> Icons.Outlined.Tune
+}
+
+@Composable
+private fun ThemeModeTile(
+    mode: String,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.heightIn(min = 82.dp).clip(RoundedCornerShape(17.dp)).clickable(onClick = onClick),
+        color = if (selected) ActionAccentDeep else Panel,
+        shape = RoundedCornerShape(17.dp),
+        border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) ActionAccent else GlassBorder),
+        tonalElevation = 0.dp
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(if (selected) ActionAccent.copy(alpha = .14f) else Panel2), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = if (selected) ActionAccent else Muted, modifier = Modifier.size(19.dp))
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
+            }
+            if (selected) Icon(Icons.Outlined.CheckCircle, contentDescription = "已选择", tint = ActionAccent, modifier = Modifier.size(17.dp))
+        }
+    }
+}
+
+@Composable
+private fun ModelServiceTab(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.height(76.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        color = if (selected) ActionAccentDeep else Panel2.copy(alpha = .72f),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) ActionAccent else GlassBorder),
+        tonalElevation = 0.dp
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 9.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null, tint = if (selected) ActionAccent else Muted, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(5.dp))
+            Text(title, color = if (selected) MainText else Muted, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun SettingsHubTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(modifier = modifier.height(112.dp).clickable(onClick = onClick), color = Panel,
         shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), tonalElevation = 0.dp) {
         Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
-                Text(icon, color = ActionAccent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Icon(settingsIconFor(icon), contentDescription = title, tint = ActionAccent, modifier = Modifier.size(19.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -5565,7 +5670,7 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
                     .background(if (appDarkState) Color(0xFF292D32) else Color(0xFFE2E7EB)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(icon, fontSize = 15.sp, color = ActionAccent, fontWeight = FontWeight.SemiBold)
+                Icon(settingsIconFor(icon), contentDescription = title, tint = ActionAccent, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -5663,14 +5768,9 @@ private fun HyperCatButton(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .then(
-                if (baseColor != null) Modifier.background(baseColor)
-                else Modifier.background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(if (appDarkState) Color(0xFF4D8DF7) else Color(0xFF3478F6), if (appDarkState) Color(0xFF2865D8) else Color(0xFF245BC5))
-                    )
-                )
+                Modifier.background((baseColor ?: ActionAccent).copy(alpha = if (enabled) 1f else .48f))
             )
-            .border(1.dp, Color.White.copy(alpha = .22f), shape)
+            .border(1.dp, if (enabled) Color.White.copy(alpha = .16f) else GlassBorder, shape)
             .background(Color.White.copy(alpha = highlight))
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
             .padding(contentPadding),
@@ -5695,7 +5795,7 @@ private fun HyperCatOutlineButton(
         modifier.defaultMinSize(minHeight = 38.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(13.dp))
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Panel2.copy(alpha = .9f), Panel)))
+            .background(Panel2)
             .border(1.dp, GlassBorder.copy(alpha = if (pressed) 1f else .9f), RoundedCornerShape(13.dp))
             .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
             .padding(contentPadding),
