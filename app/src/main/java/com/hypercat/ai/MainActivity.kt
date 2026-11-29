@@ -3229,12 +3229,8 @@ private fun ChatPage(
         }
     }
     var lastAvatarAutoReadId by remember { mutableLongStateOf(avatarInteractionReplyId) }
-    LaunchedEffect(autoReadReplies, avatarInteractionReplyId, avatarInteractionReply, callActive, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
+    LaunchedEffect(avatarInteractionReplyId, avatarInteractionReply, callActive, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
         if (avatarInteractionReplyId <= 0L || avatarInteractionReplyId == lastAvatarAutoReadId) return@LaunchedEffect
-        if (!autoReadReplies) {
-            lastAvatarAutoReadId = avatarInteractionReplyId
-            return@LaunchedEffect
-        }
         if (callActive) {
             // Consume avatar-state updates produced by live-call replies while the call is active.
             lastAvatarAutoReadId = avatarInteractionReplyId
