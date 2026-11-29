@@ -1975,6 +1975,70 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
     }
 }
 
+@Composable
+private fun SelectableMarkdownMessage(
+    text: String,
+    textColor: Color,
+    onSelectionChanged: (String) -> Unit
+) {
+    val currentCallback by rememberUpdatedState(onSelectionChanged)
+    AndroidView(
+        modifier = Modifier.fillMaxWidth(),
+        factory = { context ->
+            object : android.widget.TextView(context) {
+                var selectionCallback: (String) -> Unit = {}
+                override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+                    super.onSelectionChanged(selStart, selEnd)
+                    val value = text ?: return
+                    val start = minOf(selStart, selEnd).coerceIn(0, value.length)
+                    val end = maxOf(selStart, selEnd).coerceIn(0, value.length)
+                    selectionCallback(if (start < end) value.subSequence(start, end).toString() else "")
+                }
+            }.apply {
+                textSize = 14f
+                setTextColor(textColor.toArgb())
+                setLineSpacing(0f, 1.35f)
+                includeFontPadding = true
+                setTextIsSelectable(true)
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setPadding(0, 0, 0, 0)
+                setText(buildSelectableMarkdown(text, textColor), android.widget.TextView.BufferType.SPANNABLE)
+            }
+        },
+        update = { view ->
+            view.selectionCallback = currentCallback
+            view.setTextColor(textColor.toArgb())
+            val next = buildSelectableMarkdown(text, textColor)
+            if (view.text.toString() != next.toString()) {
+                view.setText(next, android.widget.TextView.BufferType.SPANNABLE)
+            }
+        }
+    )
+}
+
+private fun buildSelectableMarkdown(source: String, textColor: Color): android.text.SpannableStringBuilder {
+    val result = android.text.SpannableStringBuilder()
+    val codePattern = Regex("(?s)\\x60\\x60\\x60([^\\n]*)\\n(.*?)\\x60\\x60\\x60")
+    var cursor = 0
+    codePattern.findAll(source).forEach { match ->
+        if (match.range.first > cursor) result.append(source.substring(cursor, match.range.first))
+        val code = match.groupValues[2].trimEnd()
+        val start = result.length
+        result.append(code)
+        val end = result.length
+        if (end > start) {
+            result.setSpan(android.text.style.BackgroundColorSpan(if (appDarkState) android.graphics.Color.rgb(9, 13, 18) else android.graphics.Color.rgb(240, 243, 247)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            result.setSpan(android.text.style.ForegroundColorSpan(if (appDarkState) android.graphics.Color.rgb(226, 234, 242) else android.graphics.Color.rgb(30, 41, 59)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            result.setSpan(android.text.style.TypefaceSpan("monospace"), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            result.setSpan(android.text.style.RelativeSizeSpan(0.88f), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        cursor = match.range.last + 1
+    }
+    if (cursor < source.length) result.append(source.substring(cursor))
+    if (result.isEmpty()) result.append(source)
+    return result
+}
+
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ChatPage(
@@ -3349,12 +3413,11 @@ private fun ChatPage(
                                 // Only the explicitly selected message becomes selectable;
                                 // selection happens directly on the original chat bubble.
                                 if (activeMessageSelectionIndex == messageIndex) {
-                                    // Use the public SelectionContainer API. Compose owns the
-                                    // selection state and renders native handles plus the platform
-                                    // text toolbar directly over the original Markdown message.
-                                    SelectionContainer(modifier = Modifier.fillMaxWidth()) {
-                                        MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
-                                    }
+                                    SelectableMarkdownMessage(
+                                        text = line.text,
+                                        textColor = if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText,
+                                        onSelectionChanged = { selectedMessageText = it }
+                                    )
                                 } else {
                                     MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
                                 }
