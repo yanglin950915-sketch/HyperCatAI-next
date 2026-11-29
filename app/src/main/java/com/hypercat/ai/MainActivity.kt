@@ -3413,15 +3413,6 @@ private fun ChatPage(
             IconButton(onClick = { startUnifiedCall() }, modifier = Modifier.size(38.dp)) {
                 Icon(fluentIconResource(R.drawable.ic_fluent_call_24_regular), contentDescription = "开始 AI 通话", tint = ActionAccent, modifier = Modifier.size(20.dp))
             }
-            IconButton(onClick = { onAutoReadReplies(!autoReadReplies) }, modifier = Modifier.size(38.dp)) {
-                Icon(
-                    if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
-                    else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
-                    contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
-                    tint = if (autoReadReplies) Cyan else Muted,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
             Box {
                 IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
                     Text("⋮", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -3468,7 +3459,7 @@ private fun ChatPage(
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-        LazyColumn(state = chatListState, modifier = Modifier.fillMaxSize().background(Bg).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 12.dp)) {
+        LazyColumn(state = chatListState, modifier = Modifier.fillMaxSize().background(Bg).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(start = 2.dp, top = 12.dp, end = 2.dp, bottom = 64.dp)) {
             // Use the indexed lazy-list API directly. Building messages.mapIndexed on every
             // recomposition allocated and traversed the entire conversation even though
             // LazyColumn only composes the visible rows.
@@ -3591,6 +3582,29 @@ private fun ChatPage(
                     Spacer(Modifier.width(9.dp))
                     Text("正在思考…", color = Muted, fontSize = 12.sp)
                 }
+            }
+        }
+        Surface(
+            modifier = Modifier.align(Alignment.BottomEnd)
+                .padding(end = 10.dp, bottom = 12.dp)
+                .size(42.dp)
+                .clickable { onAutoReadReplies(!autoReadReplies) },
+            color = if (autoReadReplies) Panel2 else Panel,
+            shape = CircleShape,
+            shadowElevation = 6.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                if (autoReadReplies) 1.5.dp else 1.dp,
+                if (autoReadReplies) Cyan.copy(alpha = 0.8f) else GlassBorder
+            )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
+                    else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
+                    contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
+                    tint = if (autoReadReplies) Cyan else Muted,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
         if (showJumpToBottom || jumpArrowAlpha > 0.01f) {
