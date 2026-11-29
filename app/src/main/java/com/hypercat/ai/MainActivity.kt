@@ -52,7 +52,6 @@ import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -241,7 +240,9 @@ private object HyperCatNoIndication : IndicationNodeFactory {
             override fun ContentDrawScope.draw() = drawContent()
         }
 
-    override val inspectorInfo: InspectorInfo.() -> Unit = {}
+    // IndicationNodeFactory participates in Compose modifier equality.
+    override fun equals(other: Any?): Boolean = this === other
+    override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 private object HyperCatMotion {
