@@ -3208,7 +3208,7 @@ private fun ChatPage(
         }
     }
     var lastAvatarAutoReadId by remember { mutableLongStateOf(avatarInteractionReplyId) }
-    LaunchedEffect(autoReadReplies, avatarInteractionReplyId, avatarInteractionReply, callActive, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak) {
+    LaunchedEffect(autoReadReplies, avatarInteractionReplyId, avatarInteractionReply, callActive, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
         if (avatarInteractionReplyId <= 0L || avatarInteractionReplyId == lastAvatarAutoReadId) return@LaunchedEffect
         if (!autoReadReplies) {
             lastAvatarAutoReadId = avatarInteractionReplyId
@@ -3251,7 +3251,7 @@ private fun ChatPage(
                         speechStatus = "虚拟形象互动朗读失败：${error.message ?: "TTS 服务异常"}"
                         ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
                     }
-                } finally { isSpeaking = false }
+                } finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
             }
         } else if (ttsReady) {
             val chunks = splitSpeechText(spokenText)
@@ -3269,7 +3269,7 @@ private fun ChatPage(
     }
 
     var lastAutoReadKey by remember { mutableStateOf("") }
-    LaunchedEffect(autoReadReplies, agentAutoReadPending, callActive, messages.size, isThinking, drawerSection, currentSessionTitle, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak) {
+    LaunchedEffect(autoReadReplies, agentAutoReadPending, callActive, messages.size, isThinking, drawerSection, currentSessionTitle, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
         if (!autoReadReplies || drawerSection == "settings") {
             // Disabling auto-read or leaving the conversation view invalidates any queued reply.
             onAgentAutoReadConsumed()
@@ -3304,7 +3304,7 @@ private fun ChatPage(
                             if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-auto-fallback")
                             else { speechStatus = "自动朗读失败：${error.message ?: "TTS 服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
                         }
-                        finally { isSpeaking = false }
+                        finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
                     }
                 } else if (systemTtsFallbackEnabled && ttsReady) {
                     speakWithSystemTtsNow(spokenText, "hypercat-auto")
@@ -3594,10 +3594,10 @@ private fun ChatPage(
                                                                     ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
                                                                 }
                                                             }
-                                                            finally { isSpeaking = false }
+                                                            finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
                                                         }
                                                     }
-                                                } else {
+                                                } else if (systemTtsFallbackEnabled && ttsReady) {
                                                     val chunks = splitSpeechText(spokenText)
                                                     val requestPrefix = "hypercat-${System.nanoTime()}"
                                                     speechEngine.stop(); isSpeaking = true; speechStatus = "正在朗读"
@@ -3607,6 +3607,9 @@ private fun ChatPage(
                                                         val result = speechEngine.speak(chunk, queueMode, null, utteranceId)
                                                         if (result == TextToSpeech.ERROR) { isSpeaking = false; speechStatus = "朗读请求失败，请检查系统文字转语音引擎" }
                                                     }
+                                                } else {
+                                                    speechStatus = "请先配置云端 TTS，或在设置中启用手机系统语音备用"
+                                                    Toast.makeText(context, speechStatus, Toast.LENGTH_LONG).show()
                                                 }
                                             }
                                         }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
@@ -3807,7 +3810,7 @@ private fun ChatPage(
                                             if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spoken, "hypercat-selection-fallback")
                                             else { speechStatus = "云端 TTS 失败：${error.message ?: "语音服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
                                         }
-                                        finally { isSpeaking = false }
+                                        finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
                                     }
                                 }
                             }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
