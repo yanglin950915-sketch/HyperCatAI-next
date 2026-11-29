@@ -2100,6 +2100,11 @@ private fun ChatPage(
     var userMovedChat by remember(currentSessionTitle) { mutableStateOf(false) }
     var userDraggingChat by remember { mutableStateOf(false) }
     var showJumpToBottom by remember(currentSessionTitle) { mutableStateOf(false) }
+    val jumpArrowAlpha by animateFloatAsState(
+        targetValue = if (showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty()) 1f else 0f,
+        animationSpec = tween(420),
+        label = "jump-to-bottom-alpha"
+    )
     LaunchedEffect(chatListState) {
         chatListState.interactionSource.interactions.collect { interaction ->
             when (interaction) {
@@ -3551,18 +3556,15 @@ private fun ChatPage(
                 }
             }
         }
-        AnimatedVisibility(
-            visible = showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-            enter = fadeIn(animationSpec = tween(420)),
-            exit = fadeOut(animationSpec = tween(160))
-        ) {
+        if (showJumpToBottom || jumpArrowAlpha > 0.01f) {
             Surface(
-                modifier = Modifier.size(42.dp).clickable {
-                    userMovedChat = false
-                    showJumpToBottom = false
-                    speechScope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
-                },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(42.dp)
+                    .graphicsLayer { alpha = jumpArrowAlpha }
+                    .clickable(enabled = jumpArrowAlpha > 0.95f) {
+                        userMovedChat = false
+                        showJumpToBottom = false
+                        speechScope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
+                    },
                 color = if (appDarkState) Color(0xFF30343A) else Color.White,
                 shape = CircleShape,
                 shadowElevation = 5.dp,
