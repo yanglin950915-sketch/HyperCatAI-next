@@ -176,6 +176,16 @@ import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
 import com.hypercat.ai.agent.AgentMemorySuggestionEngine
+import com.hypercat.ai.agent.LocalAgentMemoryAdapter
+import com.hypercat.ai.agent.LocalAgentKnowledgeAdapter
+import com.hypercat.ai.agent.AgentConversationContext
+import com.hypercat.ai.agent.AgentContextPolicy
+import com.hypercat.ai.agent.AgentPlannerPort
+import com.hypercat.ai.agent.AgentPlanningInput
+import com.hypercat.ai.agent.AgentPlanningResult
+import com.hypercat.ai.agent.AgentOrchestrator
+import com.hypercat.ai.agent.AgentTurnResult
+import com.hypercat.ai.agent.EncryptedAgentTurnStore
 import com.hypercat.ai.agent.AgentMemoryConflict
 import com.hypercat.ai.agent.LocalAgentMemoryAdapter
 import com.hypercat.ai.agent.AgentSkill
@@ -625,10 +635,8 @@ private fun buildOpenAiStreamingPayload(context: Context, model: String, history
     return JSONObject().put("model", model).put("messages", messages).put("temperature", 0.7)
 }
 
-/** Match imported Skills to the current request; their content is advisory and never grants tool permissions. */
-private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>): String {
-    val prompt = history.lastOrNull { it.fromUser }?.text?.trim().orEmpty()
-    if (prompt.isBlank()) return ""
+/** Build a registry from user-imported Skills; each Skill remains advisory-only. */
+private fun loadAgentSkillRegistry(context: Context): RuleBasedAgentSkillRegistry {
     val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
     val profiles = runCatching {
         val array = org.json.JSONArray(prefs.getString("agent_skills", "[]") ?: "[]")
@@ -638,7 +646,6 @@ private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>):
             if (name.isBlank()) null else Triple(name, item.optString("description"), item.optString("instructions"))
         }
     }.getOrDefault(emptyList())
-    if (profiles.isEmpty()) return ""
     fun triggers(value: String): Set<String> {
         val result = linkedSetOf<String>()
         Regex("[a-zA-Z0-9_]{3,}").findAll(value.lowercase()).forEach { result += it.value }
@@ -649,7 +656,7 @@ private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>):
         }
         return result
     }
-    val registry = RuleBasedAgentSkillRegistry(profiles.mapIndexed { index, profile ->
+    return RuleBasedAgentSkillRegistry(profiles.mapIndexed { index, profile ->
         AgentSkill(
             id = "imported_skill_$index",
             name = profile.first,
@@ -659,10 +666,59 @@ private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>):
             priority = profiles.size - index
         )
     })
+}
+
+/** Match imported Skills to the current request; their content is advisory and never grants tool permissions. */
+private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>): String {
+    val prompt = history.lastOrNull { it.fromUser }?.text?.trim().orEmpty()
+    if (prompt.isBlank()) return ""
+    if (!context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+            .getBoolean("agent_local_context_to_model", true)) return ""
     val tools = AgentToolEngine(context).availableTools().map { it.id }.toSet()
-    return registry.match(prompt, tools, 3).joinToString("\n\n") { match ->
-        "【Skill：${match.skill.name}｜匹配度：${(match.score * 100).toInt()}%】\n" +
-            "说明：${match.skill.description.take(300)}\n工作流建议：${match.skill.instructions.take(5_000)}"
+    return loadAgentSkillRegistry(context).match(prompt, tools, 3).joinToString("\\n\\n") { match ->
+        "【Skill：${match.skill.name}｜匹配度：${(match.score * 100).toInt()}%】\\n" +
+            "说明：${match.skill.description.take(300)}\\n工作流建议：${match.skill.instructions.take(5_000)}"
+    }
+}
+
+/** Execute a model-proposed tool plan through the single lifecycle owner. */
+private suspend fun runPlanThroughUnifiedOrchestrator(
+    context: Context,
+    conversationId: String,
+    userText: String,
+    memoryEngine: AgentMemoryEngine,
+    knowledgeEngine: AgentKnowledgeEngine,
+    gate: AgentToolEngine,
+    planStore: AgentPlanStore,
+    runner: AgentPlanRunner,
+    plan: AgentTaskPlan
+): AgentStepExecution {
+    val orchestrator = AgentOrchestrator(
+        contextProvider = { id ->
+            // The chat request already assembled context under the user's sharing setting.
+            AgentConversationContext(id, AgentContextPolicy(allowMemory = false, allowKnowledge = false))
+        },
+        memories = LocalAgentMemoryAdapter(memoryEngine),
+        knowledge = LocalAgentKnowledgeAdapter(knowledgeEngine),
+        skills = loadAgentSkillRegistry(context),
+        planner = object : AgentPlannerPort {
+            override suspend fun plan(input: AgentPlanningInput): AgentPlanningResult =
+                AgentPlanningResult.Plan(plan)
+        },
+        toolEngine = gate,
+        planRunner = runner,
+        planStore = planStore,
+        turnStore = EncryptedAgentTurnStore(context)
+    )
+    return when (val result = orchestrator.submit(conversationId, userText.ifBlank { plan.goal })) {
+        is AgentTurnResult.Answer ->
+            AgentStepExecution.Completed(planStore.load(result.turn.planId ?: plan.id) ?: plan)
+        is AgentTurnResult.AwaitingApproval ->
+            AgentStepExecution.WaitingForApproval(result.plan, result.approval)
+        is AgentTurnResult.Paused ->
+            AgentStepExecution.Paused(result.plan ?: plan, result.reason)
+        is AgentTurnResult.Failed ->
+            AgentStepExecution.Failed(planStore.load(result.turn.planId ?: plan.id) ?: plan, result.reason)
     }
 }
 
@@ -1908,7 +1964,7 @@ private fun HyperCatApp() {
                                                         steps = safeCalls.map { call -> AgentPlanStep(toolId = call.name, arguments = call.arguments) }
                                                     )
                                                     val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
-                                                    when (val execution = withContext(Dispatchers.IO) { runner.run(plan) }) {
+                                                    when (val execution = withContext(Dispatchers.IO) { runPlanThroughUnifiedOrchestrator(context, currentSessionTitle.ifBlank { "session-$requestGeneration" }, requestHistory.lastOrNull { it.fromUser }?.text.orEmpty(), agentMemoryEngine, agentKnowledgeEngine, agentToolEngine, agentPlanStore, runner, plan) }) {
                                                         is AgentStepExecution.Completed -> {
                                                             toolMessages += reply.toolCallMessage ?: JSONObject().put("role", "assistant")
                                                             execution.plan.steps.forEachIndexed { index, step ->
