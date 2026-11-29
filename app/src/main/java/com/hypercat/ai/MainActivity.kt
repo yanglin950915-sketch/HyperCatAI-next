@@ -237,6 +237,8 @@ private object HyperCatMotion {
     const val SECTION_ENTER_MS = 220
     const val SECTION_EXIT_MS = 160
     const val SECTION_FADE_MS = 180
+    const val DRAWER_EDGE_WIDTH_DP = 28
+    const val DRAWER_SWIPE_THRESHOLD_DP = 72
     const val CONTENT_MS = 180
 }
 
@@ -3099,7 +3101,8 @@ private fun ChatPage(
             .pointerInput(drawerState.isOpen) {
                 var dragDistance = 0f
                 var drawerGestureEligible = false
-                val edgeWidthPx = 28.dp.toPx()
+                val edgeWidthPx = HyperCatMotion.DRAWER_EDGE_WIDTH_DP.dp.toPx()
+                val swipeThresholdPx = HyperCatMotion.DRAWER_SWIPE_THRESHOLD_DP.dp.toPx()
                 detectHorizontalDragGestures(
                     onDragStart = { start ->
                         dragDistance = 0f
@@ -3113,8 +3116,8 @@ private fun ChatPage(
                     },
                     onDragEnd = {
                         if (drawerGestureEligible) {
-                            if (!drawerState.isOpen && dragDistance > 72f) drawerScope.launch { drawerState.open() }
-                            else if (drawerState.isOpen && dragDistance < -72f) drawerScope.launch { drawerState.close() }
+                            if (!drawerState.isOpen && dragDistance > swipeThresholdPx) drawerScope.launch { drawerState.open() }
+                            else if (drawerState.isOpen && dragDistance < -swipeThresholdPx) drawerScope.launch { drawerState.close() }
                         }
                         drawerGestureEligible = false
                     },
