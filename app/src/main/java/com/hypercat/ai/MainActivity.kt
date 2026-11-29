@@ -255,8 +255,9 @@ private object HyperCatMotion {
     const val SECTION_ENTER_MS = 220
     const val SECTION_EXIT_MS = 160
     const val SECTION_FADE_MS = 180
-    const val DRAWER_EDGE_WIDTH_DP = 28
-    const val DRAWER_SWIPE_THRESHOLD_DP = 72
+    // Keep the left-edge activation zone comfortably reachable on phones.
+    const val DRAWER_EDGE_WIDTH_DP = 64
+    const val DRAWER_SWIPE_THRESHOLD_DP = 56
     const val CONTENT_MS = 180
 }
 
@@ -1362,13 +1363,7 @@ private fun HyperCatApp() {
     ) {
         CompositionLocalProvider(LocalIndication provides HyperCatNoIndication) {
         Scaffold(
-            containerColor = Bg,
-            modifier = Modifier.pointerInput(Unit) {
-                detectTapGestures(onTap = {
-                    focusManager.clearFocus(force = true)
-                    keyboardController?.hide()
-                })
-            }
+            containerColor = Bg
         ) { padding ->
             AnimatedContent(
                 targetState = page,
@@ -3181,9 +3176,9 @@ private fun ChatPage(
                 detectHorizontalDragGestures(
                     onDragStart = { start ->
                         dragDistance = 0f
-                        // Opening is edge-only, preventing ordinary chat swipes from
-                        // unexpectedly revealing the drawer. An open drawer can close
-                        // with a left swipe from anywhere on its surface.
+                        // A wider edge zone restores the familiar right-swipe-to-open
+                        // gesture while keeping horizontal chat interactions away from
+                        // the drawer. An open drawer can close with a left swipe anywhere.
                         drawerGestureEligible = drawerState.isOpen || start.x <= edgeWidthPx
                     },
                     onHorizontalDrag = { _, amount ->
