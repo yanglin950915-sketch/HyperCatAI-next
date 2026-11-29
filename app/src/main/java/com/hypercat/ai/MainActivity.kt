@@ -5879,10 +5879,13 @@ private fun SettingsPage(
                 Text("资料会在本机解析并加密保存，支持 PDF、DOCX、PPTX、XLSX、TXT、Markdown、JSON 和 CSV。开启本地上下文共享后，检索片段才会随提问发送给当前模型服务。", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 Text("本地 Embedding 语义检索", color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text("导入兼容 MediaPipe TextEmbedder 的多语言 .task/.tflite 模型（推荐 EmbeddingGemma 300M）。模型在设备本地运行；首次使用前需自行从模型发布页接受对应许可并取得模型文件。模型验证通过后，知识库将使用真实向量相似度排序。", color = Muted, fontSize = 10.sp)
+                Text("推荐 Google EmbeddingGemma 300M 多语言模型（约 184 MB，768 维）。请先在 Hugging Face 登录并接受 Gemma 使用条款，再下载 embedding_gemma.task 导入；模型只在本机运行。", color = Muted, fontSize = 10.sp)
                 HyperCatOutlineButton(onClick = {
                     embeddingModelImporter.launch(arrayOf("application/octet-stream", "application/zip", "application/x-tflite", "*/*"))
                 }, modifier = Modifier.fillMaxWidth()) { Text("导入本地 Embedding 模型") }
+                HyperCatTextButton(onClick = { openUrl("https://huggingface.co/litert-community/MediaPipe-TextEmbedder-EmbeddingGemma-300M") }) {
+                    Text("获取 EmbeddingGemma 模型文件")
+                }
                 Text(embeddingModelStatus, color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
                 Spacer(Modifier.height(8.dp))
                 HyperCatButton(onClick = {
