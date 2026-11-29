@@ -4579,9 +4579,9 @@ private fun AvatarSettingsPage(
                     }
                     if (visibleBubble.isNotBlank()) {
                         Surface(
-                            color = if (appDarkState) Color(0xF0221F2B) else Color(0xFDF8F4FF),
+                            color = if (appDarkState) Color(0xF01B1C1E) else Color(0xFDF8F8F6),
                             shape = RoundedCornerShape(16.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x667B68B8)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
                             shadowElevation = 8.dp,
                             modifier = Modifier.align(Alignment.TopCenter).padding(10.dp).widthIn(max = 270.dp)
                         ) {
