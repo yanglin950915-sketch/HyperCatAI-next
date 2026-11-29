@@ -246,14 +246,14 @@ private object HyperCatMotion {
 private val Bg get() = if (appDarkState) Color(0xFF11151D) else Color(0xFFF5F5F2)
 private val Panel get() = if (appDarkState) Color(0xFF1A202B) else Color(0xFFFFFEFC)
 private val Panel2 get() = if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
-private val Cyan get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
+private val Cyan get() = if (appDarkState) Color(0xFF69A0FF) else Color(0xFF286FF2)
 private val Muted get() = if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
 private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
 private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
-private val ActionAccent get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
+private val ActionAccent get() = if (appDarkState) Color(0xFF69A0FF) else Color(0xFF286FF2)
 private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
 // User messages use a restrained slate-blue surface: distinct from assistant content without a bright blue block.
-private val UserBubble get() = if (appDarkState) Color(0xFF24558A) else Color(0xFFB8D4F4)
+private val UserBubble get() = if (appDarkState) Color(0xFF1F5FA8) else Color(0xFFAED1FF)
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF5F9FF) else Color(0xFF173554)
 
 class MainActivity : ComponentActivity() {
@@ -1427,6 +1427,7 @@ private fun HyperCatApp() {
                     currentSessionTitle = currentSessionTitle,
                     onAvatarInteraction = { action ->
                         if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                             isThinking = true
                             avatarInteractionReply = ""
                             avatarInteractionReplyId = System.currentTimeMillis()
@@ -1673,6 +1674,7 @@ private fun HyperCatApp() {
                                 },
                             onAvatarInteraction = { action ->
                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                    messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                     isThinking = true
                                     avatarInteractionReply = ""
                                     avatarInteractionReplyId = System.currentTimeMillis()
@@ -1751,7 +1753,7 @@ private fun HyperCatApp() {
                                 saved = endpoint.isNotBlank() && model.isNotBlank()
                             },
                             saved = saved, themeMode = themeMode,
-                            onThemeMode = { mode -> themeMode = mode; chatPrefs.edit().putString("theme_mode", mode).apply(); runCatching { applyPlatformNightMode(context, mode) } },
+                            onThemeMode = { mode -> themeMode = mode; chatPrefs.edit().putString("theme_mode", mode).apply() },
                             currentVersion = currentVersion, updateStatus = updateStatus, latestRelease = latestRelease,
                             onCheckUpdates = {
                                 scope.launch {
@@ -2054,6 +2056,7 @@ private fun ChatPage(
     avatarSettingsContent: @Composable (Modifier, Boolean) -> Unit
 ) {
     val context: Context = LocalContext.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val drawerKeyboardController = LocalSoftwareKeyboardController.current
     val drawerFocusManager = LocalFocusManager.current
     val dismissKeyboard: () -> Unit = {
@@ -2105,10 +2108,20 @@ private fun ChatPage(
             val previous = previousPosition
             if (userDraggingChat && scrolling && previous != null) {
                 val movedTowardHistory = index < previous.first || (index == previous.first && offset < previous.second)
-                if (movedTowardHistory && chatListState.canScrollForward) showJumpToBottom = true
+                // Wait until scrolling settles before showing the jump affordance.
             }
             if (!chatListState.canScrollForward) showJumpToBottom = false
             previousPosition = currentPosition
+        }
+    }
+    LaunchedEffect(chatListState, currentSessionTitle) {
+        androidx.compose.runtime.snapshotFlow { chatListState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) {
+                showJumpToBottom = false
+            } else {
+                delay(420)
+                showJumpToBottom = chatListState.canScrollForward && userMovedChat
+            }
         }
     }
     LaunchedEffect(currentSessionTitle) {
@@ -3525,10 +3538,16 @@ private fun ChatPage(
                 }
             }
         }
-        if (showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty()) {
+        AnimatedVisibility(
+            visible = showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+            enter = fadeIn(animationSpec = tween(420)),
+            exit = fadeOut(animationSpec = tween(160))
+        ) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(42.dp).clickable {
+                modifier = Modifier.size(42.dp).clickable {
                     userMovedChat = false
+                    showJumpToBottom = false
                     speechScope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
                 },
                 color = if (appDarkState) Color(0xFF30343A) else Color.White,
@@ -3555,11 +3574,27 @@ private fun ChatPage(
                 Text("清除", color = Muted, fontSize = 12.sp, modifier = Modifier.clickable { selectedFiles = emptyList() })
             }
         }
+        AnimatedVisibility(
+            visible = !isKeyboardVisible,
+            enter = fadeIn(animationSpec = tween(180)),
+            exit = fadeOut(animationSpec = tween(120))
+        ) {
         Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("skill提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                HyperCatTextButton(onClick = { onAutoReadReplies(!autoReadReplies) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)) {
+                    Icon(
+                        if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
+                        else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
+                        contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
+                        tint = if (autoReadReplies) Cyan else Muted,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(if (autoReadReplies) "自动朗读已开" else "自动朗读", color = if (autoReadReplies) Cyan else Muted, fontSize = 10.sp)
+                }
                 HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
                     Text("换一组", color = Cyan, fontSize = 10.sp)
                 }
@@ -3575,6 +3610,7 @@ private fun ChatPage(
                     }
                 }
             }
+        }
         }
         Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             AnimatedVisibility(
@@ -4900,12 +4936,12 @@ private fun SettingsPage(
             SettingsSectionHeader("AI 服务", "模型与 Agent 能力")
             SettingsListGroup {
                 SettingsAction("◈", "模型与服务", "推理模型、语音识别、语音合成与视觉模型") { selectedSettingsCategory = "模型与服务" }
-                SettingsAction("☼", "天气服务", "天气数据来源与服务密钥") { selectedSettingsCategory = "天气服务" }
+                SettingsAction("☀", "天气服务", "天气数据来源与服务密钥") { selectedSettingsCategory = "天气服务" }
                 SettingsAction("✧", "扩展能力", "插件、技能与 MCP 服务") { selectedSettingsCategory = "扩展能力" }
             }
             SettingsSectionHeader("个性化", "调整交互与使用体验")
             SettingsListGroup {
-                SettingsAction("Aa", "外观与主题", "深浅模式、应用字号与界面显示") { selectedSettingsCategory = "外观与主题" }
+                SettingsAction("☼", "外观与主题", "深浅模式、应用字号与界面显示") { selectedSettingsCategory = "外观与主题" }
                 SettingsAction("♡", "Agent 偏好与数据", "回复习惯、自动朗读与长期记忆") { selectedSettingsCategory = "Agent 偏好与数据" }
             }
             SettingsSectionHeader("设备与应用", "权限、版本与帮助")
@@ -5449,37 +5485,38 @@ private fun SettingsPage(
 
 @Composable
 private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
-    "◈" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
-    "☼" -> fluentIconResource(R.drawable.ic_fluent_color_24_regular)
+    "◈", "⚙" -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
+    "☼", "▧" -> fluentIconResource(R.drawable.ic_fluent_color_24_regular)
+    "☀" -> fluentIconResource(R.drawable.ic_fluent_weather_sunny_24_regular)
+    "☾" -> fluentIconResource(R.drawable.ic_fluent_weather_moon_24_regular)
     "✧" -> fluentIconResource(R.drawable.ic_fluent_sparkle_24_regular)
     "Aa" -> fluentIconResource(R.drawable.ic_fluent_text_font_24_regular)
     "♡" -> fluentIconResource(R.drawable.ic_fluent_heart_24_regular)
-    "⬡" -> fluentIconResource(R.drawable.ic_fluent_shield_24_regular)
-    "ⓘ" -> fluentIconResource(R.drawable.ic_fluent_info_24_regular)
+    "⬡", "⌘" -> fluentIconResource(R.drawable.ic_fluent_shield_24_regular)
+    "ⓘ", "✉", "i", "▤" -> fluentIconResource(R.drawable.ic_fluent_info_24_regular)
     "◉" -> fluentIconResource(R.drawable.ic_fluent_eye_24_regular)
     "◷" -> fluentIconResource(R.drawable.ic_fluent_clock_24_regular)
-    "☀" -> fluentIconResource(R.drawable.ic_fluent_weather_sunny_24_regular)
-    "☾" -> fluentIconResource(R.drawable.ic_fluent_weather_moon_24_regular)
     "⌖" -> fluentIconResource(R.drawable.ic_fluent_location_24_regular)
     "☁" -> fluentIconResource(R.drawable.ic_fluent_cloud_24_regular)
+    "▣" -> fluentIconResource(R.drawable.ic_fluent_image_24_regular)
     else -> fluentIconResource(R.drawable.ic_fluent_settings_24_regular)
 }
 
 /** Restrained, semantic accent colors keep the neutral surfaces while giving icons identity. */
 private fun settingsIconTintFor(glyph: String): Color = when (glyph) {
-    "◈" -> Color(0xFF83AEFF)
-    "☼" -> Color(0xFFFFB86B)
+    "◈", "⚙" -> Color(0xFF83AEFF)
+    "☼", "▧" -> Color(0xFFB69BFF)
+    "☀" -> Color(0xFFFFC36D)
+    "☾" -> Color(0xFF9EAFFF)
     "✧" -> Color(0xFFB69BFF)
     "Aa" -> Color(0xFF6BC8B6)
     "♡" -> Color(0xFFFF829F)
-    "⬡" -> Color(0xFF8FB7F4)
-    "ⓘ" -> Color(0xFF70C6E8)
+    "⬡", "⌘" -> Color(0xFF8FB7F4)
+    "ⓘ", "✉", "i", "▤" -> Color(0xFF70C6E8)
     "◉" -> Color(0xFFFFA86B)
     "◷" -> Color(0xFF83C99B)
-    "☀" -> Color(0xFFFFC36D)
-    "☾" -> Color(0xFF9EAFFF)
     "⌖" -> Color(0xFF76C5D6)
-    "☁" -> Color(0xFF8AB7FF)
+    "☁", "▣" -> Color(0xFF8AB7FF)
     else -> ActionAccent
 }
 
