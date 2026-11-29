@@ -82,8 +82,8 @@ internal object ChinaServiceAdapter {
                     "baidu" -> baiduSearch(query, keys["baidu"].orEmpty())
                     "360" -> search360(query, keys["360"].orEmpty())
                     "bocha" -> bochaSearch(query, keys["bocha"].orEmpty())
-                    "bing_cn" -> bingSearch(query)
-                    else -> duckDuckGoSearch(query)
+                    "bing_cn" -> bingSearch(query).map { WebResult(it.first, it.second) }
+                    else -> duckDuckGoSearch(query).map { WebResult(it.first, it.second) }
                 }
                 if (results.isNotEmpty()) return formatSearchResults(query, provider, results)
                 errors += "$provider: 没有可用结果"
