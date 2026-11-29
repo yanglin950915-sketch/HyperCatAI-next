@@ -2082,7 +2082,6 @@ private fun ChatPage(
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
     var activeMessageSelectionIndex by remember { mutableIntStateOf(-1) }
-    var selectionTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var selectedMessageText by remember { mutableStateOf("") }
     var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
@@ -3350,24 +3349,20 @@ private fun ChatPage(
                                 // Only the explicitly selected message becomes selectable;
                                 // selection happens directly on the original chat bubble.
                                 if (activeMessageSelectionIndex == messageIndex) {
-                                    BasicTextField(
-                                        value = selectionTextFieldValue,
-                                        onValueChange = { value ->
-                                            selectionTextFieldValue = value
-                                            val range = value.selection
-                                            val start = minOf(range.start, range.end).coerceIn(0, value.text.length)
-                                            val end = maxOf(range.start, range.end).coerceIn(start, value.text.length)
-                                            selectedMessageText = value.text.substring(start, end)
-                                        },
-                                        readOnly = true,
-                                        textStyle = androidx.compose.ui.text.TextStyle(
-                                            color = if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText,
-                                            fontSize = 14.sp,
-                                            lineHeight = 20.sp
-                                        ),
-                                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.Transparent),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                                    // Keep the original Markdown composable in place. SelectionContainer
+                                    // supplies Android/Compose's native selection handles and toolbar;
+                                    // replacing this with a read-only BasicTextField changes the text
+                                    // surface and breaks selection across rich message content.
+                                    SelectionContainer(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onSelectionChange = { range ->
+                                            val start = minOf(range.start, range.end).coerceIn(0, line.text.length)
+                                            val end = maxOf(range.start, range.end).coerceIn(start, line.text.length)
+                                            selectedMessageText = line.text.substring(start, end)
+                                        }
+                                    ) {
+                                        MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
+                                    }
                                 } else {
                                     MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
                                 }
@@ -3806,7 +3801,6 @@ private fun ChatPage(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     val targetText = messages.getOrNull(activeMessageActionIndex)?.text.orEmpty()
-                                    selectionTextFieldValue = TextFieldValue(targetText, selection = TextRange(0, 0))
                                     selectedMessageText = ""
                                     activeMessageSelectionIndex = activeMessageActionIndex
                                     showMessageActionMenu = false
