@@ -236,7 +236,9 @@ class AgentPlanRunner(
     ): Result<Pair<String, Int>> {
         var attempts = previousAttempts
         var last: Throwable? = null
-        while (attempts < maxAttempts) {
+        val risk = gate.inspect(toolId)?.risk ?: return Result.failure(IllegalStateException("工具已从注册表移除"))
+        val attemptLimit = if (risk == AgentToolRisk.READ_ONLY) maxAttempts else 1
+        while (attempts < attemptLimit) {
             attempts++
             val result = runCatching {
                 val output = executor(JSONObject(args.toString())).take(12_000)
