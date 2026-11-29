@@ -5479,6 +5479,24 @@ private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
     else -> Icons.Outlined.Settings
 }
 
+/** Restrained, semantic accent colors keep the neutral surfaces while giving icons identity. */
+private fun settingsIconTintFor(glyph: String): Color = when (glyph) {
+    "◈" -> Color(0xFF83AEFF)
+    "☼" -> Color(0xFFFFB86B)
+    "✧" -> Color(0xFFB69BFF)
+    "Aa" -> Color(0xFF6BC8B6)
+    "♡" -> Color(0xFFFF829F)
+    "⬡" -> Color(0xFF8FB7F4)
+    "ⓘ" -> Color(0xFF70C6E8)
+    "◉" -> Color(0xFFFFA86B)
+    "◷" -> Color(0xFF83C99B)
+    "☀" -> Color(0xFFFFC36D)
+    "☾" -> Color(0xFF9EAFFF)
+    "⌖" -> Color(0xFF76C5D6)
+    "☁" -> Color(0xFF8AB7FF)
+    else -> ActionAccent
+}
+
 @Composable
 private fun ThemeModeTile(
     mode: String,
@@ -5541,7 +5559,7 @@ private fun SettingsHubTile(icon: String, title: String, subtitle: String, modif
         shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), tonalElevation = 0.dp) {
         Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
-                Icon(settingsIconFor(icon), contentDescription = title, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                Icon(settingsIconFor(icon), contentDescription = title, tint = settingsIconTintFor(icon), modifier = Modifier.size(19.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -5606,7 +5624,7 @@ private fun SettingsAction(icon: String, title: String, subtitle: String, onClic
                     .background(if (appDarkState) Color(0xFF292D32) else Color(0xFFE2E7EB)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(settingsIconFor(icon), contentDescription = title, tint = ActionAccent, modifier = Modifier.size(18.dp))
+                Icon(settingsIconFor(icon), contentDescription = title, tint = settingsIconTintFor(icon), modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
