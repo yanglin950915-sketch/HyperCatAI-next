@@ -1,0 +1,293 @@
+package com.hypercat.ai.agent
+
+import android.content.Context
+import org.json.JSONObject
+import java.util.UUID
+
+/** Lifecycle states for every user turn; all transitions pass through AgentTurnStateMachine. */
+enum class AgentTurnStatus {
+    RECEIVED, CONTEXT_LOADING, PLANNING, WAITING_APPROVAL, EXECUTING,
+    VERIFYING, RECOVERABLE, COMPLETED, FAILED, CANCELLED
+}
+
+data class AgentTurn(
+    val id: String = UUID.randomUUID().toString(),
+    val conversationId: String,
+    val userText: String,
+    val status: AgentTurnStatus = AgentTurnStatus.RECEIVED,
+    val planId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val failure: String? = null
+)
+
+object AgentTurnStateMachine {
+    private val transitions = mapOf(
+        AgentTurnStatus.RECEIVED to setOf(AgentTurnStatus.CONTEXT_LOADING, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.CONTEXT_LOADING to setOf(AgentTurnStatus.PLANNING, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.PLANNING to setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.EXECUTING, AgentTurnStatus.COMPLETED, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.WAITING_APPROVAL to setOf(AgentTurnStatus.EXECUTING, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.EXECUTING to setOf(AgentTurnStatus.VERIFYING, AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.COMPLETED, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.VERIFYING to setOf(AgentTurnStatus.EXECUTING, AgentTurnStatus.COMPLETED, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.FAILED),
+        AgentTurnStatus.RECOVERABLE to setOf(AgentTurnStatus.EXECUTING, AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.CANCELLED, AgentTurnStatus.FAILED),
+        AgentTurnStatus.COMPLETED to emptySet(),
+        AgentTurnStatus.FAILED to emptySet(),
+        AgentTurnStatus.CANCELLED to emptySet()
+    )
+
+    fun move(turn: AgentTurn, next: AgentTurnStatus, failure: String? = null): AgentTurn {
+        require(next in (transitions[turn.status] ?: emptySet())) {
+            "非法 Agent 状态迁移：${turn.status} -> $next"
+        }
+        return turn.copy(status = next, updatedAt = System.currentTimeMillis(), failure = failure)
+    }
+
+    fun canMove(from: AgentTurnStatus, to: AgentTurnStatus): Boolean = to in (transitions[from] ?: emptySet())
+}
+
+/** Only explicitly enabled context is allowed to cross the model boundary. */
+data class AgentContextPolicy(
+    val allowMemory: Boolean = true,
+    val allowKnowledge: Boolean = true,
+    val maxMemories: Int = 5,
+    val maxKnowledgeHits: Int = 5
+)
+
+data class AgentConversationContext(
+    val conversationId: String,
+    val policy: AgentContextPolicy = AgentContextPolicy(),
+    val modelContext: String = ""
+)
+
+data class AgentMemoryCandidate(val draft: AgentMemoryDraft, val reason: String)
+data class AgentMemoryConflict(val existing: AgentMemory, val candidate: AgentMemoryDraft)
+
+/** Memory writes are deliberately split into propose/confirm/update/delete operations. */
+interface AgentMemoryPort {
+    fun retrieve(query: String, limit: Int): List<AgentMemory>
+    fun propose(userText: String): List<AgentMemoryCandidate>
+    fun conflicts(candidate: AgentMemoryDraft): List<AgentMemoryConflict>
+    fun confirm(candidate: AgentMemoryDraft): AgentMemory
+    fun update(id: String, replacement: AgentMemoryDraft): AgentMemory
+    fun delete(id: String): Boolean
+}
+
+data class AgentKnowledgeCitation(
+    val documentId: String,
+    val title: String,
+    val source: String,
+    val sourceType: String,
+    val excerpt: String,
+    val relevance: Float
+)
+
+interface AgentKnowledgePort {
+    fun retrieve(query: String, limit: Int): List<AgentKnowledgeCitation>
+}
+
+data class AgentSkill(
+    val id: String,
+    val name: String,
+    val description: String,
+    val triggers: Set<String>,
+    val requiredTools: Set<String> = emptySet(),
+    val priority: Int = 0,
+    val enabled: Boolean = true
+)
+
+data class AgentSkillMatch(val skill: AgentSkill, val score: Float)
+interface AgentSkillPort {
+    fun match(userText: String, availableTools: Set<String>, limit: Int = 5): List<AgentSkillMatch>
+}
+
+data class AgentPlanningInput(
+    val turn: AgentTurn,
+    val conversation: AgentConversationContext,
+    val memories: List<AgentMemory>,
+    val knowledge: List<AgentKnowledgeCitation>,
+    val skills: List<AgentSkillMatch>,
+    val availableTools: List<AgentToolSpec>
+)
+
+sealed interface AgentPlanningResult {
+    data class DirectAnswer(val text: String) : AgentPlanningResult
+    data class Plan(val value: AgentTaskPlan) : AgentPlanningResult
+}
+
+interface AgentPlannerPort {
+    suspend fun plan(input: AgentPlanningInput): AgentPlanningResult
+}
+
+interface AgentTurnStore {
+    fun save(turn: AgentTurn)
+    fun load(id: String): AgentTurn?
+    fun recoverable(): List<AgentTurn>
+}
+
+/** Encrypted journal for turn metadata; user text is not copied into plaintext preferences. */
+class EncryptedAgentTurnStore(context: Context) : AgentTurnStore {
+    private val prefs = context.applicationContext.getSharedPreferences("hypercat_agent_turns_v1", Context.MODE_PRIVATE)
+
+    override fun save(turn: AgentTurn) {
+        val json = JSONObject()
+            .put("id", turn.id)
+            .put("conversationId", turn.conversationId)
+            .put("userText", turn.userText)
+            .put("status", turn.status.name)
+            .put("planId", turn.planId ?: JSONObject.NULL)
+            .put("createdAt", turn.createdAt)
+            .put("updatedAt", turn.updatedAt)
+            .put("failure", turn.failure ?: JSONObject.NULL)
+        val encrypted = AgentLocalVault.encrypt(json.toString())
+        prefs.edit().putString(turn.id, android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP)).apply()
+    }
+
+    override fun load(id: String): AgentTurn? = runCatching {
+        val raw = prefs.getString(id, null) ?: return null
+        val json = JSONObject(AgentLocalVault.decrypt(android.util.Base64.decode(raw, android.util.Base64.NO_WRAP)))
+        AgentTurn(
+            id = json.getString("id"),
+            conversationId = json.getString("conversationId"),
+            userText = json.getString("userText"),
+            status = AgentTurnStatus.valueOf(json.getString("status")),
+            planId = json.optString("planId").takeIf { it.isNotBlank() && it != "null" },
+            createdAt = json.getLong("createdAt"),
+            updatedAt = json.getLong("updatedAt"),
+            failure = json.optString("failure").takeIf { it.isNotBlank() && it != "null" }
+        )
+    }.getOrNull()
+
+    override fun recoverable(): List<AgentTurn> = prefs.all.keys.mapNotNull(::load)
+        .filter { it.status in setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING) }
+        .sortedBy { it.updatedAt }
+}
+
+sealed interface AgentTurnResult {
+    data class Answer(val turn: AgentTurn, val text: String, val citations: List<AgentKnowledgeCitation>) : AgentTurnResult
+    data class AwaitingApproval(val turn: AgentTurn, val plan: AgentTaskPlan, val approval: AgentToolApproval) : AgentTurnResult
+    data class Paused(val turn: AgentTurn, val plan: AgentTaskPlan?, val reason: String) : AgentTurnResult
+    data class Failed(val turn: AgentTurn, val reason: String) : AgentTurnResult
+}
+
+/**
+ * Single entry point for Agent turns. Adapters keep existing encrypted memory/knowledge,
+ * approval gate and plan runner as the authoritative implementations.
+ */
+class AgentOrchestrator(
+    private val contextProvider: (String) -> AgentConversationContext,
+    private val memories: AgentMemoryPort,
+    private val knowledge: AgentKnowledgePort,
+    private val skills: AgentSkillPort,
+    private val planner: AgentPlannerPort,
+    private val toolEngine: AgentToolEngine,
+    private val planRunner: AgentPlanRunner,
+    private val planStore: AgentPlanStore,
+    private val turnStore: AgentTurnStore
+) {
+    suspend fun submit(conversationId: String, userText: String): AgentTurnResult {
+        require(conversationId.isNotBlank())
+        require(userText.isNotBlank() && userText.length <= 20_000)
+        var turn = AgentTurn(conversationId = conversationId, userText = userText)
+        turnStore.save(turn)
+        return try {
+            turn = transition(turn, AgentTurnStatus.CONTEXT_LOADING)
+            val conversation = contextProvider(conversationId)
+            val memoryContext = if (conversation.policy.allowMemory)
+                memories.retrieve(userText, conversation.policy.maxMemories.coerceIn(0, 12)) else emptyList()
+            val knowledgeContext = if (conversation.policy.allowKnowledge)
+                knowledge.retrieve(userText, conversation.policy.maxKnowledgeHits.coerceIn(0, 12)) else emptyList()
+            val toolSpecs = toolEngine.availableTools()
+            val skillMatches = skills.match(userText, toolSpecs.map { it.id }.toSet())
+            turn = transition(turn, AgentTurnStatus.PLANNING)
+            when (val decision = planner.plan(
+                AgentPlanningInput(turn, conversation, memoryContext, knowledgeContext, skillMatches, toolSpecs)
+            )) {
+                is AgentPlanningResult.DirectAnswer -> {
+                    turn = transition(turn, AgentTurnStatus.COMPLETED)
+                    turnStore.save(turn)
+                    AgentTurnResult.Answer(turn, decision.text, knowledgeContext)
+                }
+                is AgentPlanningResult.Plan -> {
+                    require(decision.value.steps.all { step -> toolEngine.inspect(step.toolId) != null }) {
+                        "计划包含未注册工具，已拒绝执行"
+                    }
+                    planStore.save(decision.value)
+                    turn = turn.copy(planId = decision.value.id, updatedAt = System.currentTimeMillis())
+                    turnStore.save(turn)
+                    when (val execution = planRunner.run(decision.value)) {
+                        is AgentStepExecution.Completed -> {
+                            turn = transition(turn, AgentTurnStatus.EXECUTING)
+                            turn = transition(turn, AgentTurnStatus.COMPLETED)
+                            turnStore.save(turn)
+                            AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), knowledgeContext)
+                        }
+                        is AgentStepExecution.WaitingForApproval -> {
+                            turn = transition(turn, AgentTurnStatus.WAITING_APPROVAL)
+                            turnStore.save(turn)
+                            AgentTurnResult.AwaitingApproval(turn, execution.plan, execution.approval)
+                        }
+                        is AgentStepExecution.Paused -> {
+                            turn = transition(turn, AgentTurnStatus.RECOVERABLE)
+                            turnStore.save(turn)
+                            AgentTurnResult.Paused(turn, execution.plan, execution.reason)
+                        }
+                        is AgentStepExecution.Failed -> {
+                            turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.FAILED, execution.reason)
+                            turnStore.save(turn)
+                            AgentTurnResult.Failed(turn, execution.reason)
+                        }
+                    }
+                }
+            }
+        } catch (error: Throwable) {
+            val reason = error.message ?: "Agent 调度失败"
+            if (turn.status !in setOf(AgentTurnStatus.COMPLETED, AgentTurnStatus.FAILED, AgentTurnStatus.CANCELLED)) {
+                turn = runCatching { AgentTurnStateMachine.move(turn, AgentTurnStatus.FAILED, reason) }
+                    .getOrElse { turn.copy(status = AgentTurnStatus.FAILED, failure = reason, updatedAt = System.currentTimeMillis()) }
+                turnStore.save(turn)
+            }
+            AgentTurnResult.Failed(turn, reason)
+        }
+    }
+
+    fun pendingTurns(): List<AgentTurn> = turnStore.recoverable()
+
+    private fun transition(turn: AgentTurn, next: AgentTurnStatus): AgentTurn =
+        AgentTurnStateMachine.move(turn, next).also(turnStore::save)
+}
+
+/** Adapter for the existing local knowledge engine; citations remain attached to every hit. */
+class LocalAgentKnowledgeAdapter(private val engine: AgentKnowledgeEngine) : AgentKnowledgePort {
+    override fun retrieve(query: String, limit: Int): List<AgentKnowledgeCitation> =
+        engine.search(query, limit).map {
+            AgentKnowledgeCitation(
+                it.documentId, it.title, it.source, it.sourceType.key, it.excerpt, it.relevance
+            )
+        }
+}
+
+/** Simple deterministic Skill matcher; Skills are suggestions, never permission grants. */
+class RuleBasedAgentSkillRegistry(initial: List<AgentSkill> = emptyList()) : AgentSkillPort {
+    private val entries = linkedMapOf<String, AgentSkill>()
+
+    init { initial.forEach(::register) }
+
+    fun register(skill: AgentSkill) {
+        require(skill.id.matches(Regex("[a-z][a-z0-9_-]{1,63}")))
+        entries[skill.id] = skill
+    }
+
+    override fun match(userText: String, availableTools: Set<String>, limit: Int): List<AgentSkillMatch> {
+        val normalized = userText.lowercase()
+        return entries.values.asSequence().filter { it.enabled }
+            .filter { skill -> skill.requiredTools.all { it in availableTools } }
+            .mapNotNull { skill ->
+                val hits = skill.triggers.count { trigger ->
+                    trigger.isNotBlank() && normalized.contains(trigger.lowercase())
+                }
+                if (hits == 0) null else AgentSkillMatch(skill, (hits.toFloat() / skill.triggers.size.coerceAtLeast(1)).coerceIn(0f, 1f))
+            }
+            .sortedWith(compareByDescending<AgentSkillMatch> { it.score }.thenByDescending { it.skill.priority })
+            .take(limit.coerceIn(1, 10)).toList()
+    }
+}
