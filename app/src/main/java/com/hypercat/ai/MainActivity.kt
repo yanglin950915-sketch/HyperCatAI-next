@@ -711,6 +711,39 @@ private suspend fun requestModelReply(
 }
 
 
+private fun createAgentPlanRunner(
+    context: Context,
+    gate: AgentToolEngine,
+    store: AgentPlanStore
+): AgentPlanRunner = AgentPlanRunner(
+    gate = gate,
+    store = store,
+    executors = mapOf(
+        "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
+        "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
+        "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
+        "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
+        "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
+        "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
+        "device_action" to { args ->
+            val command = args.optString("command").trim()
+            require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
+            withContext(Dispatchers.Main.immediate) {
+                AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
+            }
+        }
+    ),
+    postconditionVerifiers = mapOf(
+        "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
+        "device_action" to { args, output ->
+            output.startsWith("已执行手机操作：") &&
+                AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))
+                    ?.let(HyperCatAccessibilityService::verifyLastAction) == true
+        }
+    )
+)
+
+
 private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, voice: String, input: String, speed: Float): ByteArray {
     val rawBase = endpoint.trim()
     require(rawBase.isNotBlank()) { "TTS 服务地址不能为空" }
@@ -1784,33 +1817,7 @@ private fun HyperCatApp() {
                                                         goal = requestHistory.lastOrNull()?.text?.take(500)?.ifBlank { "执行 Agent 工具任务" } ?: "执行 Agent 工具任务",
                                                         steps = safeCalls.map { call -> AgentPlanStep(toolId = call.name, arguments = call.arguments) }
                                                     )
-                                                    val runner = AgentPlanRunner(
-                                                        gate = agentToolEngine,
-                                                        store = agentPlanStore,
-                                                        executors = mapOf(
-                                                            "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
-                                                            "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
-                                                            "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
-                                                            "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
-                                                            "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
-                                                            "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
-                                                            "device_action" to { args ->
-                                                                val command = args.optString("command").trim()
-                                                                require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
-                                                                withContext(Dispatchers.Main.immediate) {
-                                                                    AgentDeviceTools.handleSystemAction(context, command)
-                                                                        ?: error("不支持该手机操作命令")
-                                                                }
-                                                            }
-                                                        ),
-                                                        postconditionVerifiers = mapOf(
-                                                            "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-                                                            "device_action" to { args, output ->
-                                                                output.startsWith("已执行手机操作：") &&
-                                                                    AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))?.let(HyperCatAccessibilityService::verifyLastAction) == true
-                                                            }
-                                                        )
-                                                    )
+                                                    val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
                                                     when (val execution = withContext(Dispatchers.IO) { runner.run(plan) }) {
                                                         is AgentStepExecution.Completed -> {
                                                             toolMessages += reply.toolCallMessage ?: JSONObject().put("role", "assistant")
@@ -2353,32 +2360,7 @@ private fun HyperCatApp() {
                     if (plan != null && approved) {
                         pendingToolApproval = null
                         scope.launch {
-                            val runner = AgentPlanRunner(
-                                gate = agentToolEngine,
-                                store = agentPlanStore,
-                                executors = mapOf(
-                                    "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
-                                    "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
-                                    "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
-                                    "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
-                                    "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
-                                    "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
-                                    "device_action" to { args ->
-                                        val command = args.optString("command").trim()
-                                        require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
-                                        withContext(Dispatchers.Main.immediate) {
-                                            AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
-                                        }
-                                    }
-                                ),
-                                postconditionVerifiers = mapOf(
-                                    "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-                                    "device_action" to { args, output ->
-                                                                output.startsWith("已执行手机操作：") &&
-                                                                    AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))?.let(HyperCatAccessibilityService::verifyLastAction) == true
-                                                            }
-                                )
-                            )
+                            val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
                             when (val resumed = withContext(Dispatchers.IO) { runner.run(plan) }) {
                                 is AgentStepExecution.Completed -> {
                                     val result = resumed.plan.steps.joinToString("\\n") { step ->
