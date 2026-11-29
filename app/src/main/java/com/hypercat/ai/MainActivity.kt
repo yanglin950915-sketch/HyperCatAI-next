@@ -3573,7 +3573,7 @@ private fun ChatPage(
                     val sendOrStopActive = isThinking || canSubmit
                     Surface(Modifier.requiredSize(40.dp).clickable {
                         if (isThinking) onCancelThinking()
-                        else if (canSubmit) { showComposerActions = false; val messageToSend = pendingFollowUpContext?.let { "请继续围绕这条回复追问：\\n> " + it.lineSequence().joinToString("\\n> ") + "\\n\\n" + draft } ?: draft; onSend(messageToSend, selectedFiles, selectedPhotos, false, null, 0L); pendingFollowUpContext = null; selectedFiles = emptyList(); selectedPhotos = emptyList() }
+                        else if (canSubmit) { showComposerActions = false; val messageToSend = pendingFollowUpContext?.let { "请继续围绕这条回复追问：\n> " + it.lineSequence().joinToString("\n> ") + "\n\n" + draft } ?: draft; onSend(messageToSend, selectedFiles, selectedPhotos, false, null, 0L); pendingFollowUpContext = null; selectedFiles = emptyList(); selectedPhotos = emptyList() }
                     }, color = if (sendOrStopActive) Cyan else Panel2, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(if (isThinking) Icons.Outlined.Stop else Icons.Outlined.Send,
@@ -3727,7 +3727,7 @@ private fun ChatPage(
                                     }.padding(horizontal = 20.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.Forum, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
+                                Icon(Icons.Outlined.Send, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(18.dp))
                                 Text("追问", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                             }
