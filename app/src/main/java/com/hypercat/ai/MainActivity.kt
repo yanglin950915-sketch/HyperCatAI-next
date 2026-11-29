@@ -1195,7 +1195,7 @@ private fun HyperCatApp() {
                         modelWeatherFallback = if (saved && endpoint.isNotBlank() && model.isNotBlank()) { evidence ->
                             requestModelReply(
                                 context, endpoint, model, apiKey,
-                                listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\\n\\n$evidence", true))
+                                listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\n\n$evidence", true))
                             ).text
                         } else null
                     ) }
@@ -1507,7 +1507,7 @@ private fun HyperCatApp() {
                                                 if (saved && endpoint.isNotBlank() && model.isNotBlank()) { evidence ->
                                                     requestModelReply(
                                                         context, endpoint, model, apiKey,
-                                                        listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\\n\\n$evidence", true))
+                                                        listOf(ChatLine("你正在执行天气联网搜索兜底。只能依据以下搜索引擎实时检索到的资料回答；不要补造温度、天气、湿度或风速。资料没有明确给出的字段请说明未知，并简洁注明资料可能存在时效差异。\n\n$evidence", true))
                                                     ).text
                                                 } else null
                                             ) }
