@@ -104,7 +104,7 @@ internal object ChinaServiceAdapter {
         val tomorrow = casts?.optJSONObject(1)
         return buildString {
             append("地点：").append(place.optString("formatted_address", location)).append('\n')
-            append("当前：").append(forecast.optString("province")).append(forecast.optString("city"))
+            append("预报城市：").append(forecast.optString("province")).append(forecast.optString("city"))
                 .append("；天气预报发布日期：").append(forecast.optString("reporttime"))
             if (today != null) append("\n今天：").append(today.optString("dayweather"))
                 .append("，").append(today.optString("nighttemp")).append("～").append(today.optString("daytemp")).append("℃")
