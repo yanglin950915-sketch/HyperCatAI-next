@@ -18,6 +18,7 @@ class AgentLocalEmbeddingEngine(context: Context) {
     @Volatile private var embedder: TextEmbedder? = null
 
     fun isReady(): Boolean = modelFile.isFile && modelFile.length() > MIN_MODEL_BYTES
+    fun modelRevision(): Long = modelFile.lastModified() xor modelFile.length()
 
     @Synchronized
     fun installModel(uri: Uri): String {
