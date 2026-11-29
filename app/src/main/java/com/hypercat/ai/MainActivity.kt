@@ -3544,10 +3544,10 @@ private fun ChatPage(
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("追问引用", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text(pendingFollowUpContext.orEmpty(), color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(pendingFollowUpContext.orEmpty(), color = Muted, fontSize = 12.sp, maxLines = 2)
                         }
                         IconButton(onClick = { pendingFollowUpContext = null }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Outlined.Close, contentDescription = "取消追问引用", tint = Muted, modifier = Modifier.size(17.dp))
+                            Text("×", color = Muted, fontSize = 22.sp)
                         }
                     }
                 }
