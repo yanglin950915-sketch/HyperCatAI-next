@@ -259,18 +259,18 @@ private object HyperCatMotion {
     const val CONTENT_MS = 180
 }
 
-// A warm editorial palette: ink/plum in dark mode, porcelain with violet accents in light mode.
-private val Bg get() = if (appDarkState) Color(0xFF10131B) else Color(0xFFF6F4F2)
-private val Panel get() = if (appDarkState) Color(0xFF191E29) else Color(0xFFFFFEFD)
-private val Panel2 get() = if (appDarkState) Color(0xFF242B39) else Color(0xFFECE9E7)
-private val Cyan get() = if (appDarkState) Color(0xFFC5B5FF) else Color(0xFF7255C7)
-private val Muted get() = if (appDarkState) Color(0xFFA0A7B6) else Color(0xFF817D82)
-private val GlassBorder get() = if (appDarkState) Color(0xFF69738A).copy(alpha = .22f) else Color(0xFFE4DEDC)
-private val MainText get() = if (appDarkState) Color(0xFFF4F1FA) else Color(0xFF29252D)
-private val ActionAccent get() = if (appDarkState) Color(0xFFC5B5FF) else Color(0xFF7255C7)
-private val ActionAccentDeep get() = if (appDarkState) Color(0xFF39304F) else Color(0xFFECE5FF)
-private val UserBubble get() = if (appDarkState) Color(0xFF39304F) else Color(0xFFECE5FF)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF7F2FF) else Color(0xFF382A58)
+// Neutral graphite and porcelain surfaces with a restrained teal accent.
+private val Bg get() = if (appDarkState) Color(0xFF111719) else Color(0xFFF5F5F2)
+private val Panel get() = if (appDarkState) Color(0xFF1A2224) else Color(0xFFFFFEFC)
+private val Panel2 get() = if (appDarkState) Color(0xFF273234) else Color(0xFFE9EDEA)
+private val Cyan get() = if (appDarkState) Color(0xFF9CC8BC) else Color(0xFF397D70)
+private val Muted get() = if (appDarkState) Color(0xFFA1AFAD) else Color(0xFF777F7C)
+private val GlassBorder get() = if (appDarkState) Color(0xFF71827F).copy(alpha = .20f) else Color(0xFFDFE5E1)
+private val MainText get() = if (appDarkState) Color(0xFFF0F4F1) else Color(0xFF252D2B)
+private val ActionAccent get() = if (appDarkState) Color(0xFF9CC8BC) else Color(0xFF397D70)
+private val ActionAccentDeep get() = if (appDarkState) Color(0xFF293F3B) else Color(0xFFE0ECE7)
+private val UserBubble get() = if (appDarkState) Color(0xFF2C4540) else Color(0xFFDCE9E3)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFF0F7F3) else Color(0xFF263C35)
 
 class MainActivity : ComponentActivity() {
 
@@ -3348,17 +3348,15 @@ private fun ChatPage(
     ) {
         Spacer(Modifier.height(3.dp))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(15.dp), color = ActionAccentDeep, modifier = Modifier.size(44.dp).clickable {
+            Surface(shape = RoundedCornerShape(13.dp), color = Panel2, modifier = Modifier.size(40.dp).clickable {
                 dismissKeyboard()
                 drawerScope.launch { drawerState.open() }
             }) {
-                Box(contentAlignment = Alignment.Center) { Text("✦", color = ActionAccent, fontSize = 23.sp, fontWeight = FontWeight.Bold) }
+                Box(contentAlignment = Alignment.Center) { Text("☰", color = MainText, fontSize = 18.sp) }
             }
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("HyperCat", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.35).sp)
-                Text(if (currentSessionTitle.isBlank()) "AI 伙伴 · 随时聊聊" else currentSessionTitle, color = Muted, fontSize = 10.sp, maxLines = 1)
-            }
+            Spacer(Modifier.width(12.dp))
+            Text(if (currentSessionTitle.isBlank()) "新对话" else currentSessionTitle, modifier = Modifier.weight(1f),
+                color = MainText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Surface(shape = RoundedCornerShape(13.dp), color = Panel, border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
                 modifier = Modifier.clickable { dismissKeyboard(); showModelPicker = true }) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4881,35 +4879,17 @@ private fun SettingsPage(
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selectedSettingsCategory.isNotBlank()) {
-                Surface(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Panel2).clickable { selectedSettingsCategory = "" }) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回设置分类", tint = ActionAccent, modifier = Modifier.size(19.dp)) }
+                Surface(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Panel2).clickable { selectedSettingsCategory = "" }) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回设置分类", tint = MainText, modifier = Modifier.size(19.dp)) }
                 }
-                Spacer(Modifier.width(11.dp))
-            } else {
-                Surface(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(ActionAccentDeep)) {
-                    Box(contentAlignment = Alignment.Center) { Text("✦", color = ActionAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-                }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("HYPERCAT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                Text(if (selectedSettingsCategory.isBlank()) "设置中心" else selectedSettingsCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-            }
+            Text(if (selectedSettingsCategory.isBlank()) "设置" else selectedSettingsCategory,
+                color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
         }
         if (selectedSettingsCategory.isBlank()) {
-            Text("让每一项设置，都简单而清晰。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 2.dp, top = 7.dp, bottom = 15.dp))
-            Surface(Modifier.fillMaxWidth().padding(bottom = 16.dp), color = Panel, shape = RoundedCornerShape(22.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-                Row(Modifier.padding(horizontal = 15.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("你的 AI，准备就绪了吗？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text("管理模型、个性化体验与设备连接", color = Muted, fontSize = 11.sp)
-                    }
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
-                        Text("✧", color = ActionAccent, fontSize = 22.sp)
-                    }
-                }
-            }
+            Text("管理模型、体验偏好与设备连接", color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 17.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SettingsHubTile("◈", "模型与服务", "推理 · 语音 · 视觉", Modifier.weight(1f)) { selectedSettingsCategory = "模型与服务" }
                 SettingsHubTile("☼", "天气服务", "数据源与密钥", Modifier.weight(1f)) { selectedSettingsCategory = "天气服务" }
