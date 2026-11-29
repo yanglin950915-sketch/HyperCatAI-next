@@ -138,7 +138,7 @@ internal object ChinaServiceAdapter {
         require(apiKey.isNotBlank()) { "请先配置 360 智搜 API Key" }
         val url = "https://api.360.cn/v2/mwebsearch?q=${enc(query)}&ref_prom=aiso-sr&sid=${java.util.UUID.randomUUID()}"
         val request = Request.Builder().url(url)
-            .header("Authorization", "Bearer $apiKey")
+            .header("Authorization", apiKey)
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 HyperCatAI/1.0")
             .get().build()
         return executeJson(request).let { parseWebResults(it) }
