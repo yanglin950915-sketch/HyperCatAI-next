@@ -115,6 +115,10 @@ object AgentBuiltInTools {
     }
 
     private fun createReminder(context: Context, args: JSONObject): String {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            error("尚未授予通知权限。请先在 Android 系统设置中允许 HyperCat AI 发送通知，提醒尚未创建。")
+        }
         val title = args.optString("title").trim()
         val note = args.optString("note").trim()
         val delayMinutes = args.optLong("delay_minutes", -1)
