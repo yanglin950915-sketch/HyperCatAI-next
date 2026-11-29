@@ -1315,9 +1315,11 @@ private fun HyperCatApp() {
                 // Resume read-only work; mutations are gated again and require fresh approval.
                 val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
                 var resumed = runCatching { withContext(Dispatchers.IO) { runner.run(restoredPlan) } }.getOrNull()
-                if (resumed is AgentStepExecution.Paused &&
-                    resumed.plan.steps.any { it.status.name == "PENDING" && it.approvalId == null }) {
-                    resumed = runCatching { withContext(Dispatchers.IO) { runner.run(resumed.plan) } }.getOrNull()
+                if (resumed is AgentStepExecution.Paused) {
+                    val retryPlan = resumed.plan
+                    if (retryPlan.steps.any { it.status.name == "PENDING" && it.approvalId == null }) {
+                        resumed = runCatching { withContext(Dispatchers.IO) { runner.run(retryPlan) } }.getOrNull()
+                    }
                 }
                 when (val result = resumed) {
                     is AgentStepExecution.Completed -> {
