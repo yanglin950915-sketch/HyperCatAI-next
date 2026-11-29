@@ -3373,9 +3373,14 @@ private fun ChatPage(
                 }
             }
         }
-        if (chatListState.canScrollForward && messages.isNotEmpty()) {
+        AnimatedVisibility(
+            visible = chatListState.canScrollForward && messages.isNotEmpty(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(animationSpec = tween(HyperCatMotion.CONTENT_MS)),
+            exit = fadeOut(animationSpec = tween(HyperCatMotion.CONTENT_MS))
+        ) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(42.dp).clickable {
+                modifier = Modifier.padding(bottom = 12.dp).size(42.dp).clickable {
                     userMovedChat = false
                     speechScope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
                 },
