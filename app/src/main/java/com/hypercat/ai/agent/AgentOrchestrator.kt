@@ -250,6 +250,50 @@ class AgentOrchestrator(
         }
     }
 
+    /** Resume a persisted plan only after its pending approval has been explicitly granted. */
+    suspend fun resume(turnId: String): AgentTurnResult {
+        var turn = turnStore.load(turnId) ?: return AgentTurnResult.Failed(
+            AgentTurn(id = turnId, conversationId = "unknown", userText = "", status = AgentTurnStatus.FAILED),
+            "找不到待恢复的 Agent 任务"
+        )
+        val planId = turn.planId ?: return AgentTurnResult.Failed(turn, "该对话没有可恢复的任务计划")
+        val plan = planStore.load(planId) ?: return AgentTurnResult.Failed(turn, "任务计划不存在或已损坏")
+        if (turn.status !in setOf(AgentTurnStatus.WAITING_APPROVAL, AgentTurnStatus.RECOVERABLE, AgentTurnStatus.EXECUTING)) {
+            return AgentTurnResult.Failed(turn, "当前任务状态不允许恢复：${turn.status}")
+        }
+        return try {
+            turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.EXECUTING)
+            turnStore.save(turn)
+            when (val execution = planRunner.run(plan)) {
+                is AgentStepExecution.Completed -> {
+                    turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.COMPLETED)
+                    turnStore.save(turn)
+                    AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), emptyList())
+                }
+                is AgentStepExecution.WaitingForApproval -> {
+                    turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.WAITING_APPROVAL)
+                    turnStore.save(turn)
+                    AgentTurnResult.AwaitingApproval(turn, execution.plan, execution.approval)
+                }
+                is AgentStepExecution.Paused -> {
+                    turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.RECOVERABLE, execution.reason)
+                    turnStore.save(turn)
+                    AgentTurnResult.Paused(turn, execution.plan, execution.reason)
+                }
+                is AgentStepExecution.Failed -> {
+                    turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.FAILED, execution.reason)
+                    turnStore.save(turn)
+                    AgentTurnResult.Failed(turn, execution.reason)
+                }
+            }
+        } catch (error: Throwable) {
+            val reason = error.message ?: "恢复任务失败"
+            turn = turn.copy(status = AgentTurnStatus.RECOVERABLE, failure = reason, updatedAt = System.currentTimeMillis())
+            turnStore.save(turn)
+            AgentTurnResult.Paused(turn, plan, reason)
+        }
+    }
+
     fun pendingTurns(): List<AgentTurn> = turnStore.recoverable()
 
     private fun transition(turn: AgentTurn, next: AgentTurnStatus): AgentTurn =
@@ -289,5 +333,56 @@ class RuleBasedAgentSkillRegistry(initial: List<AgentSkill> = emptyList()) : Age
             }
             .sortedWith(compareByDescending<AgentSkillMatch> { it.score }.thenByDescending { it.skill.priority })
             .take(limit.coerceIn(1, 10)).toList()
+    }
+}
+
+
+/** Adapter exposing explicit confirmation, conflict review, edit and deletion for local memories. */
+class LocalAgentMemoryAdapter(private val engine: AgentMemoryEngine) : AgentMemoryPort {
+    override fun retrieve(query: String, limit: Int): List<AgentMemory> = engine.recall(query, limit)
+
+    override fun propose(userText: String): List<AgentMemoryCandidate> =
+        AgentMemorySuggestionEngine.suggest(userText).map {
+            AgentMemoryCandidate(it, "从用户明确表达中提取；保存前必须由用户确认")
+        }
+
+    override fun conflicts(candidate: AgentMemoryDraft): List<AgentMemoryConflict> {
+        val candidateTokens = tokens(candidate.content)
+        if (candidateTokens.isEmpty()) return emptyList()
+        return engine.recent(300).asSequence()
+            .filter { it.type == candidate.type }
+            .mapNotNull { existing ->
+                val existingTokens = tokens(existing.content)
+                val union = candidateTokens union existingTokens
+                val overlap = if (union.isEmpty()) 0f else
+                    (candidateTokens intersect existingTokens).size.toFloat() / union.size
+                if (overlap >= 0.45f && existing.content.trim() != candidate.content.trim())
+                    AgentMemoryConflict(existing, candidate) else null
+            }.toList()
+    }
+
+    override fun confirm(candidate: AgentMemoryDraft): AgentMemory {
+        val conflicts = conflicts(candidate)
+        require(conflicts.isEmpty()) {
+            "发现可能冲突的长期记忆，请先选择修改原记忆或明确保留两条：${conflicts.joinToString { it.existing.id }}"
+        }
+        return engine.remember(candidate.copy(source = candidate.source.ifBlank { "user_confirmed" }))
+    }
+
+    override fun update(id: String, replacement: AgentMemoryDraft): AgentMemory =
+        engine.update(id, replacement.copy(source = replacement.source.ifBlank { "user_edited" }))
+
+    override fun delete(id: String): Boolean = engine.forget(id)
+
+    private fun tokens(value: String): Set<String> {
+        val normalized = value.lowercase().replace(Regex("\\s+"), "")
+        val result = linkedSetOf<String>()
+        Regex("[a-z0-9_]{2,}").findAll(normalized).forEach { result += it.value }
+        Regex("[\\u4e00-\\u9fff]+").findAll(normalized).forEach { match ->
+            val text = match.value
+            if (text.length <= 8) result += text
+            for (index in 0 until text.length - 1) result += text.substring(index, index + 2)
+        }
+        return result
     }
 }
