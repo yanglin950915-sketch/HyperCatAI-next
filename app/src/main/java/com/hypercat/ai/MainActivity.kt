@@ -1438,7 +1438,7 @@ private fun HyperCatApp() {
                     onClearCurrentSession = { agentAutoReadPending = false; agentAutoReadTargetIndex = -1; currentSessionTitle = "" },
                     currentSessionTitle = currentSessionTitle,
                     onAvatarInteraction = { action ->
-                        if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                        if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                             ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                             isThinking = true
@@ -1686,7 +1686,7 @@ private fun HyperCatApp() {
 
                                 },
                             onAvatarInteraction = { action ->
-                                if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                     ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                     isThinking = true
@@ -1733,7 +1733,7 @@ private fun HyperCatApp() {
 
                                  },
                              onAvatarInteraction = { action ->
-                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
@@ -1819,7 +1819,7 @@ private fun HyperCatApp() {
 
                         },
                     onAvatarInteraction = { action ->
-                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
