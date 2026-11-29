@@ -69,6 +69,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.Selection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -3349,16 +3350,23 @@ private fun ChatPage(
                                 // Only the explicitly selected message becomes selectable;
                                 // selection happens directly on the original chat bubble.
                                 if (activeMessageSelectionIndex == messageIndex) {
-                                    // Keep the original Markdown composable in place. SelectionContainer
-                                    // supplies Android/Compose's native selection handles and toolbar;
-                                    // replacing this with a read-only BasicTextField changes the text
-                                    // surface and breaks selection across rich message content.
+                                    // Keep the original Markdown composable in place and let Compose
+                                    // provide native selection handles and the system text toolbar.
+                                    var messageSelection by remember(messageIndex) { mutableStateOf<Selection?>(null) }
                                     SelectionContainer(
                                         modifier = Modifier.fillMaxWidth(),
-                                        onSelectionChange = { range ->
-                                            val start = minOf(range.start, range.end).coerceIn(0, line.text.length)
-                                            val end = maxOf(range.start, range.end).coerceIn(start, line.text.length)
-                                            selectedMessageText = line.text.substring(start, end)
+                                        selection = messageSelection,
+                                        onSelectionChange = { selection ->
+                                            messageSelection = selection
+                                            if (selection == null) {
+                                                selectedMessageText = ""
+                                            } else {
+                                                val start = minOf(selection.start.offset, selection.end.offset)
+                                                    .coerceIn(0, line.text.length)
+                                                val end = maxOf(selection.start.offset, selection.end.offset)
+                                                    .coerceIn(start, line.text.length)
+                                                selectedMessageText = line.text.substring(start, end)
+                                            }
                                         }
                                     ) {
                                         MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
