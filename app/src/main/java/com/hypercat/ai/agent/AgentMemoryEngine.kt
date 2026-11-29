@@ -88,11 +88,28 @@ class AgentMemoryEngine(context: Context) {
 
     fun forget(id: String): Boolean = store.deleteMemory(id)
 
+    fun forgetContent(content: String): Int {
+        val target = content.trim()
+        if (target.isEmpty()) return 0
+        val matches = store.memories().filter { stored ->
+            runCatching { AgentLocalVault.decrypt(stored.encryptedPayload) == target }.getOrDefault(false)
+        }
+        return matches.count { store.deleteMemory(it.id) }
+    }
+
     fun clearAll() = store.clearMemories()
 
-    private fun tokenize(value: String): List<String> =
-        Regex("[\\p{L}\\p{N}]{2,}").findAll(value.lowercase(Locale.ROOT))
-            .map { it.value }.distinct().take(24).toList()
+    private fun tokenize(value: String): List<String> {
+        val normalized = value.lowercase(Locale.ROOT)
+        val terms = linkedSetOf<String>()
+        Regex("[a-z0-9_]{2,}").findAll(normalized).forEach { terms += it.value }
+        Regex("[\\u4e00-\\u9fff]{2,}").findAll(normalized).forEach { match ->
+            val phrase = match.value
+            if (phrase.length <= 8) terms += phrase
+            for (index in 0 until phrase.length - 1) terms += phrase.substring(index, index + 2)
+        }
+        return terms.take(32)
+    }
 
     private data class AgentMemoryMatch(val memory: AgentMemory, val score: Float)
 
