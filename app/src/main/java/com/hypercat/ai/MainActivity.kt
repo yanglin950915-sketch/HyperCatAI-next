@@ -90,6 +90,8 @@ import androidx.compose.material.icons.outlined.FlipCameraAndroid
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -3092,6 +3094,8 @@ private fun ChatPage(
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
+    // Preserve saveable settings drafts and tab state while the drawer animates between sections.
+    val drawerSectionStateHolder = rememberSaveableStateHolder()
     // Keep call teardown in one idempotent path so system Back, dialog dismissal,
     // the in-call back affordance and Hang up all release the same resources.
     fun endCall() {
@@ -3554,6 +3558,7 @@ private fun ChatPage(
                     },
                     label = "drawer-section-transition"
                 ) { section ->
+                    drawerSectionStateHolder.SaveableStateProvider(section) {
                 if (section == "avatar_settings") {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3619,6 +3624,7 @@ private fun ChatPage(
                         }
                     }
                 }
+                    }
                 }
             }
         }
@@ -4365,46 +4371,46 @@ private fun SettingsPage(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var showPetNameDialog by remember { mutableStateOf(false) }
-    var avatarNameDraft by remember(avatarName) { mutableStateOf(avatarName) }
-    var showPluginDialog by remember { mutableStateOf(false) }
-    var showMcpDialog by remember { mutableStateOf(false) }
-    var showHelpDialog by remember { mutableStateOf(false) }
-    var showDocsDialog by remember { mutableStateOf(false) }
-    var showMemoryDialog by remember { mutableStateOf(false) }
-    var memoryDraft by remember { mutableStateOf("") }
-    var showTaskDialog by remember { mutableStateOf(false) }
-    var showSecurityDetail by remember { mutableStateOf(false) }
-    var showSkillDialog by remember { mutableStateOf(false) }
-    var skillName by remember { mutableStateOf("") }
-    var skillDescription by remember { mutableStateOf("") }
-    var skillInstructions by remember { mutableStateOf("") }
-    var skillStatus by remember { mutableStateOf("支持导入 JSON、Markdown 和 TXT 技能文件") }
+    var showPetNameDialog by rememberSaveable { mutableStateOf(false) }
+    var avatarNameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
+    var showPluginDialog by rememberSaveable { mutableStateOf(false) }
+    var showMcpDialog by rememberSaveable { mutableStateOf(false) }
+    var showHelpDialog by rememberSaveable { mutableStateOf(false) }
+    var showDocsDialog by rememberSaveable { mutableStateOf(false) }
+    var showMemoryDialog by rememberSaveable { mutableStateOf(false) }
+    var memoryDraft by rememberSaveable { mutableStateOf("") }
+    var showTaskDialog by rememberSaveable { mutableStateOf(false) }
+    var showSecurityDetail by rememberSaveable { mutableStateOf(false) }
+    var showSkillDialog by rememberSaveable { mutableStateOf(false) }
+    var skillName by rememberSaveable { mutableStateOf("") }
+    var skillDescription by rememberSaveable { mutableStateOf("") }
+    var skillInstructions by rememberSaveable { mutableStateOf("") }
+    var skillStatus by rememberSaveable { mutableStateOf("支持导入 JSON、Markdown 和 TXT 技能文件") }
     val skills = remember { mutableStateListOf<SkillProfile>() }
-    var securityDetailTitle by remember { mutableStateOf("") }
-    var securityDetailText by remember { mutableStateOf("") }
-    var taskTitle by remember { mutableStateOf("") }
-    var taskDelayMinutes by remember { mutableStateOf("30") }
+    var securityDetailTitle by rememberSaveable { mutableStateOf("") }
+    var securityDetailText by rememberSaveable { mutableStateOf("") }
+    var taskTitle by rememberSaveable { mutableStateOf("") }
+    var taskDelayMinutes by rememberSaveable { mutableStateOf("30") }
     val context = androidx.compose.ui.platform.LocalContext.current
-    var profileName by remember { mutableStateOf("") }
-    var profileRealtimeEndpoint by remember { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_endpoint", "") ?: "") }
-    var profileRealtimeProtocol by remember { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_protocol", "none") ?: "none") }
+    var profileName by rememberSaveable { mutableStateOf("") }
+    var profileRealtimeEndpoint by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_endpoint", "") ?: "") }
+    var profileRealtimeProtocol by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_protocol", "none") ?: "none") }
     val modelPrefs = remember { context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE) }
-    var modelSettingsTab by remember { mutableStateOf("推理模型") }
-    var pendingInferenceName by remember { mutableStateOf(modelProfiles.firstOrNull { it.model == model && it.endpoint == endpoint }?.name.orEmpty()) }
-    var pendingAsrName by remember { mutableStateOf(modelPrefs.getString("asr_profile_name", "") ?: "") }
-    var pendingTtsName by remember { mutableStateOf(ttsProfileName) }
-    var pendingVisionName by remember { mutableStateOf(modelPrefs.getString("vision_profile_name", "") ?: "") }
-    var modelEditorCategory by remember { mutableStateOf("") }
-    var modelEditorOriginalName by remember { mutableStateOf("") }
-    var modelEditorName by remember { mutableStateOf("") }
-    var modelEditorProvider by remember { mutableStateOf("OpenAI 兼容接口") }
-    var modelEditorEndpoint by remember { mutableStateOf("") }
-    var modelEditorApiKey by remember { mutableStateOf("") }
-    var modelEditorModel by remember { mutableStateOf("") }
-    var modelEditorVoice by remember { mutableStateOf("alloy") }
-    var modelEditorRealtimeProtocol by remember { mutableStateOf("none") }
-    var modelEditorRealtimeEndpoint by remember { mutableStateOf("") }
+    var modelSettingsTab by rememberSaveable { mutableStateOf("推理模型") }
+    var pendingInferenceName by rememberSaveable { mutableStateOf(modelProfiles.firstOrNull { it.model == model && it.endpoint == endpoint }?.name.orEmpty()) }
+    var pendingAsrName by rememberSaveable { mutableStateOf(modelPrefs.getString("asr_profile_name", "") ?: "") }
+    var pendingTtsName by rememberSaveable { mutableStateOf(ttsProfileName) }
+    var pendingVisionName by rememberSaveable { mutableStateOf(modelPrefs.getString("vision_profile_name", "") ?: "") }
+    var modelEditorCategory by rememberSaveable { mutableStateOf("") }
+    var modelEditorOriginalName by rememberSaveable { mutableStateOf("") }
+    var modelEditorName by rememberSaveable { mutableStateOf("") }
+    var modelEditorProvider by rememberSaveable { mutableStateOf("OpenAI 兼容接口") }
+    var modelEditorEndpoint by rememberSaveable { mutableStateOf("") }
+    var modelEditorApiKey by rememberSaveable { mutableStateOf("") }
+    var modelEditorModel by rememberSaveable { mutableStateOf("") }
+    var modelEditorVoice by rememberSaveable { mutableStateOf("alloy") }
+    var modelEditorRealtimeProtocol by rememberSaveable { mutableStateOf("none") }
+    var modelEditorRealtimeEndpoint by rememberSaveable { mutableStateOf("") }
     // Declare service profile state before openModelEditor, which reads their sizes.
     val asrProfiles = remember { mutableStateListOf<ServiceModelProfile>() }
     val visionProfiles = remember { mutableStateListOf<ServiceModelProfile>() }
@@ -4420,29 +4426,29 @@ private fun SettingsPage(
         modelEditorRealtimeProtocol = realtimeValue
         modelEditorRealtimeEndpoint = realtimeUrl
     }
-    var asrEndpoint by remember { mutableStateOf(modelPrefs.getString("asr_endpoint", "") ?: "") }
-    var asrApiKey by remember { mutableStateOf(modelPrefs.getString("asr_api_key", "") ?: "") }
-    var asrModel by remember { mutableStateOf(modelPrefs.getString("asr_model", "mimo-v2.5-asr") ?: "mimo-v2.5-asr") }
-    var asrProfileName by remember { mutableStateOf("") }
-    var visionProfileName by remember { mutableStateOf("") }
-    var visionProvider by remember { mutableStateOf(modelPrefs.getString("vision_provider", "独立视觉模型") ?: "独立视觉模型") }
-    var visionEndpoint by remember { mutableStateOf(modelPrefs.getString("vision_endpoint", "https://ark.cn-beijing.volces.com/api/v3") ?: "https://ark.cn-beijing.volces.com/api/v3") }
-    var visionApiKey by remember { mutableStateOf(modelPrefs.getString("vision_api_key", "") ?: "") }
-    var visionModel by remember { mutableStateOf(modelPrefs.getString("vision_model", "doubao-seed-2-1-pro") ?: "doubao-seed-2-1-pro") }
-    var pluginEnabled by remember { mutableStateOf(false) }
-    var pluginName by remember { mutableStateOf("") }
-    var pluginDescription by remember { mutableStateOf("") }
-    var pluginEndpoint by remember { mutableStateOf("") }
-    var pluginMethod by remember { mutableStateOf("POST") }
-    var pluginApiKey by remember { mutableStateOf("") }
-    var pluginStatus by remember { mutableStateOf("支持导入 JSON 插件清单或手动添加 REST API 插件") }
+    var asrEndpoint by rememberSaveable { mutableStateOf(modelPrefs.getString("asr_endpoint", "") ?: "") }
+    var asrApiKey by rememberSaveable { mutableStateOf(modelPrefs.getString("asr_api_key", "") ?: "") }
+    var asrModel by rememberSaveable { mutableStateOf(modelPrefs.getString("asr_model", "mimo-v2.5-asr") ?: "mimo-v2.5-asr") }
+    var asrProfileName by rememberSaveable { mutableStateOf("") }
+    var visionProfileName by rememberSaveable { mutableStateOf("") }
+    var visionProvider by rememberSaveable { mutableStateOf(modelPrefs.getString("vision_provider", "独立视觉模型") ?: "独立视觉模型") }
+    var visionEndpoint by rememberSaveable { mutableStateOf(modelPrefs.getString("vision_endpoint", "https://ark.cn-beijing.volces.com/api/v3") ?: "https://ark.cn-beijing.volces.com/api/v3") }
+    var visionApiKey by rememberSaveable { mutableStateOf(modelPrefs.getString("vision_api_key", "") ?: "") }
+    var visionModel by rememberSaveable { mutableStateOf(modelPrefs.getString("vision_model", "doubao-seed-2-1-pro") ?: "doubao-seed-2-1-pro") }
+    var pluginEnabled by rememberSaveable { mutableStateOf(false) }
+    var pluginName by rememberSaveable { mutableStateOf("") }
+    var pluginDescription by rememberSaveable { mutableStateOf("") }
+    var pluginEndpoint by rememberSaveable { mutableStateOf("") }
+    var pluginMethod by rememberSaveable { mutableStateOf("POST") }
+    var pluginApiKey by rememberSaveable { mutableStateOf("") }
+    var pluginStatus by rememberSaveable { mutableStateOf("支持导入 JSON 插件清单或手动添加 REST API 插件") }
     val plugins = remember { mutableStateListOf<ThirdPartyPlugin>() }
-    var mcpName by remember { mutableStateOf("") }
-    var mcpEndpoint by remember { mutableStateOf("") }
+    var mcpName by rememberSaveable { mutableStateOf("") }
+    var mcpEndpoint by rememberSaveable { mutableStateOf("") }
     val prefs = remember { context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE) }
-    var weatherProvider by remember { mutableStateOf(prefs.getString("weather_provider", "openmeteo") ?: "openmeteo") }
-    var amapWeatherKey by remember { mutableStateOf(prefs.getString("amap_weather_key", "") ?: "") }
-    var caiyunWeatherToken by remember { mutableStateOf(prefs.getString("caiyun_weather_token", "") ?: "") }
+    var weatherProvider by rememberSaveable { mutableStateOf(prefs.getString("weather_provider", "openmeteo") ?: "openmeteo") }
+    var amapWeatherKey by rememberSaveable { mutableStateOf(prefs.getString("amap_weather_key", "") ?: "") }
+    var caiyunWeatherToken by rememberSaveable { mutableStateOf(prefs.getString("caiyun_weather_token", "") ?: "") }
     val pluginImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("无法读取插件清单")
@@ -4758,7 +4764,7 @@ private fun SettingsPage(
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp)) {
                 securityItems.forEach { (key, title, description) ->
-                    var granted by remember(key) { mutableStateOf(prefs.getBoolean(key, false)) }
+                    var granted by rememberSaveable(key) { mutableStateOf(prefs.getBoolean(key, false)) }
                     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
