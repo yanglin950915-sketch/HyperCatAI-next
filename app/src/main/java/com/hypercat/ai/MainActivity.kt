@@ -5568,15 +5568,17 @@ private fun HyperCatButton(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) .965f else 1f, spring(dampingRatio = .48f, stiffness = 760f), label = "primary-button-scale")
     val highlight by animateFloatAsState(if (pressed && enabled) .22f else 0f, tween(100), label = "primary-button-highlight")
-    val baseColor = colors?.containerColor(enabled)?.value
+    val baseColor = colors?.containerColor
     Box(
         modifier.defaultMinSize(minHeight = 44.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(
-                if (baseColor != null) baseColor
-                else androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4), if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85))
+            .then(
+                if (baseColor != null) Modifier.background(baseColor)
+                else Modifier.background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4), if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85))
+                    )
                 )
             )
             .border(1.dp, Color.White.copy(alpha = .22f), shape)
