@@ -5619,10 +5619,16 @@ private fun SettingsPage(
         title = { Text("本地知识库") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState())) {
-                Text("资料加密保存在本机。开启“允许本地记忆辅助云端模型”后，相关片段会随本次提问发送给当前模型服务；不会在后台独立同步。暂支持可读取的文本类文件。", color = Muted, fontSize = 11.sp)
+                Text("资料会在本机解析并加密保存，支持 PDF、DOCX、PPTX、XLSX、TXT、Markdown、JSON 和 CSV。开启本地上下文共享后，检索片段才会随提问发送给当前模型服务。", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 HyperCatButton(onClick = {
-                    knowledgeImporter.launch(arrayOf("text/plain", "text/markdown", "application/json", "text/csv", "application/octet-stream"))
+                    knowledgeImporter.launch(arrayOf(
+                        "application/pdf",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "text/plain", "text/markdown", "application/json", "text/csv", "application/octet-stream"
+                    ))
                 }, modifier = Modifier.fillMaxWidth()) { Text("从手机文件导入资料") }
                 Text(knowledgeStatus, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
                 Divider(color = GlassBorder)
