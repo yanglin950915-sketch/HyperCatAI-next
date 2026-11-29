@@ -599,6 +599,35 @@ private fun createAgentPlanRunner(
     )
 )
 
+/** Persist a normal model answer through the same turn lifecycle as tool-driven work. */
+private suspend fun recordDirectAnswerThroughUnifiedOrchestrator(
+    context: Context,
+    conversationId: String,
+    userText: String,
+    answer: String,
+    memoryEngine: AgentMemoryEngine,
+    knowledgeEngine: AgentKnowledgeEngine,
+    gate: AgentToolEngine,
+    planStore: AgentPlanStore,
+    runner: AgentPlanRunner
+): AgentTurnResult {
+    val orchestrator = AgentOrchestrator(
+        contextProvider = { id -> AgentConversationContext(id, AgentContextPolicy(allowMemory = false, allowKnowledge = false)) },
+        memories = LocalAgentMemoryAdapter(memoryEngine),
+        knowledge = LocalAgentKnowledgeAdapter(knowledgeEngine),
+        skills = loadAgentSkillRegistry(context),
+        planner = object : AgentPlannerPort {
+            override suspend fun plan(input: AgentPlanningInput): AgentPlanningResult =
+                AgentPlanningResult.DirectAnswer(answer)
+        },
+        toolEngine = gate,
+        planRunner = runner,
+        planStore = planStore,
+        turnStore = EncryptedAgentTurnStore(context)
+    )
+    return orchestrator.submit(conversationId, userText)
+}
+
 /** Resume a turn journaled by the unified orchestrator; null means this is a legacy plan. */
 private suspend fun resumePlanThroughUnifiedOrchestrator(
     context: Context,
@@ -1976,6 +2005,16 @@ private fun HyperCatApp() {
                                                 }
                                                 if (requestGeneration != agentRequestGeneration) return@launch
                                                 val finalText = streamed.ifBlank { "模型返回了空内容，请检查模型服务配置。" }
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        recordDirectAnswerThroughUnifiedOrchestrator(
+                                                            context, currentSessionTitle.ifBlank { "session-$requestGeneration" },
+                                                            value, finalText, agentMemoryEngine, agentKnowledgeEngine,
+                                                            agentToolEngine, agentPlanStore,
+                                                            createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
+                                                        )
+                                                    }
+                                                }
                                                 if (streamingIndex in messages.indices) messages[streamingIndex] = messages[streamingIndex].copy(text = finalText)
                                                 avatarReply = finalText
                                                 avatarMood = inferMood(finalText)
@@ -2056,6 +2095,18 @@ private fun HyperCatApp() {
                                                     "多步骤任务已保存并暂停，等待你确认下一步操作。确认后会继续执行剩余步骤；拒绝则不会执行该操作。"
                                                 } else {
                                                     reply.text.ifBlank { "模型请求了工具，但没有生成最终答复。请检查模型服务的工具调用兼容性。" }
+                                                }
+                                                if (toolRound == 0 && pendingToolApproval == null) {
+                                                    runCatching {
+                                                        withContext(Dispatchers.IO) {
+                                                            recordDirectAnswerThroughUnifiedOrchestrator(
+                                                                context, currentSessionTitle.ifBlank { "session-$requestGeneration" },
+                                                                value, finalReply, agentMemoryEngine, agentKnowledgeEngine,
+                                                                agentToolEngine, agentPlanStore,
+                                                                createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                                 appendAgentReply(context, messages, finalReply, reply.reasoning.takeIf { shouldShowReasoning(requestHistory) }.orEmpty())
                                                 avatarReply = finalReply
