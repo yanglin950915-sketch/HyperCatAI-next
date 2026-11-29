@@ -3701,7 +3701,30 @@ private fun ChatPage(
             }
         }
     }
-    if (previewPhoto != null) AlertDialog(onDismissRequest = { previewPhoto = null }, title = { Text("照片预览") }, text = { Image(bitmap = previewPhoto!!.asImageBitmap(), contentDescription = "照片预览", modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) }, confirmButton = { TextButton(onClick = { previewPhoto = null }) { Text("完成") } })
+    if (previewPhoto != null) Dialog(
+        onDismissRequest = { previewPhoto = null },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = previewPhoto!!.asImageBitmap(),
+                contentDescription = "照片预览",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(.9f).padding(12.dp)
+            )
+            Surface(
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(14.dp)
+                    .size(42.dp).clickable { previewPhoto = null },
+                color = Color.Black.copy(alpha = .58f),
+                shape = CircleShape,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .28f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("×", color = Color.White, fontSize = 29.sp, lineHeight = 29.sp)
+                }
+            }
+        }
+    }
     if (showPetNameDialog) AlertDialog(
         onDismissRequest = { showPetNameDialog = false },
         title = { Text("编辑虚拟形象资料") },
