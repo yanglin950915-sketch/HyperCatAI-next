@@ -84,10 +84,10 @@ class AgentKnowledgeEngine(context: Context) {
             val ngram = ngramCosine(query.lowercase(Locale.ROOT), (title + " " + body).lowercase(Locale.ROOT))
             val chunkList = chunkText(body)
             val vectorScores = if (queryVector != null) {
-                val cached = loadVectors(item.id, item.updatedAt)
+                val cached = loadVectors(item.id, item.updatedAt, embeddingEngine.modelRevision())
                 val vectors = cached ?: chunkList.mapNotNull { chunk ->
                     embeddingEngine.vector("title: $title\ntext: $chunk")
-                }.also { generated -> if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, generated) }
+                }.also { generated -> if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, embeddingEngine.modelRevision(), generated) }
                 vectors.mapIndexedNotNull { index, vector ->
                     val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
                     cosine(queryVector, vector)?.let { it to chunk }
@@ -131,8 +131,8 @@ class AgentKnowledgeEngine(context: Context) {
         return chunks
     }
 
-    private fun loadVectors(id: String, updatedAt: Long): List<FloatArray>? = runCatching {
-        val key = "vectors_${id}_${updatedAt}"
+    private fun loadVectors(id: String, updatedAt: Long, modelRevision: Long): List<FloatArray>? = runCatching {
+        val key = "vectors_${id}_${updatedAt}_${modelRevision}"
         val encoded = embeddingPrefs.getString(key, null) ?: return null
         val json = AgentLocalVault.decrypt(Base64.decode(encoded, Base64.NO_WRAP))
         val array = JSONArray(json)
@@ -142,7 +142,7 @@ class AgentKnowledgeEngine(context: Context) {
         }
     }.getOrNull()
 
-    private fun saveVectors(id: String, updatedAt: Long, vectors: List<FloatArray>) {
+    private fun saveVectors(id: String, updatedAt: Long, modelRevision: Long, vectors: List<FloatArray>) {
         runCatching {
             val json = JSONArray()
             vectors.forEach { vector ->
@@ -150,7 +150,7 @@ class AgentKnowledgeEngine(context: Context) {
             }
             val encrypted = AgentLocalVault.encrypt(json.toString())
             embeddingPrefs.edit().putString(
-                "vectors_${id}_${updatedAt}",
+                "vectors_${id}_${updatedAt}_${modelRevision}",
                 Base64.encodeToString(encrypted, Base64.NO_WRAP)
             ).apply()
         }
