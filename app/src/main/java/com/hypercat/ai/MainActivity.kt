@@ -2210,34 +2210,94 @@ private fun HyperCatApp() {
                 agentToolEngine.reject(approval.id)
                 pendingToolApproval = null
             },
-            title = { Text("确认执行手机操作") },
+            title = { Text(if (pendingAgentPlan != null) "确认 Agent 任务步骤" else "确认执行手机操作") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Agent 请求通过 Android 无障碍服务执行以下操作：", color = MainText)
+                    Text(if (pendingAgentPlan != null) "Agent 已完成前置步骤，现在请求你授权执行下一步：" else "Agent 请求通过 Android 无障碍服务执行以下操作：", color = MainText)
                     Surface(color = Panel2, shape = RoundedCornerShape(12.dp)) {
                         Text(approval.payload, color = MainText, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(12.dp))
                     }
-                    Text("此授权仅适用于本次操作，有效期 5 分钟，确认后只执行一次。若未启用 HyperCat AI 无障碍服务，系统仍会拒绝执行。", color = Muted, fontSize = 11.sp)
+                    Text("此授权仅适用于本次操作，有效期 5 分钟，确认后只执行一次。拒绝或关闭不会执行该步骤。", color = Muted, fontSize = 11.sp)
                 }
             },
             confirmButton = {
                 HyperCatTextButton(onClick = {
+                    val plan = pendingAgentPlan
                     val approved = agentToolEngine.approve(approval.id)
-                    val execution = if (approved) agentToolEngine.consumeApproved(approval.id, approval.toolId) else Result.failure(IllegalStateException("授权状态已失效"))
-                    val result = execution.fold(
-                        onSuccess = { payload -> AgentDeviceTools.handleSystemAction(context, payload) ?: "操作未能执行：系统未返回结果。" },
-                        onFailure = { "操作未执行：${it.message ?: "授权失败"}" }
-                    )
-                    appendAgentReply(context, messages, result)
-                    avatarReply = result
-                    avatarMood = if (result.startsWith("尚未执行") || result.startsWith("操作未执行")) "sad" else "happy"
-                    pendingToolApproval = null
+                    if (plan != null && approved) {
+                        pendingToolApproval = null
+                        scope.launch {
+                            val runner = AgentPlanRunner(
+                                gate = agentToolEngine,
+                                store = agentPlanStore,
+                                executors = mapOf(
+                                    "device_info" to { args -> AgentBuiltInTools.execute(context, "device_info", args) },
+                                    "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
+                                    "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
+                                    "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
+                                    "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
+                                    "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
+                                    "device_action" to { args ->
+                                        val command = args.optString("command").trim()
+                                        require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
+                                        AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
+                                    }
+                                ),
+                                postconditionVerifiers = mapOf(
+                                    "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
+                                    "device_action" to { _, output -> output.startsWith("已执行手机操作：") }
+                                )
+                            )
+                            when (val resumed = withContext(Dispatchers.IO) { runner.run(plan) }) {
+                                is AgentStepExecution.Completed -> {
+                                    val result = resumed.plan.steps.joinToString("\\n") { step ->
+                                        "${step.toolId}：${step.result ?: "已完成并通过验证"}"
+                                    }
+                                    appendAgentReply(context, messages, "Agent 任务已继续执行完成：\\n$result")
+                                    avatarReply = "任务已完成"
+                                    avatarMood = "happy"
+                                    pendingAgentPlan = null
+                                }
+                                is AgentStepExecution.WaitingForApproval -> {
+                                    pendingAgentPlan = resumed.plan
+                                    pendingToolApproval = resumed.approval
+                                }
+                                is AgentStepExecution.Failed -> {
+                                    appendAgentReply(context, messages, "Agent 任务执行失败：${resumed.reason}")
+                                    avatarReply = resumed.reason
+                                    avatarMood = "sad"
+                                    pendingAgentPlan = null
+                                }
+                                is AgentStepExecution.Paused -> {
+                                    appendAgentReply(context, messages, "Agent 任务已暂停：${resumed.reason}")
+                                    avatarReply = resumed.reason
+                                    avatarMood = "thinking"
+                                    pendingAgentPlan = resumed.plan
+                                }
+                            }
+                        }
+                    } else if (pendingAgentPlan == null) {
+                        val execution = if (approved) agentToolEngine.consumeApproved(approval.id, approval.toolId) else Result.failure(IllegalStateException("授权状态已失效"))
+                        val result = execution.fold(
+                            onSuccess = { payload -> AgentDeviceTools.handleSystemAction(context, payload) ?: "操作未能执行：系统未返回结果。" },
+                            onFailure = { "操作未执行：${it.message ?: "授权失败"}" }
+                        )
+                        appendAgentReply(context, messages, result)
+                        avatarReply = result
+                        avatarMood = if (result.startsWith("尚未执行") || result.startsWith("操作未执行")) "sad" else "happy"
+                        pendingToolApproval = null
+                    } else {
+                        appendAgentReply(context, messages, "授权已失效，Agent 任务没有执行该步骤。")
+                        pendingAgentPlan = null
+                        pendingToolApproval = null
+                    }
                 }) { Text("确认并执行") }
             },
             dismissButton = {
                 HyperCatTextButton(onClick = {
                     agentToolEngine.reject(approval.id)
                     pendingToolApproval = null
+                    pendingAgentPlan = null
                 }) { Text("取消") }
             }
         )
