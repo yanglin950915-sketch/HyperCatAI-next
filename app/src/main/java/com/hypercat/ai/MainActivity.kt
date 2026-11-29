@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package com.hypercat.ai
 
 import com.hypercat.ai.audio.OpenAiCompatibleStreamClient
@@ -50,10 +48,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Indication
-import androidx.compose.foundation.IndicationInstance
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -236,13 +235,13 @@ private fun drawerSectionRank(section: String): Int = when (section) {
     else -> 0
 }
 
-private object HyperCatNoIndication : Indication {
-    @Suppress("DEPRECATION")
-    @Composable
-    override fun rememberUpdatedInstance(interactionSource: InteractionSource): IndicationInstance =
-        object : IndicationInstance {
-            override fun ContentDrawScope.drawIndication() = drawContent()
+private object HyperCatNoIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): Modifier.Node =
+        object : Modifier.Node(), DrawModifierNode {
+            override fun ContentDrawScope.draw() = drawContent()
         }
+
+    override val inspectorInfo: InspectorInfo.() -> Unit = {}
 }
 
 private object HyperCatMotion {
