@@ -935,30 +935,17 @@ private fun shareChatText(context: Context, text: String, chooserTitle: String =
         Toast.makeText(context, "没有可分享的对话内容", Toast.LENGTH_SHORT).show()
         return
     }
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    val chooser = Intent.createChooser(sendIntent, chooserTitle)
-    // Launch the system Sharesheet for a result so Back returns to this Activity
-    // instead of treating the chooser as a fire-and-forget external activity.
-    var activity: android.app.Activity? = null
-    var current: Context? = context
-    while (current is android.content.ContextWrapper) {
-        if (current is android.app.Activity) {
-            activity = current
-            break
-        }
-        current = current.baseContext
-    }
+    // Launch the chooser from an in-task proxy so Back/cancel returns to chat
+    // even on OEM ROMs that mishandle chooser results for the Compose Activity.
     runCatching {
-        if (activity != null) activity.startActivityForResult(chooser, 0x4843)
-        else context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent(context, ShareChooserActivity::class.java).apply {
+            putExtra(ShareChooserActivity.EXTRA_TEXT, text)
+            putExtra(ShareChooserActivity.EXTRA_TITLE, chooserTitle)
+        })
     }.onFailure {
         Toast.makeText(context, "暂时无法打开系统分享面板：${it.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
     }
 }
-
 
 
 private data class GeneratedDownloadLink(val url: String, val isImage: Boolean)
@@ -2092,6 +2079,7 @@ private fun ChatPage(
     var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
+    var activeMessageSelectionText by remember { mutableStateOf<String?>(null) }
     var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
@@ -3203,10 +3191,11 @@ private fun ChatPage(
     }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
+    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionText != null || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
             showMessageActionMenu -> showMessageActionMenu = false
             showMessageShareDialog -> showMessageShareDialog = false
+            activeMessageSelectionText != null -> activeMessageSelectionText = null
             showFullScreenEditor -> showFullScreenEditor = false
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
@@ -3768,6 +3757,21 @@ private fun ChatPage(
                                 Text("将这条消息复制到剪贴板", color = Muted, fontSize = 10.sp)
                             }
                         }
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    activeMessageSelectionText = actionLine?.text
+                                    showMessageActionMenu = false
+                                }.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Outlined.TextFields, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(13.dp))
+                            Column {
+                                Text("选取文字", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("进入文字选择模式，可拖动选择并复制任意片段", color = Muted, fontSize = 10.sp)
+                            }
+                        }
                         if (actionLine?.fromUser == false) {
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -3800,6 +3804,38 @@ private fun ChatPage(
                                 Text("稍后可多选消息并统一分享", color = Muted, fontSize = 10.sp)
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+    activeMessageSelectionText?.let { selectableText ->
+        Dialog(
+            onDismissRequest = { activeMessageSelectionText = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(.92f).widthIn(max = 520.dp).heightIn(min = 220.dp, max = 560.dp),
+                color = Panel,
+                shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
+                shadowElevation = 24.dp
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("选取文字", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { activeMessageSelectionText = null }) { Text("完成") }
+                    }
+                    Text("长按文字并拖动选择范围，然后使用系统菜单复制。", color = Muted, fontSize = 11.sp)
+                    Spacer(Modifier.height(12.dp))
+                    SelectionContainer {
+                        Text(
+                            selectableText,
+                            color = MainText,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        )
                     }
                 }
             }
