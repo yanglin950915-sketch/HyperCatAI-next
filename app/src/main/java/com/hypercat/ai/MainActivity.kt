@@ -935,8 +935,28 @@ private fun shareChatText(context: Context, text: String, chooserTitle: String =
         Toast.makeText(context, "没有可分享的对话内容", Toast.LENGTH_SHORT).show()
         return
     }
-    val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
-    runCatching { context.startActivity(Intent.createChooser(intent, chooserTitle)) }
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    val chooser = Intent.createChooser(sendIntent, chooserTitle)
+    // Launch the system Sharesheet for a result so Back returns to this Activity
+    // instead of treating the chooser as a fire-and-forget external activity.
+    var activity: android.app.Activity? = null
+    var current: Context? = context
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) {
+            activity = current
+            break
+        }
+        current = current.baseContext
+    }
+    runCatching {
+        if (activity != null) activity.startActivityForResult(chooser, 0x4843)
+        else context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        Toast.makeText(context, "暂时无法打开系统分享面板：${it.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
+    }
 }
 
 
@@ -3332,9 +3352,10 @@ private fun ChatPage(
                             if (line.isSystemEvent && line.text.isNotBlank()) {
                                 Text(line.text, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                             } else if (line.text.isNotBlank()) {
-                                SelectionContainer {
-                                    MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
-                                }
+                                // Message long-press is reserved for the action menu; do not
+                                // nest SelectionContainer here, which steals the same gesture
+                                // and opens Android's text-selection toolbar.
+                                MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
                                 if (!line.fromUser) {
                                     val downloadableLinks = remember(line.text) { extractGeneratedDownloadLinks(line.text) }
                                     if (downloadableLinks.isNotEmpty()) {
@@ -3690,60 +3711,94 @@ private fun ChatPage(
         ) {
             Box(
                 Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = .10f))
+                    .background(Color.Black.copy(alpha = .34f))
                     .clickable { showMessageActionMenu = false },
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(.82f).widthIn(max = 340.dp),
+                    modifier = Modifier.fillMaxWidth(.84f).widthIn(max = 332.dp)
+                        .padding(horizontal = 4.dp)
+                        .clickable(enabled = false) { },
                     color = Panel,
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 20.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 26.dp,
                     border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)) {
                         Row(
-                            Modifier.fillMaxWidth().height(58.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
+                                    .background(Cyan.copy(alpha = .14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            }
+                            Spacer(Modifier.width(11.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("消息操作", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    actionLine?.text.orEmpty().replace("\\n", " ").take(54).ifBlank { "选择要执行的操作" },
+                                    color = Muted, fontSize = 11.sp, maxLines = 1
+                                )
+                            }
+                            TextButton(onClick = { showMessageActionMenu = false }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                                Text("关闭", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        HorizontalDivider(color = GlassBorder.copy(alpha = .8f))
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 7.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     actionLine?.let {
                                         clipboardManager.setText(AnnotatedString(it.text))
                                         Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
                                     }
                                     showMessageActionMenu = false
-                                }.padding(horizontal = 20.dp),
+                                }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(18.dp))
-                            Text("复制", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(13.dp))
+                            Column {
+                                Text("复制内容", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("将这条消息复制到剪贴板", color = Muted, fontSize = 10.sp)
+                            }
                         }
-                        HorizontalDivider(color = GlassBorder.copy(alpha = .65f))
                         if (actionLine?.fromUser == false) {
                             Row(
-                                Modifier.fillMaxWidth().height(58.dp)
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                     .clickable {
                                         pendingFollowUpContext = actionLine.text
                                         showMessageActionMenu = false
-                                    }.padding(horizontal = 20.dp),
+                                    }.padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.Send, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(18.dp))
-                                Text("追问", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Icon(Icons.Outlined.Send, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                                Spacer(Modifier.width(13.dp))
+                                Column {
+                                    Text("追问这条回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text("把这条回复作为上下文继续提问", color = Muted, fontSize = 10.sp)
+                                }
                             }
-                            HorizontalDivider(color = GlassBorder.copy(alpha = .65f))
                         }
                         Row(
-                            Modifier.fillMaxWidth().height(58.dp)
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     if (activeMessageActionIndex >= 0) selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
                                     showMessageActionMenu = false
-                                }.padding(horizontal = 20.dp),
+                                }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(18.dp))
-                            Text("加入分享", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Icon(Icons.Outlined.Share, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(13.dp))
+                            Column {
+                                Text("加入分享清单", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("稍后可多选消息并统一分享", color = Muted, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
