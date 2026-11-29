@@ -67,7 +67,7 @@ class AgentDocumentParser(private val context: Context) {
                 startPage = 1
                 endPage = document.numberOfPages
             }.getText(document)
-            val extracted = if (text.trim().length >= 24) text else text + "\\n" + runCatching { ocrPdfPages(bytes, document.numberOfPages) }.getOrElse {
+            val extracted = if (text.trim().length >= 24) text else text + "\n" + runCatching { ocrPdfPages(bytes, document.numberOfPages) }.getOrElse {
                 if (text.isBlank()) throw IllegalStateException("PDF 没有可提取文本，扫描页 OCR 也未能完成：${it.message}")
                 ""
             }
@@ -98,8 +98,8 @@ class AgentDocumentParser(private val context: Context) {
                                     30, TimeUnit.SECONDS
                                 )
                                 if (recognized.text.isNotBlank()) {
-                                    output.append("\\n[第 ${index + 1} 页 OCR]\\n")
-                                        .append(recognized.text).append('\\n')
+                                    output.append("\n[第 ${index + 1} 页 OCR]\n")
+                                        .append(recognized.text).append('\n')
                                 }
                             } finally { bitmap.recycle() }
                         }
