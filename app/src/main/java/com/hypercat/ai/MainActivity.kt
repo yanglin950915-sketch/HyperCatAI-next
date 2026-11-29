@@ -3765,7 +3765,7 @@ private fun ChatPage(
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.TextFields, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
                             Column {
                                 Text("选取文字", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
