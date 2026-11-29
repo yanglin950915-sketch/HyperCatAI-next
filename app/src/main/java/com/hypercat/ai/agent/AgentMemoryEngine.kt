@@ -32,8 +32,9 @@ data class AgentMemoryDraft(
 )
 
 /**
- * Local-first memory service. It never uploads memory and never treats an unverified
- * model inference as a confirmed user fact: callers must supply source and confidence.
+ * Local-first memory service. Storage stays on-device and has no background sync.
+ * The chat layer may selectively attach retrieved excerpts to a configured model request;
+ * callers must supply source and confidence rather than treating model inference as fact.
  */
 class AgentMemoryEngine(context: Context) {
     private val store = AgentLocalDataStore(context)
