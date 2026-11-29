@@ -126,6 +126,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
@@ -2080,6 +2082,8 @@ private fun ChatPage(
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
     var activeMessageSelectionIndex by remember { mutableIntStateOf(-1) }
+    var selectionTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    var selectedMessageText by remember { mutableStateOf("") }
     var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
@@ -3195,7 +3199,7 @@ private fun ChatPage(
         when {
             showMessageActionMenu -> showMessageActionMenu = false
             showMessageShareDialog -> showMessageShareDialog = false
-            activeMessageSelectionIndex >= 0 -> activeMessageSelectionIndex = -1
+            activeMessageSelectionIndex >= 0 -> { activeMessageSelectionIndex = -1; selectedMessageText = "" }
             // Back from message multi-select mode returns to the normal conversation.
             selectedMessageIndices.isNotEmpty() -> selectedMessageIndices = emptySet()
             showFullScreenEditor -> showFullScreenEditor = false
@@ -3346,9 +3350,24 @@ private fun ChatPage(
                                 // Only the explicitly selected message becomes selectable;
                                 // selection happens directly on the original chat bubble.
                                 if (activeMessageSelectionIndex == messageIndex) {
-                                    SelectionContainer {
-                                        MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
-                                    }
+                                    BasicTextField(
+                                        value = selectionTextFieldValue,
+                                        onValueChange = { value ->
+                                            selectionTextFieldValue = value
+                                            val range = value.selection
+                                            val start = minOf(range.start, range.end).coerceIn(0, value.text.length)
+                                            val end = maxOf(range.start, range.end).coerceIn(start, value.text.length)
+                                            selectedMessageText = value.text.substring(start, end)
+                                        },
+                                        readOnly = true,
+                                        textStyle = androidx.compose.ui.text.TextStyle(
+                                            color = if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText,
+                                            fontSize = 14.sp,
+                                            lineHeight = 20.sp
+                                        ),
+                                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.Transparent),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 } else {
                                     MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
                                 }
@@ -3547,6 +3566,25 @@ private fun ChatPage(
                                 }
                                 Text("上滑查看全部", color = Muted, fontSize = 10.sp, modifier = Modifier.clickable { dismissKeyboard(); photoPicker.launch("image/*") })
                             }
+                        }
+                    }
+                }
+            }
+            if (activeMessageSelectionIndex >= 0 && selectedMessageText.isNotBlank()) {
+                Surface(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shadowElevation = 4.dp) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(selectedMessageText.replace("\\n", " ").take(96), color = MainText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { activeMessageSelectionIndex = -1; selectedMessageText = "" }, modifier = Modifier.size(30.dp)) { Text("×", color = Muted, fontSize = 20.sp) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedButton(onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("复制", fontSize = 12.sp) }
+                            OutlinedButton(onClick = {
+                                val spoken = speechText(selectedMessageText)
+                                if (spoken.isNotBlank()) { cloudSpeechJob?.cancel(); speechEngine.stop(); speechEngine.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "hypercat-selection-" + System.nanoTime()) }
+                            }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
+                            OutlinedButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
+                            OutlinedButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -3767,6 +3805,9 @@ private fun ChatPage(
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .clickable {
+                                    val targetText = messages.getOrNull(activeMessageActionIndex)?.text.orEmpty()
+                                    selectionTextFieldValue = TextFieldValue(targetText, selection = TextRange(0, 0))
+                                    selectedMessageText = ""
                                     activeMessageSelectionIndex = activeMessageActionIndex
                                     showMessageActionMenu = false
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
