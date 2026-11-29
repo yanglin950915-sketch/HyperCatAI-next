@@ -4553,8 +4553,44 @@ private fun AvatarSettingsPage(
             }
         }
         if (selectedAvatarCategory.isBlank()) {
-            Text("角色、外观与背屏体验，分开管理。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 17.dp, top = 5.dp, bottom = 16.dp))
-            SettingsAction("◉", "形象与资料", "切换角色、预览互动、设置名称与性格") { selectedAvatarCategory = "形象与资料" }
+            Text("角色、外观与背屏体验，分开管理。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 17.dp, top = 5.dp, bottom = 14.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).clickable { onAvatarInteraction("avatar_touch") },
+                color = Panel,
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(148.dp).clip(RoundedCornerShape(20.dp)).background(avatarColor(mainAvatarBackgroundColor)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false) { action, _ -> onAvatarInteraction(action) }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(avatarName, color = MainText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            when (avatarMood) {
+                                "happy" -> "心情愉快 · 正在陪伴你"
+                                "thinking" -> "正在思考"
+                                "sad" -> "需要一点安慰"
+                                "sleepy" -> "休息中"
+                                else -> "在线 · 随时可以互动"
+                            },
+                            color = Muted, fontSize = 11.sp
+                        )
+                        Text("点击角色即可互动", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        if (rearAvatarEnabled) Text("背屏投放已开启", color = Color(0xFF61C79A), fontSize = 10.sp)
+                    }
+                }
+            }
+            SettingsSectionHeader("角色管理", "先看角色，再进入对应设置")
+            SettingsListGroup {
+                SettingsAction("◉", "形象与资料", "切换角色、预览互动、设置名称与性格") { selectedAvatarCategory = "形象与资料" }
+                SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
+                SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
+            }
             SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
             SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
         } else {
