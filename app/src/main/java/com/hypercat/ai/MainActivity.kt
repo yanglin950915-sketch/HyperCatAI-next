@@ -1726,8 +1726,10 @@ private fun HyperCatApp() {
                                                             "device_action" to { args ->
                                                                 val command = args.optString("command").trim()
                                                                 require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
-                                                                AgentDeviceTools.handleSystemAction(context, command)
-                                                                    ?: error("不支持该手机操作命令")
+                                                                withContext(Dispatchers.Main.immediate) {
+                                                                    AgentDeviceTools.handleSystemAction(context, command)
+                                                                        ?: error("不支持该手机操作命令")
+                                                                }
                                                             }
                                                         ),
                                                         postconditionVerifiers = mapOf(
@@ -2290,7 +2292,9 @@ private fun HyperCatApp() {
                                     "device_action" to { args ->
                                         val command = args.optString("command").trim()
                                         require(command.isNotBlank() && command.length <= 120) { "手机操作命令无效" }
-                                        AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
+                                        withContext(Dispatchers.Main.immediate) {
+                                            AgentDeviceTools.handleSystemAction(context, command) ?: error("不支持该手机操作命令")
+                                        }
                                     }
                                 ),
                                 postconditionVerifiers = mapOf(
