@@ -1,6 +1,15 @@
 package com.hypercat.ai.agent
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import java.io.File
+import java.util.concurrent.TimeUnit
 import android.net.Uri
 import android.util.Xml
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -58,7 +67,49 @@ class AgentDocumentParser(private val context: Context) {
                 startPage = 1
                 endPage = document.numberOfPages
             }.getText(document)
-            return ParsedAgentDocument("", text, "application/pdf", document.numberOfPages)
+            val extracted = if (text.trim().length >= 24) text else text + "\\n" + runCatching { ocrPdfPages(bytes, document.numberOfPages) }.getOrElse {
+                if (text.isBlank()) throw IllegalStateException("PDF 没有可提取文本，扫描页 OCR 也未能完成：${it.message}")
+                ""
+            }
+            return ParsedAgentDocument("", extracted, "application/pdf", document.numberOfPages)
+        }
+    }
+
+    /** OCR fallback for image-only/scanned PDFs, performed entirely on-device. */
+    private fun ocrPdfPages(bytes: ByteArray, pageCount: Int): String {
+        require(pageCount in 1..80) { "扫描版 PDF 超过 80 页，请先拆分文件" }
+        val temp = File.createTempFile("hypercat-ocr-", ".pdf", context.cacheDir)
+        temp.writeBytes(bytes)
+        val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+        return try {
+            val output = StringBuilder()
+            ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { renderer ->
+                    for (index in 0 until renderer.pageCount) {
+                        renderer.openPage(index).use { page ->
+                            val scale = minOf(1.0f, 1800f / maxOf(page.width, page.height).toFloat())
+                            val width = (page.width * scale).toInt().coerceAtLeast(1)
+                            val height = (page.height * scale).toInt().coerceAtLeast(1)
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            try {
+                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                val recognized = Tasks.await(
+                                    recognizer.process(InputImage.fromBitmap(bitmap, 0)),
+                                    30, TimeUnit.SECONDS
+                                )
+                                if (recognized.text.isNotBlank()) {
+                                    output.append("\\n[第 ${index + 1} 页 OCR]\\n")
+                                        .append(recognized.text).append('\\n')
+                                }
+                            } finally { bitmap.recycle() }
+                        }
+                    }
+                }
+            }
+            output.toString()
+        } finally {
+            runCatching { recognizer.close() }
+            runCatching { temp.delete() }
         }
     }
 
