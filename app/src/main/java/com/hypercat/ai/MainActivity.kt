@@ -1087,7 +1087,7 @@ private fun HyperCatApp() {
     var ttsLanguage by remember { mutableStateOf("zh-CN") }
     var ttsRate by remember { mutableFloatStateOf(1.0f) }
     var ttsPitch by remember { mutableFloatStateOf(1.0f) }
-    var ttsMode by remember { mutableStateOf("system") }
+    var ttsMode by remember { mutableStateOf("cloud") }
     var ttsProfileName by remember { mutableStateOf("") }
     var ttsEndpoint by remember { mutableStateOf("") }
     var ttsApiKey by remember { mutableStateOf("") }
@@ -1264,7 +1264,7 @@ private fun HyperCatApp() {
         ttsLanguage = prefs.getString("tts_language", "zh-CN") ?: "zh-CN"
         ttsRate = prefs.getFloat("tts_rate", 1.0f).coerceIn(0.6f, 1.6f)
         ttsPitch = prefs.getFloat("tts_pitch", 1.0f).coerceIn(0.7f, 1.4f)
-        ttsMode = prefs.getString("tts_mode", "system") ?: "system"
+        ttsMode = "cloud" // HyperCat does not bundle a system voice; TTS is cloud-model-only.
         ttsProfileName = prefs.getString("tts_profile_name", "") ?: ""
         ttsEndpoint = prefs.getString("tts_endpoint", "") ?: ""
         ttsApiKey = prefs.getString("tts_api_key", "") ?: ""
@@ -1765,14 +1765,14 @@ private fun HyperCatApp() {
                             onDeleteProfile = { p -> modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
                             onAddTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; ttsProfiles.add(0,p); val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply() },
                             onSelectTtsProfile = { p -> ttsProfileName=p.name; ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; ttsModel=p.model; ttsVoice=p.voice; chatPrefs.edit().putString("tts_profile_name",p.name).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).putString("tts_model",p.model).putString("tts_voice",p.voice).apply() },
-                            onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="system"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","system").apply() } },
+                            onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="cloud"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","cloud").apply() } },
                             endpoint = endpoint, onEndpoint = { endpoint = it; saved = false },
                             model = model, onModel = { model = it; saved = false },
                             apiKey = apiKey, onApiKey = { apiKey = it; saved = false },
                             ttsLanguage = ttsLanguage, onTtsLanguage = { ttsLanguage = it; chatPrefs.edit().putString("tts_language", it).apply() },
                             ttsRate = ttsRate, onTtsRate = { ttsRate = it; chatPrefs.edit().putFloat("tts_rate", it).apply() },
                             ttsPitch = ttsPitch, onTtsPitch = { ttsPitch = it; chatPrefs.edit().putFloat("tts_pitch", it).apply() },
-                    ttsMode = ttsMode, onTtsMode = { ttsMode = it; chatPrefs.edit().putString("tts_mode", it).apply() },
+                    ttsMode = "cloud", onTtsMode = { ttsMode = "cloud"; chatPrefs.edit().putString("tts_mode", "cloud").apply() },
                     ttsProfileName = ttsProfileName, onTtsProfileName = { ttsProfileName = it; chatPrefs.edit().putString("tts_profile_name", it).apply() },
                     ttsEndpoint = ttsEndpoint, onTtsEndpoint = { ttsEndpoint=it; chatPrefs.edit().putString("tts_endpoint",it).apply() },
                     ttsApiKey = ttsApiKey, onTtsApiKey = { ttsApiKey=it; chatPrefs.edit().putString("tts_api_key",it).apply() },
@@ -1851,14 +1851,14 @@ private fun HyperCatApp() {
                     onDeleteProfile = { p -> modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
                     onAddTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; ttsProfiles.add(0,p); val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply() },
                             onSelectTtsProfile = { p -> ttsProfileName=p.name; ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; ttsModel=p.model; ttsVoice=p.voice; chatPrefs.edit().putString("tts_profile_name",p.name).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).putString("tts_model",p.model).putString("tts_voice",p.voice).apply() },
-                    onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="system"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","system").apply() } },
+                    onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="cloud"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","cloud").apply() } },
                     endpoint = endpoint, onEndpoint = { endpoint = it; saved = false },
                     model = model, onModel = { model = it; saved = false },
                     apiKey = apiKey, onApiKey = { apiKey = it; saved = false },
                     ttsLanguage = ttsLanguage, onTtsLanguage = { ttsLanguage = it; chatPrefs.edit().putString("tts_language", it).apply() },
                     ttsRate = ttsRate, onTtsRate = { ttsRate = it; chatPrefs.edit().putFloat("tts_rate", it).apply() },
                     ttsPitch = ttsPitch, onTtsPitch = { ttsPitch = it; chatPrefs.edit().putFloat("tts_pitch", it).apply() },
-                    ttsMode = ttsMode, onTtsMode = { ttsMode = it; chatPrefs.edit().putString("tts_mode", it).apply() },
+                    ttsMode = "cloud", onTtsMode = { ttsMode = "cloud"; chatPrefs.edit().putString("tts_mode", "cloud").apply() },
                     ttsProfileName = ttsProfileName, onTtsProfileName = { ttsProfileName = it; chatPrefs.edit().putString("tts_profile_name", it).apply() },
                     ttsEndpoint = ttsEndpoint, onTtsEndpoint = { ttsEndpoint=it; chatPrefs.edit().putString("tts_endpoint",it).apply() },
                     ttsApiKey = ttsApiKey, onTtsApiKey = { ttsApiKey=it; chatPrefs.edit().putString("tts_api_key",it).apply() },
@@ -5106,9 +5106,8 @@ private fun SettingsPage(
                         Text("语音合成 TTS · ${ttsProfiles.size}", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { openModelEditor("TTS", modelValue = ttsModel, voiceValue = ttsVoice) }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增 TTS 模型", tint = Cyan) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        FilterChip(selected = ttsMode == "system", onClick = { onTtsMode("system") }, label = { Text("系统语音") })
-                        FilterChip(selected = ttsMode == "cloud", onClick = { onTtsMode("cloud") }, label = { Text("云端模型 TTS") })
+                    Surface(color = ActionAccentDeep, shape = RoundedCornerShape(10.dp)) {
+                        Text("仅支持云端语音模型 · HyperCat 不内置系统语音", color = ActionAccent, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     ttsProfiles.forEach { item ->
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("TTS", item.name, item.endpoint, item.apiKey, item.model, voiceValue = item.voice) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -5116,7 +5115,7 @@ private fun SettingsPage(
                             RadioButton(selected = pendingTtsName == item.name, onClick = { pendingTtsName = item.name })
                         }
                     }
-                    Text("系统语音无需配置模型；云端 TTS 参数在编辑弹窗中设置。", color = Muted, fontSize = 10.sp)
+                    Text("添加并选择云端 TTS 模型后即可使用语音合成；未配置时不会调用系统语音代替。", color = Muted, fontSize = 10.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("语速", color = MainText, fontSize = 12.sp, modifier = Modifier.width(52.dp))
                         HyperCatSlider(value = ttsRate, onValueChange = onTtsRate, valueRange = 0.6f..1.6f, modifier = Modifier.weight(1f))
