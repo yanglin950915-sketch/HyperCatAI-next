@@ -2011,7 +2011,7 @@ private fun SelectableMarkdownMessage(
                 post {
                     requestFocus()
                     if (length() > 0) {
-                        setSelection(0, length())
+                        selectAll()
                     }
                 }
             }
