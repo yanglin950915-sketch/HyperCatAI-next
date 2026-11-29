@@ -116,14 +116,18 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             .ifBlank { "我收到你的互动啦！再和我说说话吧。" }
     }
 
-    private fun eventPrompt(action: String, text: String): String? = when (action) {
-        "avatar_touch", "avatar_happy" -> "[背屏互动：用户摸了摸虚拟形象，请自然回应。]"
-        "avatar_long_press" -> "[背屏互动：用户长按虚拟形象，想开始聊天，请主动邀请用户交流。]"
-        "avatar_drag" -> "[背屏互动：用户在背屏上拖动了虚拟形象，请用轻松可爱的语气回应这次互动。]"
-        "avatar_thinking" -> "[背屏互动：用户点击思考，请给出一句简短回应。]"
-        "avatar_rest" -> "[背屏互动：用户让你休息，请温柔回应。]"
-        "avatar_voice" -> text.takeIf { it.isNotBlank() }
-        else -> null
+    private fun eventPrompt(action: String, text: String): String? {
+        val source = if (text.startsWith("[互动]")) "互动" else "背屏互动"
+        val location = if (source == "互动") "应用内" else "背屏"
+        return when (action) {
+            "avatar_touch", "avatar_happy" -> "[$source：用户在${location}摸了摸虚拟形象，请自然回应。]"
+            "avatar_long_press" -> "[$source：用户在${location}长按虚拟形象，想开始聊天，请主动邀请用户交流。]"
+            "avatar_drag" -> "[$source：用户在${location}拖动了虚拟形象，请用轻松可爱的语气回应这次互动。]"
+            "avatar_thinking" -> "[$source：用户在${location}点击思考，请给出一句简短回应。]"
+            "avatar_rest" -> "[$source：用户在${location}让你休息，请温柔回应。]"
+            "avatar_voice" -> text.takeIf { it.isNotBlank() }
+            else -> null
+        }
     }
 
     companion object {
