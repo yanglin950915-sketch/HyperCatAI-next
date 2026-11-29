@@ -4863,7 +4863,7 @@ private fun SettingsPage(
         Spacer(Modifier.height(16.dp))
         SettingsSectionHeader("模型与服务", "按你要完成的事情配置模型，不需要先理解技术名词。")
         Spacer(Modifier.height(10.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+        SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("你想让 HyperCat 做什么？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text("每个用途可以使用不同服务商；配置完成后点击保存即可。", color = Muted, fontSize = 10.sp)
@@ -5028,15 +5028,16 @@ private fun SettingsPage(
         }
         Spacer(Modifier.height(22.dp))
         SettingsSectionHeader("天气服务", "选择天气数据来源，配置会独立保存。")
-        Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+        SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("openmeteo" to "原有天气", "amap" to "高德地图", "caiyun" to "彩云天气").forEach { (id, label) ->
-                        FilterChip(selected = weatherProvider == id, onClick = {
-                            weatherProvider = id
-                            prefs.edit().putString("weather_provider", id).apply()
-                        }, modifier = Modifier.weight(1f), label = { Text(label, fontSize = 11.sp, maxLines = 1) })
-                    }
+                SettingsAction("☼", "原有天气", if (weatherProvider == "openmeteo") "当前使用 · 无需 API Key" else "无需 API Key") {
+                    weatherProvider = "openmeteo"; prefs.edit().putString("weather_provider", "openmeteo").apply()
+                }
+                SettingsAction("⌖", "高德地图", if (weatherProvider == "amap") "当前使用 · 需配置 Web 服务 Key" else "需配置 Web 服务 Key") {
+                    weatherProvider = "amap"; prefs.edit().putString("weather_provider", "amap").apply()
+                }
+                SettingsAction("☁", "彩云天气", if (weatherProvider == "caiyun") "当前使用 · 需配置天气 Token" else "需配置天气 Token") {
+                    weatherProvider = "caiyun"; prefs.edit().putString("weather_provider", "caiyun").apply()
                 }
                 when (weatherProvider) {
                     "amap" -> {
@@ -5062,18 +5063,12 @@ private fun SettingsPage(
         Spacer(Modifier.height(18.dp))
         SettingsSectionHeader("外观与主题", "跟随系统、按时间切换，或固定浅色与深色。")
         Spacer(Modifier.height(10.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+        SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("system" to "系统", "time" to "定时").forEach { (mode, label) ->
-                        FilterChip(selected = themeMode == mode, onClick = { onThemeMode(mode) }, modifier = Modifier.weight(1f), label = { Text(label, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) })
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("light" to "☀ 浅色", "dark" to "☾ 深色").forEach { (mode, label) ->
-                        FilterChip(selected = themeMode == mode, onClick = { onThemeMode(mode) }, modifier = Modifier.weight(1f), label = { Text(label, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) })
-                    }
-                }
+                SettingsAction("◉", "跟随系统", if (themeMode == "system") "当前使用" else "外观与手机系统保持一致") { onThemeMode("system") }
+                SettingsAction("◷", "定时切换", if (themeMode == "time") "当前使用 · 07:00 浅色 / 19:00 深色" else "每天 07:00 切换浅色，19:00 切换深色") { onThemeMode("time") }
+                SettingsAction("☀", "固定浅色", if (themeMode == "light") "当前使用" else "始终使用浅色外观") { onThemeMode("light") }
+                SettingsAction("☾", "固定深色", if (themeMode == "dark") "当前使用" else "始终使用深色外观") { onThemeMode("dark") }
                 Text(if (themeMode == "time") "自动规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前跟随手机系统外观" else if (themeMode == "light") "已固定为浅色外观" else "已固定为深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
             }
         }
@@ -5087,7 +5082,7 @@ private fun SettingsPage(
             Triple("security_identity_delegate", "身份委托控制", "控制是否允许 Agent、插件或技能在用户明确授权的范围内代为执行操作。委托应限定具体任务、资源和有效范围；敏感操作再次确认，不应把 API Key、登录密码、短信验证码或系统账号凭据交给技能。"),
             Triple("security_resource_access", "应用和资源访问控制", "管理相机、麦克风、位置、附件、剪贴板及应用内数据等资源的调用边界。按功能逐项授权，只在任务需要时请求系统权限，并说明用途；用户可以关闭应用内授权或通过 Android 设置撤销系统权限。")
         )
-        Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+        SettingsListGroup {
             Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp)) {
                 securityItems.forEach { (key, title, description) ->
                     var granted by rememberSaveable(key) { mutableStateOf(prefs.getBoolean(key, false)) }
