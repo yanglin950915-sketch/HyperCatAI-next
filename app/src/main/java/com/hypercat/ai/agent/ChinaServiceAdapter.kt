@@ -3,6 +3,8 @@ package com.hypercat.ai.agent
 import android.content.Context
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.Locale
@@ -58,28 +60,32 @@ internal object ChinaServiceAdapter {
     fun webSearch(context: Context, args: JSONObject): String {
         val query = args.optString("query").trim()
         require(query.length in 2..200) { "搜索词长度须为 2～200 字" }
-        val selected = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-            .getString("search_provider", "auto") ?: "auto"
+        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val selected = prefs.getString("search_provider", "auto") ?: "auto"
+        val keys = mapOf(
+            "baidu" to prefs.getString("search_baidu_api_key", "").orEmpty().trim(),
+            "360" to prefs.getString("search_360_api_key", "").orEmpty().trim(),
+            "bocha" to prefs.getString("search_bocha_api_key", "").orEmpty().trim()
+        )
         val providers = when (selected) {
-            "bing_cn" -> listOf("bing_cn")
-            "duckduckgo" -> listOf("duckduckgo")
-            else -> listOf("bing_cn", "duckduckgo")
+            "baidu", "360", "bocha", "bing_cn", "duckduckgo" -> listOf(selected)
+            else -> buildList {
+                listOf("baidu", "360", "bocha").forEach { if (keys[it].orEmpty().isNotBlank()) add(it) }
+                add("bing_cn")
+                add("duckduckgo")
+            }
         }
         val errors = mutableListOf<String>()
         for (provider in providers) {
             try {
-                val results = if (provider == "bing_cn") bingSearch(query) else duckDuckGoSearch(query)
-                if (results.isNotEmpty()) {
-                    return buildString {
-                        append("网页搜索：").append(query).append('\n')
-                        results.take(5).forEachIndexed { index, item ->
-                            append(index + 1).append(". ").append(item.first)
-                                .append("\n来源：").append(item.second).append('\n')
-                        }
-                        append("搜索来源：").append(if (provider == "bing_cn") "Bing 中国版" else "DuckDuckGo")
-                        append("\n说明：以上为公开搜索结果链接，请打开原网页核实细节与时效。")
-                    }
+                val results = when (provider) {
+                    "baidu" -> baiduSearch(query, keys["baidu"].orEmpty())
+                    "360" -> search360(query, keys["360"].orEmpty())
+                    "bocha" -> bochaSearch(query, keys["bocha"].orEmpty())
+                    "bing_cn" -> bingSearch(query)
+                    else -> duckDuckGoSearch(query)
                 }
+                if (results.isNotEmpty()) return formatSearchResults(query, provider, results)
                 errors += "$provider: 没有可用结果"
             } catch (error: Exception) {
                 errors += "$provider: ${error.message ?: "请求失败"}"
@@ -87,6 +93,105 @@ internal object ChinaServiceAdapter {
             }
         }
         error("网页搜索暂不可用：${errors.joinToString("；")}")
+    }
+
+    private data class WebResult(val title: String, val url: String, val snippet: String = "", val date: String = "")
+
+    private fun formatSearchResults(query: String, provider: String, results: List<WebResult>): String {
+        val providerName = when (provider) {
+            "baidu" -> "百度千帆搜索"
+            "360" -> "360 智搜"
+            "bocha" -> "博查搜索"
+            "bing_cn" -> "Bing 中国版"
+            else -> "DuckDuckGo"
+        }
+        return buildString {
+            append("网页搜索：").append(query).append('\\n')
+            results.take(8).forEachIndexed { index, item ->
+                append(index + 1).append(". ").append(item.title)
+                if (item.date.isNotBlank()) append("（").append(item.date).append("）")
+                append("\\n来源：").append(item.url)
+                if (item.snippet.isNotBlank()) append("\\n摘要：").append(item.snippet.take(500))
+                append('\\n')
+            }
+            append("搜索来源：").append(providerName)
+            append("\\n说明：以上为公开搜索结果，请打开原网页核实细节与时效。")
+        }
+    }
+
+    private fun baiduSearch(query: String, apiKey: String): List<WebResult> {
+        require(apiKey.isNotBlank()) { "请先配置百度千帆 API Key" }
+        val body = JSONObject()
+            .put("messages", org.json.JSONArray().put(JSONObject().put("role", "user").put("content", query.take(72))))
+            .put("search_source", "baidu_search_v2")
+            .put("edition", "standard")
+            .put("resource_type_filter", org.json.JSONArray().put(JSONObject().put("type", "web").put("top_k", 8)))
+            .toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder().url("https://qianfan.baidubce.com/v2/ai_search/web_search")
+            .header("Authorization", "Bearer $apiKey")
+            .header("Content-Type", "application/json")
+            .post(body).build()
+        return executeJson(request).let { parseWebResults(it) }
+    }
+
+    private fun search360(query: String, apiKey: String): List<WebResult> {
+        require(apiKey.isNotBlank()) { "请先配置 360 智搜 API Key" }
+        val url = "https://api.360.cn/v2/mwebsearch?q=${enc(query)}&ref_prom=aiso-sr&sid=${java.util.UUID.randomUUID()}"
+        val request = Request.Builder().url(url)
+            .header("Authorization", "Bearer $apiKey")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 HyperCatAI/1.0")
+            .get().build()
+        return executeJson(request).let { parseWebResults(it) }
+    }
+
+    private fun bochaSearch(query: String, apiKey: String): List<WebResult> {
+        require(apiKey.isNotBlank()) { "请先配置博查搜索 API Key" }
+        val body = JSONObject().put("query", query).put("summary", true).put("count", 8)
+            .toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder().url("https://api.bochaai.com/v1/web-search")
+            .header("Authorization", "Bearer $apiKey")
+            .header("Content-Type", "application/json")
+            .post(body).build()
+        return executeJson(request).let { parseWebResults(it) }
+    }
+
+    private fun executeJson(request: Request): JSONObject {
+        client.newCall(request).execute().use { response ->
+            val payload = response.body?.string()?.take(1_500_000).orEmpty()
+            if (!response.isSuccessful) error("HTTP ${response.code}: ${payload.take(240)}")
+            require(payload.isNotBlank()) { "服务返回空内容" }
+            val json = JSONObject(payload)
+            if (json.has("error") || (json.has("code") && json.optString("code").isNotBlank() && json.optString("code") != "0")) {
+                error(json.optString("message", json.optString("error", "服务返回错误")))
+            }
+            return json
+        }
+    }
+
+    private fun parseWebResults(root: JSONObject): List<WebResult> {
+        val found = linkedMapOf<String, WebResult>()
+        fun walk(value: Any?, depth: Int) {
+            if (depth > 8 || found.size >= 20 || value == null || value == JSONObject.NULL) return
+            when (value) {
+                is JSONObject -> {
+                    val title = value.optString("title").ifBlank { value.optString("name") }
+                    val url = value.optString("url").ifBlank { value.optString("link") }
+                        .ifBlank { value.optString("purl") }
+                    if (title.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://"))) {
+                        val snippet = value.optString("snippet").ifBlank {
+                            value.optString("summary").ifBlank { value.optString("summary_ai").ifBlank { value.optString("content") } }
+                        }
+                        val date = value.optString("date").ifBlank { value.optString("datePublished") }
+                        found.putIfAbsent(url, WebResult(title, url, snippet, date))
+                    }
+                    val keys = arrayOf("references", "webPages", "value", "data", "results", "items", "result", "list")
+                    keys.forEach { key -> if (value.has(key)) walk(value.opt(key), depth + 1) }
+                }
+                is org.json.JSONArray -> for (i in 0 until value.length()) walk(value.opt(i), depth + 1)
+            }
+        }
+        walk(root, 0)
+        return found.values.take(8)
     }
 
     private fun amapWeather(location: String, key: String): String {
