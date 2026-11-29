@@ -1194,6 +1194,19 @@ private fun HyperCatApp() {
     val messages = remember { mutableStateListOf<ChatLine>() }
     var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
     var pendingAgentPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
+    LaunchedEffect(Unit) {
+        val restoredPlan = withContext(Dispatchers.IO) {
+            agentPlanStore.pending().firstOrNull { it.status.name == "WAITING_APPROVAL" }
+        }
+        if (restoredPlan != null) {
+            val approvalId = restoredPlan.steps.firstOrNull { it.status.name == "WAITING_APPROVAL" }?.approvalId
+            val restoredApproval = agentToolEngine.pendingApprovals().firstOrNull { it.id == approvalId }
+            if (restoredApproval != null) {
+                pendingAgentPlan = restoredPlan
+                pendingToolApproval = restoredApproval
+            }
+        }
+    }
     var pendingMemorySuggestions by remember { mutableStateOf(emptyList<AgentMemoryDraft>()) }
     var agentAutoReadPending by remember { mutableStateOf(false) }
     var agentAutoReadTargetIndex by remember { mutableIntStateOf(-1) }
