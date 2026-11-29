@@ -2180,12 +2180,6 @@ private fun ChatPage(
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> selectedFiles = (selectedFiles + uris).distinct() }
     var showComposerActions by remember { mutableStateOf(false) }
     val expandedEditorFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(showFullScreenEditor) {
-        if (showFullScreenEditor) {
-            expandedEditorFocusRequester.requestFocus()
-            keyboardController?.show()
-        }
-    }
     var composerMenuBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     var recentPhotoUris by remember { mutableStateOf(emptyList<Uri>()) }
     val galleryPermissions = remember {
@@ -2218,6 +2212,12 @@ private fun ChatPage(
         }
     }
     var showFullScreenEditor by remember { mutableStateOf(false) }
+    LaunchedEffect(showFullScreenEditor) {
+        if (showFullScreenEditor) {
+            expandedEditorFocusRequester.requestFocus()
+            drawerKeyboardController?.show()
+        }
+    }
     val latestOnSend by rememberUpdatedState(onSend)
     val latestOnDraft by rememberUpdatedState(onDraft)
     val latestDraft by rememberUpdatedState(draft)
