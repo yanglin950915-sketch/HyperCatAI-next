@@ -1212,6 +1212,13 @@ private fun HyperCatApp() {
         mutableStateOf(chatPrefs.getString("recent_chat_titles", "")?.split("||")?.filter { it.isNotBlank() } ?: emptyList())
     }
     var currentSessionTitle by remember { mutableStateOf("") }
+    fun ensureInteractionSession(title: String) {
+        if (currentSessionTitle.isBlank()) {
+            currentSessionTitle = title
+            recentPrompts = (listOf(title) + recentPrompts.filterNot { it == title }).take(12)
+            chatPrefs.edit().putString("recent_chat_titles", recentPrompts.joinToString("||")).apply()
+        }
+    }
     LaunchedEffect(messages.size, currentSessionTitle) {
         if (currentSessionTitle.isNotBlank() && messages.isNotEmpty()) {
             chatPrefs.edit().putString("chat_session_$currentSessionTitle", serializeChatHistory(messages)).apply()
@@ -1285,6 +1292,7 @@ private fun HyperCatApp() {
         hasObservedRearAvatarSnapshot = true
         if (rearAvatarState.updatedAt > 0L) {
             if (!isInitialPersistedSnapshot && rearAvatarState.userText.startsWith("[背屏互动")) {
+                ensureInteractionSession("背屏互动")
                 messages.add(ChatLine("[背屏互动] 背屏与虚拟形象互动", fromUser = false, isSystemEvent = true))
             }
             avatarName = rearAvatarState.avatarName
@@ -1301,7 +1309,7 @@ private fun HyperCatApp() {
                     rearAvatarState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了一次互动"
                     else -> rearAvatarState.userText.trim()
                 }
-                // Rear-avatar interaction events stay in avatar state and are never appended to Agent chat.
+                // Keep the full avatar reply in avatar state; only a concise [背屏互动] marker enters the Agent transcript.
             }
             avatarReply = rearAvatarState.reply
             if (rearAvatarState.userText.startsWith("[背屏互动") && rearAvatarState.reply.isNotBlank() && rearAvatarState.reply !in transientRearFeedback) {
@@ -1430,6 +1438,7 @@ private fun HyperCatApp() {
                     currentSessionTitle = currentSessionTitle,
                     onAvatarInteraction = { action ->
                         if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
+                            ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                             isThinking = true
                             avatarInteractionReply = ""
@@ -1677,7 +1686,8 @@ private fun HyperCatApp() {
                                 },
                             onAvatarInteraction = { action ->
                                 if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
-                                    messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                                    ensureInteractionSession("虚拟形象互动")
+                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                     isThinking = true
                                     avatarInteractionReply = ""
                                     avatarInteractionReplyId = System.currentTimeMillis()
@@ -1723,7 +1733,8 @@ private fun HyperCatApp() {
                                  },
                              onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
-                                     messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                                     ensureInteractionSession("虚拟形象互动")
+                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
                                  RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
@@ -1808,7 +1819,8 @@ private fun HyperCatApp() {
                         },
                     onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
-                                     messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
+                                     ensureInteractionSession("虚拟形象互动")
+                            messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
                                  RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
