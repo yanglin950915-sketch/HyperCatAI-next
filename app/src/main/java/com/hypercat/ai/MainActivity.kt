@@ -1435,7 +1435,7 @@ private fun HyperCatApp() {
                             avatarInteractionReply = ""
                             avatarInteractionReplyId = System.currentTimeMillis()
                         }
-                        RearAgentInteractionDispatcher.enqueue(context, action)
+                        RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                     },
                     onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "小橘" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
                     modelProfiles = modelProfiles.toList(), ttsProfiles = ttsProfiles.toList(), activeModel = model.ifBlank { "未选择模型" },
@@ -1682,7 +1682,7 @@ private fun HyperCatApp() {
                                     avatarInteractionReply = ""
                                     avatarInteractionReplyId = System.currentTimeMillis()
                                 }
-                                RearAgentInteractionDispatcher.enqueue(context, action)
+                                RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                             },
                             onAvatarNameChange = { value ->
                                 val clean = value.trim().take(16).ifBlank { "小橘" }
@@ -1725,7 +1725,7 @@ private fun HyperCatApp() {
                                  if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
                                      messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
-                                 RearAgentInteractionDispatcher.enqueue(context, action)
+                                 RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
                              rearProjectionStatus = rearProjectionStatus,
                              onAvatarNameChange = { value ->
@@ -1810,7 +1810,7 @@ private fun HyperCatApp() {
                                  if (action in setOf("avatar_touch", "avatar_long_press", "avatar_drag")) {
                                      messages.add(ChatLine("[互动] 与虚拟形象互动", fromUser = false, isSystemEvent = true))
                                  }
-                                 RearAgentInteractionDispatcher.enqueue(context, action)
+                                 RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
                     rearProjectionStatus = rearProjectionStatus,
                     onAvatarNameChange = { value ->
