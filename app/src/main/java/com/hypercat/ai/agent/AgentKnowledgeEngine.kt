@@ -70,7 +70,12 @@ class AgentKnowledgeEngine(context: Context) {
             val bodyMatches = terms.count { bodyText.contains(it) }
             val total = titleMatches + bodyMatches
             if (total == 0) return@mapNotNull null
-            val relevance = (titleMatches * 2f + bodyMatches) / (terms.size * 3f)
+            val lexical = ((titleMatches * 2f + bodyMatches) / (terms.size * 3f)).coerceIn(0f, 1f)
+            // Character n-gram cosine adds a local semantic-like signal for inflections and
+            // Chinese phrase variants without sending document text to an embedding service.
+            val semantic = ngramCosine(query.lowercase(Locale.ROOT), (title + " " + body).lowercase(Locale.ROOT))
+            val relevance = (lexical * 0.7f + semantic * 0.3f).coerceIn(0f, 1f)
+            if (relevance < 0.025f) return@mapNotNull null
             val firstMatch = terms.map { bodyText.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
             val start = (firstMatch - 100).coerceAtLeast(0)
             val end = (firstMatch + 260).coerceAtMost(body.length)
@@ -84,6 +89,30 @@ class AgentKnowledgeEngine(context: Context) {
     }
 
     fun remove(documentId: String): Boolean = store.deleteKnowledge(documentId)
+
+    private fun ngramCosine(left: String, right: String): Float {
+        fun vector(value: String): Map<String, Float> {
+            val normalized = value.lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+            val grams = linkedMapOf<String, Float>()
+            val compact = normalized.filterNot(Char::isWhitespace)
+            for (size in 1..2) {
+                for (index in 0..(compact.length - size).coerceAtLeast(-1)) {
+                    if (index + size <= compact.length) {
+                        val gram = compact.substring(index, index + size)
+                        grams[gram] = (grams[gram] ?: 0f) + 1f
+                    }
+                }
+            }
+            return grams
+        }
+        val a = vector(left)
+        val b = vector(right)
+        if (a.isEmpty() || b.isEmpty()) return 0f
+        val dot = a.entries.sumOf { (key, value) -> (value * (b[key] ?: 0f)).toDouble() }
+        val normA = kotlin.math.sqrt(a.values.sumOf { (it * it).toDouble() })
+        val normB = kotlin.math.sqrt(b.values.sumOf { (it * it).toDouble() })
+        return if (normA == 0.0 || normB == 0.0) 0f else (dot / (normA * normB)).toFloat()
+    }
 
     private fun tokenize(value: String): List<String> {
         val normalized = value.lowercase(Locale.ROOT)
