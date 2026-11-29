@@ -42,12 +42,14 @@ object AgentModelToolProtocol {
                     .put("title", stringProperty("提醒标题"))
                     .put("note", stringProperty("提醒说明，可选"))
                     .put("delay_minutes", JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 525600))
+                "device_action" -> JSONObject().put("command", stringProperty("明确的手机动作，例如返回、回到桌面、下拉通知栏、打开快速设置"))
                 else -> return@forEach
             }
             val required = when (tool.id) {
                 "weather_query" -> JSONArray().put("location")
                 "web_search", "knowledge_search", "file_search" -> JSONArray().put("query")
                 "create_reminder" -> JSONArray().put("title").put("delay_minutes")
+                "device_action" -> JSONArray().put("command")
                 else -> JSONArray()
             }
             val schema = JSONObject()
