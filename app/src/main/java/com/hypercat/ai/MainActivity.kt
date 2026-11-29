@@ -134,6 +134,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -2007,9 +2009,33 @@ private fun ChatPage(
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
     val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
     var userMovedChat by remember(currentSessionTitle) { mutableStateOf(false) }
+    var userDraggingChat by remember { mutableStateOf(false) }
+    var showJumpToBottom by remember(currentSessionTitle) { mutableStateOf(false) }
     LaunchedEffect(chatListState) {
         chatListState.interactionSource.interactions.collect { interaction ->
-            if (interaction is androidx.compose.foundation.interaction.DragInteraction.Start) userMovedChat = true
+            when (interaction) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> {
+                    userMovedChat = true
+                    userDraggingChat = true
+                }
+                is androidx.compose.foundation.interaction.DragInteraction.Stop,
+                is androidx.compose.foundation.interaction.DragInteraction.Cancel -> userDraggingChat = false
+            }
+        }
+    }
+    LaunchedEffect(chatListState, currentSessionTitle) {
+        var previousPosition: Pair<Int, Int>? = null
+        androidx.compose.runtime.snapshotFlow {
+            Triple(chatListState.isScrollInProgress, chatListState.firstVisibleItemIndex, chatListState.firstVisibleItemScrollOffset)
+        }.collect { (scrolling, index, offset) ->
+            val currentPosition = index to offset
+            val previous = previousPosition
+            if (userDraggingChat && scrolling && previous != null) {
+                val movedTowardHistory = index < previous.first || (index == previous.first && offset < previous.second)
+                if (movedTowardHistory && chatListState.canScrollForward) showJumpToBottom = true
+            }
+            if (!chatListState.canScrollForward) showJumpToBottom = false
+            previousPosition = currentPosition
         }
     }
     LaunchedEffect(currentSessionTitle) {
@@ -2153,6 +2179,13 @@ private fun ChatPage(
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> selectedFiles = (selectedFiles + uris).distinct() }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> selectedFiles = (selectedFiles + uris).distinct() }
     var showComposerActions by remember { mutableStateOf(false) }
+    val expandedEditorFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(showFullScreenEditor) {
+        if (showFullScreenEditor) {
+            expandedEditorFocusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
     var composerMenuBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     var recentPhotoUris by remember { mutableStateOf(emptyList<Uri>()) }
     val galleryPermissions = remember {
@@ -3397,7 +3430,7 @@ private fun ChatPage(
                 }
             }
         }
-        if (chatListState.canScrollForward && messages.isNotEmpty()) {
+        if (showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty()) {
             Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(42.dp).clickable {
                     userMovedChat = false
@@ -3662,61 +3695,59 @@ private fun ChatPage(
         },
         dismissButton = { TextButton(onClick = { ttsDiagnostic = null }) { Text("关闭") } }
     )
-    if (showFullScreenEditor) Dialog(
-        onDismissRequest = { showFullScreenEditor = false },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    if (showFullScreenEditor) Box(
+        modifier = Modifier.fillMaxSize()
+            .background(Color.Black.copy(alpha = .28f))
+            .clickable { showFullScreenEditor = false }
+            .imePadding(),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)).clickable { showFullScreenEditor = false }.imePadding(),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.fillMaxWidth(.985f).heightIn(min = 460.dp, max = 720.dp),
+            color = Panel,
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 18.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(.985f).heightIn(min = 460.dp, max = 720.dp),
-                color = Panel,
-                shape = RoundedCornerShape(28.dp),
-                shadowElevation = 18.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-            ) {
-                Column(Modifier.fillMaxWidth().heightIn(min = 460.dp, max = 720.dp).padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { showFullScreenEditor = false }, modifier = Modifier.size(38.dp)) {
-                            Icon(Icons.Outlined.OpenInFull, contentDescription = "收起输入框", tint = Cyan, modifier = Modifier.size(21.dp))
+            Column(Modifier.fillMaxWidth().heightIn(min = 460.dp, max = 720.dp).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { showFullScreenEditor = false }, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Outlined.OpenInFull, contentDescription = "收起输入框", tint = Cyan, modifier = Modifier.size(21.dp))
+                    }
+                }
+                BasicTextField(
+                    value = draft,
+                    onValueChange = onDraft,
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = true).focusRequester(expandedEditorFocusRequester).padding(horizontal = 4.dp, vertical = 6.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 16.sp, lineHeight = 24.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Cyan),
+                    decorationBox = { inner ->
+                        Box(Modifier.fillMaxSize()) {
+                            if (draft.isEmpty()) Text("输入消息…", color = Muted, fontSize = 16.sp)
+                            inner()
                         }
                     }
-                    BasicTextField(
-                        value = draft,
-                        onValueChange = onDraft,
-                        modifier = Modifier.fillMaxWidth().weight(1f, fill = true).padding(horizontal = 4.dp, vertical = 6.dp),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 16.sp, lineHeight = 24.sp),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Cyan),
-                        decorationBox = { inner ->
-                            Box(Modifier.fillMaxSize()) {
-                                if (draft.isEmpty()) Text("输入消息…", color = Muted, fontSize = 16.sp)
-                                inner()
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = {
+                            showFullScreenEditor = false
+                            showComposerActions = false
+                            if (draft.isNotBlank() || selectedFiles.isNotEmpty() || selectedPhotos.isNotEmpty()) {
+                                onSend(draft, selectedFiles, selectedPhotos, false, null, 0L)
+                                selectedFiles = emptyList()
+                                selectedPhotos = emptyList()
                             }
-                        }
-                    )
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Button(
-                            onClick = {
-                                showFullScreenEditor = false
-                                showComposerActions = false
-                                if (draft.isNotBlank() || selectedFiles.isNotEmpty() || selectedPhotos.isNotEmpty()) {
-                                    onSend(draft, selectedFiles, selectedPhotos, false, null, 0L)
-                                    selectedFiles = emptyList()
-                                    selectedPhotos = emptyList()
-                                }
-                            },
-                            enabled = draft.isNotBlank() || selectedFiles.isNotEmpty() || selectedPhotos.isNotEmpty(),
-                            modifier = Modifier.height(44.dp),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = if (appDarkState) Color.Black else Color.White, disabledContainerColor = Panel2, disabledContentColor = Muted)
-                        ) {
-                            Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("发送", fontWeight = FontWeight.SemiBold)
-                        }
+                        },
+                        enabled = draft.isNotBlank() || selectedFiles.isNotEmpty() || selectedPhotos.isNotEmpty(),
+                        modifier = Modifier.height(44.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = if (appDarkState) Color.Black else Color.White, disabledContainerColor = Panel2, disabledContentColor = Muted)
+                    ) {
+                        Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("发送", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
