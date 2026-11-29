@@ -85,11 +85,17 @@ class AgentKnowledgeEngine(context: Context) {
             val chunkList = chunkText(body)
             val vectorScores = if (queryVector != null) {
                 val cached = loadVectors(item.id, item.updatedAt, embeddingEngine.modelRevision())
-                val vectors = cached ?: chunkList.mapNotNull { chunk ->
-                    embeddingEngine.vector("title: $title\ntext: $chunk")
-                }.also { generated -> if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, embeddingEngine.modelRevision(), generated) }
-                vectors.mapIndexedNotNull { index, vector ->
-                    val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
+                val pairs = cached?.let { vectors ->
+                    vectors.mapIndexedNotNull { index, vector ->
+                        val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
+                        chunk to vector
+                    }
+                } ?: chunkList.mapNotNull { chunk ->
+                    embeddingEngine.vector(chunk, isQuery = false, title = title)?.let { vector -> chunk to vector }
+                }.also { generated ->
+                    if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, embeddingEngine.modelRevision(), generated.map { it.second })
+                }
+                pairs.mapNotNull { (chunk, vector) ->
                     cosine(queryVector, vector)?.let { it to chunk }
                 }
             } else emptyList()
