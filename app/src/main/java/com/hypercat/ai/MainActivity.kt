@@ -257,13 +257,13 @@ private object HyperCatMotion {
     const val CONTENT_MS = 180
 }
 
-private val Bg get() = if (appDarkState) Color(0xFF101F24) else Color(0xFFFFF6EC)
-private val Panel get() = if (appDarkState) Color(0xFF192B30) else Color(0xFFFFFCF6)
-private val Panel2 get() = if (appDarkState) Color(0xFF263C40) else Color(0xFFFFE8D8)
-private val Cyan get() = if (appDarkState) Color(0xFF70D7C4) else Color(0xFFE56F50)
-private val Muted get() = if (appDarkState) Color(0xFFA8C0BC) else Color(0xFF8C7468)
-private val GlassBorder get() = if (appDarkState) Color(0xFF8CC8BD).copy(alpha = .18f) else Color(0xFFE9CDB9)
-private val MainText get() = if (appDarkState) Color(0xFFF3F0E8) else Color(0xFF302722)
+private val Bg get() = if (appDarkState) Color(0xFF101112) else Color(0xFFF4F4F2)
+private val Panel get() = if (appDarkState) Color(0xFF191A1C) else Color(0xFFFFFFFF)
+private val Panel2 get() = if (appDarkState) Color(0xFF25272A) else Color(0xFFE9EAE8)
+private val Cyan get() = if (appDarkState) Color(0xFFD1D3D4) else Color(0xFF343638)
+private val Muted get() = if (appDarkState) Color(0xFF9B9EA1) else Color(0xFF777A7D)
+private val GlassBorder get() = if (appDarkState) Color.White.copy(alpha = .10f) else Color(0xFFD9DAD8)
+private val MainText get() = if (appDarkState) Color(0xFFF2F2F0) else Color(0xFF202123)
 
 class MainActivity : ComponentActivity() {
 
@@ -4495,6 +4495,8 @@ private fun AvatarSettingsPage(
     onAvatarNameChange: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var selectedAvatarCategory by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = selectedAvatarCategory.isNotBlank()) { selectedAvatarCategory = "" }
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(autoReadReplies)
     val live2dModel by Live2DModelStore.state.collectAsState()
@@ -4506,8 +4508,34 @@ private fun AvatarSettingsPage(
     val selected = characters[selectedIndex]
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
-        Text("虚拟形象", color = MainText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selectedAvatarCategory.isNotBlank()) {
+                IconButton(onClick = { selectedAvatarCategory = "" }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回虚拟形象设置", tint = Cyan)
+                }
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Box(Modifier.width(5.dp).height(36.dp).clip(RoundedCornerShape(5.dp)).background(Cyan))
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("HYPERCAT  /  AVATAR STUDIO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text(if (selectedAvatarCategory.isBlank()) "虚拟形象" else selectedAvatarCategory, color = MainText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (selectedAvatarCategory.isBlank()) {
+            Text("角色、外观与背屏体验，分开管理。", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 17.dp, top = 5.dp, bottom = 16.dp))
+            SettingsAction("◉", "形象与资料", "切换角色、预览互动、设置名称与性格") { selectedAvatarCategory = "形象与资料" }
+            SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
+            SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
+        } else {
+            Text(when (selectedAvatarCategory) {
+                "形象与资料" -> "选择角色并编辑展示资料"
+                "外观定制" -> "调整主屏角色的显示效果"
+                else -> "管理背屏投放与同步状态"
+            }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp))
+        }
+        if (selectedAvatarCategory == "形象与资料") {
         Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -4562,11 +4590,6 @@ private fun AvatarSettingsPage(
                         }
                     }
                 }
-                AvatarColorEditor(
-                    title = "主屏虚拟形象背景颜色",
-                    color = mainAvatarBackgroundColor,
-                    onColorChange = onMainAvatarBackgroundColorChange
-                )
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { selectedIndex = (selectedIndex - 1 + characters.size).mod(characters.size) }) { Text("‹ 上一个") }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -4625,6 +4648,21 @@ private fun AvatarSettingsPage(
                 }
             }
         }
+        }
+        if (selectedAvatarCategory == "外观定制") {
+            Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("主屏展示", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("角色预览区域的背景颜色", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                    AvatarColorEditor(
+                        title = "主屏虚拟形象背景颜色",
+                        color = mainAvatarBackgroundColor,
+                        onColorChange = onMainAvatarBackgroundColorChange
+                    )
+                }
+            }
+        }
+        if (selectedAvatarCategory == "背屏投放") {
         Text("背屏投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
         Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -4647,6 +4685,7 @@ private fun AvatarSettingsPage(
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                 OutlinedButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
             }
+        }
         }
         Spacer(Modifier.height(24.dp))
     }
