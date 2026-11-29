@@ -3746,10 +3746,10 @@ private fun ChatPage(
                     }
                 } else {
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text("我的AI小伙伴", color = MainText, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("你的 AI 伙伴与聊天空间", color = Muted, fontSize = 11.sp) }
-                            IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Outlined.Settings, contentDescription = "设置", tint = Cyan, modifier = Modifier.size(21.dp))
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("个人空间", color = MainText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Outlined.Settings, contentDescription = "设置", tint = Muted, modifier = Modifier.size(20.dp))
                             }
                         }
                         Surface(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 9.dp), color = Panel2, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
