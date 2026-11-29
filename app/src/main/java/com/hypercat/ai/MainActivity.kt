@@ -600,6 +600,45 @@ private fun createAgentPlanRunner(
     )
 )
 
+/** Resume a turn journaled by the unified orchestrator; null means this is a legacy plan. */
+private suspend fun resumePlanThroughUnifiedOrchestrator(
+    context: Context,
+    planId: String,
+    memoryEngine: AgentMemoryEngine,
+    knowledgeEngine: AgentKnowledgeEngine,
+    gate: AgentToolEngine,
+    planStore: AgentPlanStore,
+    runner: AgentPlanRunner,
+    fallbackPlan: AgentTaskPlan? = null
+): AgentStepExecution? {
+    val turnStore = EncryptedAgentTurnStore(context)
+    val turn = turnStore.recoverable().firstOrNull { it.planId == planId } ?: return null
+    val orchestrator = AgentOrchestrator(
+        contextProvider = { id -> AgentConversationContext(id, AgentContextPolicy(allowMemory = false, allowKnowledge = false)) },
+        memories = LocalAgentMemoryAdapter(memoryEngine),
+        knowledge = LocalAgentKnowledgeAdapter(knowledgeEngine),
+        skills = loadAgentSkillRegistry(context),
+        planner = object : AgentPlannerPort {
+            override suspend fun plan(input: AgentPlanningInput): AgentPlanningResult =
+                error("恢复已保存任务时不应重新生成计划")
+        },
+        toolEngine = gate,
+        planRunner = runner,
+        planStore = planStore,
+        turnStore = turnStore
+    )
+    return when (val result = orchestrator.resume(turn.id)) {
+        is AgentTurnResult.Answer ->
+            AgentStepExecution.Completed(planStore.load(result.turn.planId ?: planId) ?: fallbackPlan ?: return null)
+        is AgentTurnResult.AwaitingApproval ->
+            AgentStepExecution.WaitingForApproval(result.plan, result.approval)
+        is AgentTurnResult.Paused ->
+            AgentStepExecution.Paused(result.plan ?: fallbackPlan ?: return null, result.reason)
+        is AgentTurnResult.Failed ->
+            AgentStepExecution.Failed(planStore.load(result.turn.planId ?: planId) ?: fallbackPlan ?: return null, result.reason)
+    }
+}
+
 /** Decide whether a user request benefits from a short, user-facing method summary. */
 private fun shouldShowReasoning(history: List<ChatLine>): Boolean {
     val prompt = history.lastOrNull { it.fromUser }?.text?.trim().orEmpty()
@@ -1439,11 +1478,11 @@ private fun HyperCatApp() {
                 // A process may die during a read-only step or after an approval expires.
                 // Resume read-only work; mutations are gated again and require fresh approval.
                 val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
-                var resumed = runCatching { withContext(Dispatchers.IO) { runner.run(restoredPlan) } }.getOrNull()
+                var resumed = runCatching { withContext(Dispatchers.IO) { (resumePlanThroughUnifiedOrchestrator(context, restoredPlan.id, agentMemoryEngine, agentKnowledgeEngine, agentToolEngine, agentPlanStore, runner, restoredPlan) ?: runner.run(restoredPlan)) } }.getOrNull()
                 if (resumed is AgentStepExecution.Paused) {
                     val retryPlan = resumed.plan
                     if (retryPlan.steps.any { it.status.name == "PENDING" && it.approvalId == null }) {
-                        resumed = runCatching { withContext(Dispatchers.IO) { runner.run(retryPlan) } }.getOrNull()
+                        resumed = runCatching { withContext(Dispatchers.IO) { (resumePlanThroughUnifiedOrchestrator(context, retryPlan.id, agentMemoryEngine, agentKnowledgeEngine, agentToolEngine, agentPlanStore, runner, retryPlan) ?: runner.run(retryPlan)) } }.getOrNull()
                     }
                 }
                 when (val result = resumed) {
@@ -1497,7 +1536,7 @@ private fun HyperCatApp() {
         pendingInterruptedPlan = null
         pendingAgentPlan = resolved
         scope.launch {
-            when (val resumed = runCatching { withContext(Dispatchers.IO) { runner.run(resolved) } }.getOrNull()) {
+            when (val resumed = runCatching { withContext(Dispatchers.IO) { (resumePlanThroughUnifiedOrchestrator(context, resolved.id, agentMemoryEngine, agentKnowledgeEngine, agentToolEngine, agentPlanStore, runner, resolved) ?: runner.run(resolved)) } }.getOrNull()) {
                 is AgentStepExecution.Completed -> {
                     val summary = resumed.plan.steps.joinToString("\\n") { it.result ?: it.error.orEmpty() }
                     appendAgentReply(context, messages, "Agent 任务已恢复并完成：\\n$summary")
@@ -2598,7 +2637,7 @@ private fun HyperCatApp() {
                         pendingToolApproval = null
                         scope.launch {
                             val runner = createAgentPlanRunner(context, agentToolEngine, agentPlanStore)
-                            when (val resumed = withContext(Dispatchers.IO) { runner.run(plan) }) {
+                            when (val resumed = withContext(Dispatchers.IO) { (resumePlanThroughUnifiedOrchestrator(context, plan.id, agentMemoryEngine, agentKnowledgeEngine, agentToolEngine, agentPlanStore, runner, plan) ?: runner.run(plan)) }) {
                                 is AgentStepExecution.Completed -> {
                                     val result = resumed.plan.steps.joinToString("\\n") { step ->
                                         "${step.toolId}：${step.result ?: "已完成并通过验证"}"
