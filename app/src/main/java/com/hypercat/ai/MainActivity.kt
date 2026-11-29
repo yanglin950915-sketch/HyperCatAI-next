@@ -48,10 +48,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,6 +90,7 @@ import androidx.compose.material.icons.outlined.FlipCameraAndroid
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.content.ContextCompat
@@ -239,17 +236,6 @@ private fun drawerSectionRank(section: String): Int = when (section) {
     else -> 0
 }
 
-private object HyperCatNoIndication : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): Modifier.Node =
-        object : Modifier.Node(), DrawModifierNode {
-            override fun ContentDrawScope.draw() = drawContent()
-        }
-
-    // IndicationNodeFactory participates in Compose modifier equality.
-    override fun equals(other: Any?): Boolean = this === other
-    override fun hashCode(): Int = System.identityHashCode(this)
-}
-
 private object HyperCatMotion {
     // One motion scale for the whole app: navigation is calm, while transient
     // content responds slightly faster so interactions never feel sluggish.
@@ -266,13 +252,13 @@ private object HyperCatMotion {
     const val CONTENT_MS = 180
 }
 
-private val Bg get() = if (appDarkState) Color(0xFF0C0D12) else Color(0xFFF7F6FA)
+private val Bg get() = if (appDarkState) Color(0xFF101216) else Color(0xFFF6F7F9)
 private val Panel get() = if (appDarkState) Color(0xFF15171E) else Color(0xFFFFFFFF)
-private val Panel2 get() = if (appDarkState) Color(0xFF1E212A) else Color(0xFFF0EEF5)
-private val Cyan get() = if (appDarkState) Color(0xFFC9B8FF) else Color(0xFF65518F)
-private val Muted get() = if (appDarkState) Color(0xFFA3A0AE) else Color(0xFF777381)
-private val GlassBorder get() = if (appDarkState) Color.White.copy(alpha = .10f) else Color(0xFFE6E2EC)
-private val MainText get() = if (appDarkState) Color(0xFFF4F1FA) else Color(0xFF1D1B24)
+private val Panel2 get() = if (appDarkState) Color(0xFF20242A) else Color(0xFFF0F2F5)
+private val Cyan get() = if (appDarkState) Color(0xFF82B1FF) else Color(0xFF2878E8)
+private val Muted get() = if (appDarkState) Color(0xFFA4ABB5) else Color(0xFF747B85)
+private val GlassBorder get() = if (appDarkState) Color.White.copy(alpha = .10f) else Color(0xFFE5E8ED)
+private val MainText get() = if (appDarkState) Color(0xFFF1F3F5) else Color(0xFF20242A)
 
 class MainActivity : ComponentActivity() {
 
@@ -1225,6 +1211,7 @@ private fun HyperCatApp() {
     var savedNotes by remember { mutableStateOf(emptyList<String>()) }
     var autoReadReplies by remember { mutableStateOf(false) }
     val chatPrefs = remember { context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE) }
+    var appFontScale by remember { mutableFloatStateOf(chatPrefs.getFloat("app_font_scale", 1.0f).coerceIn(0.85f, 1.30f)) }
     var recentPrompts by remember {
         mutableStateOf(chatPrefs.getString("recent_chat_titles", "")?.split("||")?.filter { it.isNotBlank() } ?: emptyList())
     }
@@ -1352,6 +1339,7 @@ private fun HyperCatApp() {
         large = RoundedCornerShape(20.dp),
         extraLarge = RoundedCornerShape(28.dp)
     )
+    val baseDensity = LocalDensity.current
     MaterialTheme(
         colorScheme = if (darkNow) darkColorScheme(
             primary = Cyan, onPrimary = Color(0xFF211A30),
@@ -1373,7 +1361,7 @@ private fun HyperCatApp() {
         typography = appTypography,
         shapes = appShapes
     ) {
-        CompositionLocalProvider(LocalIndication provides HyperCatNoIndication) {
+        CompositionLocalProvider(LocalDensity provides baseDensity.copy(fontScale = baseDensity.fontScale * appFontScale)) {
         Scaffold(
             containerColor = Bg
         ) { padding ->
@@ -1739,7 +1727,8 @@ private fun HyperCatApp() {
                                  avatarName = clean
                                  chatPrefs.edit().putString("avatar_name", clean).apply()
                              },
-                            provider = provider, onProvider = { provider = it },
+                            appFontScale = appFontScale, onAppFontScale = { value -> appFontScale = value; chatPrefs.edit().putFloat("app_font_scale", value).apply() },
+                             provider = provider, onProvider = { provider = it },
                             modelProfiles = modelProfiles.toList(),
                             ttsProfiles = ttsProfiles.toList(),
                             onAddProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0,p); val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
@@ -1818,6 +1807,7 @@ private fun HyperCatApp() {
                         avatarName = clean
                         chatPrefs.edit().putString("avatar_name", clean).apply()
                     },
+                    appFontScale = appFontScale, onAppFontScale = { value -> appFontScale = value; chatPrefs.edit().putFloat("app_font_scale", value).apply() },
                     provider = provider, onProvider = { provider = it },
                     modelProfiles = modelProfiles.toList(),
                     ttsProfiles = ttsProfiles.toList(),
@@ -3814,7 +3804,7 @@ private fun ChatPage(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(.78f).widthIn(max = 300.dp)
+                    modifier = Modifier.fillMaxWidth(.72f).widthIn(max = 270.dp)
                         .padding(horizontal = 4.dp)
                         .clickable(enabled = false) { },
                     color = Panel,
@@ -4670,6 +4660,7 @@ private fun SettingsPage(
     onSave: () -> Unit, saved: Boolean,
     themeMode: String, onThemeMode: (String) -> Unit,
     currentVersion: String, updateStatus: String, latestRelease: ReleaseInfo?,
+    appFontScale: Float, onAppFontScale: (Float) -> Unit,
     savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit,
     autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit, openUrl: (String) -> Unit
@@ -4677,6 +4668,7 @@ private fun SettingsPage(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var showPetNameDialog by rememberSaveable { mutableStateOf(false) }
+    var showFontSizeDialog by rememberSaveable { mutableStateOf(false) }
     var avatarNameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var showPluginDialog by rememberSaveable { mutableStateOf(false) }
     var showMcpDialog by rememberSaveable { mutableStateOf(false) }
@@ -4835,6 +4827,27 @@ private fun SettingsPage(
         Spacer(Modifier.height(22.dp))
         Text("设置", color = MainText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text("外观、扩展能力与应用信息", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        SettingsAction("Aa", "应用字号", "调整聊天内容与设置页面的文字大小") { showFontSizeDialog = true }
+        if (showFontSizeDialog) {
+            AlertDialog(
+                onDismissRequest = { showFontSizeDialog = false },
+                title = { Text("应用字号") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("预览文字：HyperCat AI 让阅读更舒适", color = MainText, fontSize = 15.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("小", color = Muted, fontSize = 12.sp)
+                            Slider(value = appFontScale, onValueChange = onAppFontScale, valueRange = 0.85f..1.30f, steps = 8, modifier = Modifier.weight(1f))
+                            Text("大", color = Muted, fontSize = 18.sp)
+                        }
+                        Text("字号比例：${(appFontScale * 100).toInt()}%", color = Muted, fontSize = 12.sp)
+                        TextButton(onClick = { onAppFontScale(1.0f) }) { Text("恢复默认") }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showFontSizeDialog = false }) { Text("完成") } }
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Text("模型与服务", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Text("按你要完成的事情配置模型，不需要先理解技术名词。", color = Muted, fontSize = 11.sp)
@@ -5328,26 +5341,26 @@ private fun SettingsPage(
 private fun SettingsAction(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
-            focusManager.clearFocus(force = true)
-            keyboardController?.hide()
-            onClick()
-        },
-        color = Panel, shape = MaterialTheme.shapes.large,
-        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
-    ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Cyan.copy(alpha = if (appDarkState) .12f else .09f)), contentAlignment = Alignment.Center) {
-                Text(icon, fontSize = 17.sp, color = Cyan, fontWeight = FontWeight.Medium)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                focusManager.clearFocus(force = true)
+                keyboardController?.hide()
+                onClick()
+            }.padding(horizontal = 10.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Panel2), contentAlignment = Alignment.Center) {
+                Text(icon, fontSize = 16.sp, color = Cyan, fontWeight = FontWeight.Medium)
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = MainText, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
                 Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
             }
-            Text("›", color = Muted, fontSize = 19.sp, fontWeight = FontWeight.Normal)
+            Icon(Icons.Outlined.ArrowForwardIos, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
         }
+        Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
     }
 }
 
