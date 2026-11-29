@@ -206,9 +206,17 @@ object AgentDeviceTools {
 
     suspend fun currentWeather(context: Context, requestedPlace: String? = null): String = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-        val provider = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        val configuredProvider = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
         val amapKey = prefs.getString("amap_weather_key", "").orEmpty().trim()
         val caiyunToken = prefs.getString("caiyun_weather_token", "").orEmpty().trim()
+        // Weather requests are handled locally before the Agent model request. If an
+        // optional provider has no credential configured, use no-key Open-Meteo and
+        // the device's current location rather than returning a setup error.
+        val provider = when {
+            configuredProvider == "amap" && amapKey.isBlank() -> "openmeteo"
+            configuredProvider == "caiyun" && caiyunToken.isBlank() -> "openmeteo"
+            else -> configuredProvider
+        }
         val weatherPlace = requestedPlace?.trim()?.takeIf { it.isNotBlank() }
         fun json(url: String): JSONObject {
             val c = URL(url).openConnection() as HttpURLConnection
