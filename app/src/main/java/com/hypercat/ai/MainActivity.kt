@@ -2072,6 +2072,7 @@ private fun ChatPage(
     var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
+    var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
     LaunchedEffect(currentSessionTitle) { selectedMessageIndices = emptySet() }
@@ -3355,25 +3356,6 @@ private fun ChatPage(
                                         Spacer(Modifier.width(3.dp)); Text("复制", color = actionTint, fontSize = 10.sp)
                                     }
                                     if (!line.fromUser) {
-                                        TextButton(onClick = {
-                                            val quoted = line.text.lineSequence().joinToString("\n") { "> $it" }
-                                            onDraft(if (draft.isBlank()) "$quoted\n\n" else "$quoted\n\n$draft")
-                                            Toast.makeText(context, "已引用这条回复", Toast.LENGTH_SHORT).show()
-                                        }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                                            Text("引用", color = actionTint, fontSize = 10.sp)
-                                        }
-                                    }
-                                    TextButton(onClick = {
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, line.text)
-                                        }
-                                        runCatching { context.startActivity(Intent.createChooser(shareIntent, "分享消息")) }
-                                    }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                                        Icon(Icons.Outlined.Share, contentDescription = "分享消息", modifier = Modifier.size(13.dp), tint = actionTint)
-                                        Spacer(Modifier.width(3.dp)); Text("分享", color = actionTint, fontSize = 10.sp)
-                                    }
-                                    if (!line.fromUser) {
                                         TextButton(enabled = true, onClick = {
                                             if (!canSpeak && !isSpeaking) {
                                                 Toast.makeText(context, speechStatus, Toast.LENGTH_LONG).show()
@@ -3552,6 +3534,24 @@ private fun ChatPage(
                     }
                 }
             }
+            if (pendingFollowUpContext != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    color = Panel2,
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("追问引用", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(pendingFollowUpContext.orEmpty(), color = Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        IconButton(onClick = { pendingFollowUpContext = null }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.Close, contentDescription = "取消追问引用", tint = Muted, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                }
+            }
             Surface(modifier = Modifier.fillMaxWidth(), color = if (appDarkState) Color.White.copy(alpha = .08f) else Color.White,
                 border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shape = RoundedCornerShape(22.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3573,7 +3573,7 @@ private fun ChatPage(
                     val sendOrStopActive = isThinking || canSubmit
                     Surface(Modifier.requiredSize(40.dp).clickable {
                         if (isThinking) onCancelThinking()
-                        else if (canSubmit) { showComposerActions = false; onSend(draft, selectedFiles, selectedPhotos, false, null, 0L); selectedFiles = emptyList(); selectedPhotos = emptyList() }
+                        else if (canSubmit) { showComposerActions = false; val messageToSend = pendingFollowUpContext?.let { "请继续围绕这条回复追问：\\n> " + it.lineSequence().joinToString("\\n> ") + "\\n\\n" + draft } ?: draft; onSend(messageToSend, selectedFiles, selectedPhotos, false, null, 0L); pendingFollowUpContext = null; selectedFiles = emptyList(); selectedPhotos = emptyList() }
                     }, color = if (sendOrStopActive) Cyan else Panel2, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(if (isThinking) Icons.Outlined.Stop else Icons.Outlined.Send,
@@ -3686,10 +3686,7 @@ private fun ChatPage(
         val actionLine = messages.getOrNull(activeMessageActionIndex)
         Dialog(
             onDismissRequest = { showMessageActionMenu = false },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = true
-            )
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
         ) {
             Box(
                 Modifier.fillMaxSize()
@@ -3698,83 +3695,55 @@ private fun ChatPage(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(.88f)
-                        .widthIn(max = 360.dp)
-                        .clickable(enabled = false) {},
+                    modifier = Modifier.fillMaxWidth(.82f).widthIn(max = 340.dp),
                     color = Panel,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(22.dp),
                     shadowElevation = 20.dp,
                     border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
                 ) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        actionLine?.let {
-                                            clipboardManager.setText(AnnotatedString(it.text))
-                                            Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
-                                        }
-                                        showMessageActionMenu = false
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
-                                Spacer(Modifier.height(7.dp))
-                                Text("复制", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            if (actionLine?.fromUser == false) {
-                                Column(
-                                    Modifier.weight(1f).fillMaxHeight()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .clickable {
-                                            actionLine.text.takeIf { it.isNotBlank() }?.let { reply ->
-                                                val quoted = reply.lineSequence().joinToString("\n") { "> $it" }
-                                                onDraft(if (draft.isBlank()) "请继续围绕这条回复追问：\n$quoted\n\n" else "$draft\n\n请继续围绕这条回复追问：\n$quoted\n")
-                                            }
-                                            showMessageActionMenu = false
-                                        },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Outlined.Send, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
-                                    Spacer(Modifier.height(7.dp))
-                                    Text("追问", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                            Column(
-                                Modifier.weight(1f).fillMaxHeight()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        if (activeMessageActionIndex >= 0) {
-                                            selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
-                                        }
-                                        showMessageActionMenu = false
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Outlined.Share, contentDescription = null, tint = MainText, modifier = Modifier.size(27.dp))
-                                Spacer(Modifier.height(7.dp))
-                                Text("加入分享", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        HorizontalDivider(color = GlassBorder.copy(alpha = .75f), thickness = 7.dp)
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Row(
                             Modifier.fillMaxWidth().height(58.dp)
-                                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                                .clickable { showMessageActionMenu = false }
-                                .padding(horizontal = 24.dp),
+                                .clickable {
+                                    actionLine?.let {
+                                        clipboardManager.setText(AnnotatedString(it.text))
+                                        Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                                    }
+                                    showMessageActionMenu = false
+                                }.padding(horizontal = 20.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("消息操作", color = Muted, fontSize = 13.sp)
-                            Spacer(Modifier.weight(1f))
-                            Text("取消", color = Cyan, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(18.dp))
+                            Text("复制", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        }
+                        HorizontalDivider(color = GlassBorder.copy(alpha = .65f))
+                        if (actionLine?.fromUser == false) {
+                            Row(
+                                Modifier.fillMaxWidth().height(58.dp)
+                                    .clickable {
+                                        pendingFollowUpContext = actionLine.text
+                                        showMessageActionMenu = false
+                                    }.padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Outlined.Forum, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(18.dp))
+                                Text("追问", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            }
+                            HorizontalDivider(color = GlassBorder.copy(alpha = .65f))
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().height(58.dp)
+                                .clickable {
+                                    if (activeMessageActionIndex >= 0) selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
+                                    showMessageActionMenu = false
+                                }.padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Outlined.Share, contentDescription = null, tint = MainText, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(18.dp))
+                            Text("加入分享", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
