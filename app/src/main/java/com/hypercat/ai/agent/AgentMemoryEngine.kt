@@ -87,6 +87,35 @@ class AgentMemoryEngine(context: Context) {
         runCatching { stored.toPublicMemory(AgentLocalVault.decrypt(stored.encryptedPayload)) }.getOrNull()
     }
 
+    /** Replace one confirmed memory while preserving its identity and original creation time. */
+    fun update(id: String, draft: AgentMemoryDraft): AgentMemory {
+        val current = store.memories().firstOrNull { it.id == id }
+            ?: error("找不到要修改的长期记忆")
+        val content = draft.content.trim()
+        require(content.isNotEmpty()) { "Memory content cannot be blank" }
+        require(content.length <= 12_000) { "Memory content is too long" }
+        val now = System.currentTimeMillis()
+        val replacement = current.copy(
+            category = draft.type.storageKey,
+            encryptedPayload = AgentLocalVault.encrypt(content),
+            source = draft.source.take(500),
+            confidence = draft.confidence.coerceIn(0f, 1f),
+            updatedAt = now,
+            pinned = draft.pinned
+        )
+        store.putMemory(replacement)
+        return AgentMemory(
+            replacement.id,
+            draft.type,
+            content,
+            replacement.source,
+            replacement.confidence,
+            replacement.createdAt,
+            replacement.updatedAt,
+            replacement.pinned
+        )
+    }
+
     fun forget(id: String): Boolean = store.deleteMemory(id)
 
     fun forgetContent(content: String): Int {
