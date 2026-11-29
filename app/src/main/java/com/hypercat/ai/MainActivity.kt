@@ -101,6 +101,10 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -4826,9 +4830,16 @@ private fun SettingsPage(
     }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
-        Text("设置", color = MainText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("外观、扩展能力与应用信息", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(4.dp).height(34.dp).clip(RoundedCornerShape(4.dp)).background(Cyan))
+            Spacer(Modifier.width(11.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("HYPERCAT  /  PERSONAL AI", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("设置", color = MainText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text("把你的 AI 助手调整成习惯的样子", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 15.dp, top = 3.dp))
+        Spacer(Modifier.height(14.dp))
         SettingsAction("Aa", "应用字号", "调整聊天内容与设置页面的文字大小") { showFontSizeDialog = true }
         if (showFontSizeDialog) {
             AlertDialog(
@@ -4850,8 +4861,7 @@ private fun SettingsPage(
             )
         }
         Spacer(Modifier.height(16.dp))
-        Text("模型与服务", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text("按你要完成的事情配置模型，不需要先理解技术名词。", color = Muted, fontSize = 11.sp)
+        SettingsSectionHeader("模型与服务", "按你要完成的事情配置模型，不需要先理解技术名词。")
         Spacer(Modifier.height(10.dp))
         Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -5017,8 +5027,7 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(22.dp))
-        Text("天气服务", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text("三种天气服务共存，独立保存配置；选择后 Agent 会使用对应服务查询天气。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        SettingsSectionHeader("天气服务", "选择天气数据来源，配置会独立保存。")
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -5051,8 +5060,7 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("外观与主题", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text("按系统或时间自动切换，也可手动固定主题", color = Muted, fontSize = 11.sp)
+        SettingsSectionHeader("外观与主题", "跟随系统、按时间切换，或固定浅色与深色。")
         Spacer(Modifier.height(10.dp))
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -5070,8 +5078,7 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(22.dp))
-        Text("安全防护", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("为 Agent、插件和技能设定操作边界。建议默认关闭高风险权限，按任务、目录和资源逐项授权。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        SettingsSectionHeader("安全防护", "为 Agent、插件和技能设定操作边界；高风险权限建议默认关闭。")
         val securityItems = listOf(
             Triple("security_delete_files", "删除本地文件的授权", "控制 Agent、技能或工具是否可以发起文件删除。建议默认关闭；开启后也应逐次展示目标文件路径、文件名和影响范围，并要求用户二次确认。应用只能删除自身有权管理的文件，SAF 授权范围之外及 Android 受保护目录仍由系统拦截。"),
             Triple("security_sensitive_dirs", "敏感目录的授权", "为下载、文档、照片、项目资料等目录分别设置访问范围。应遵循最小授权原则，只选择任务必需的目录；目录访问通过 Android 系统文件选择器授予，用户可随时撤销。不要将整个内部存储或包含密钥的目录无差别开放给技能。"),
@@ -5110,35 +5117,37 @@ private fun SettingsPage(
         }
         Text("无障碍权限由 Android 系统管理；HyperCat AI 仅在你主动启用后执行明确的简单操作，不会自动读取密码或验证码。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
         Spacer(Modifier.height(22.dp))
-        Text("Agent 偏好与数据", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(15.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        SettingsSectionHeader("Agent 偏好与数据", "控制回复方式，并管理 Agent 的长期资料。")
+        SettingsListGroup {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("自动朗读回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("仅朗读 Agent 新生成的最终答复，不重播历史消息", color = Muted, fontSize = 10.sp)
                 }
                 Switch(checked = autoReadReplies, onCheckedChange = onAutoReadReplies)
             }
-        }
-        SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
-        SettingsAction("⚙", "Android 系统权限", "管理位置、麦克风、相机、通知等系统权限") {
-            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+            SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
+            SettingsAction("⚙", "Android 系统权限", "管理位置、麦克风、相机、通知等系统权限") {
+                runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
         }
         Spacer(Modifier.height(22.dp))
-        Text("扩展能力", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        SettingsAction("◷", "定时任务", "创建一次性提醒，到时间通过系统通知提醒") { showTaskDialog = true }
-        SettingsAction("◇", "插件", if (pluginEnabled) "已启用插件框架" else "管理插件扩展入口") { showPluginDialog = true }
-        SettingsAction("✧", "技能（Skills）", "${skills.size} 个技能 · 创建自定义技能或从文件导入") { showSkillDialog = true }
-        SettingsAction("⌁", "MCP 设置", if (mcpEndpoint.isBlank()) "配置 MCP 服务连接" else mcpName.ifBlank { mcpEndpoint }) { showMcpDialog = true }
-        SettingsAction("✉", "帮助与反馈", "问题反馈与项目主页") { showHelpDialog = true }
-        SettingsAction("▤", "项目文档", "README、版本更新说明和使用文档") { showDocsDialog = true }
+        SettingsSectionHeader("扩展能力", "让 HyperCat 接入工具、工作流和外部服务。")
+        SettingsListGroup {
+            SettingsAction("◷", "定时任务", "创建一次性提醒，到时间通过系统通知提醒") { showTaskDialog = true }
+            SettingsAction("◇", "插件", if (pluginEnabled) "已启用插件框架" else "管理插件扩展入口") { showPluginDialog = true }
+            SettingsAction("✧", "技能（Skills）", "${skills.size} 个技能 · 创建自定义技能或从文件导入") { showSkillDialog = true }
+            SettingsAction("⌁", "MCP 设置", if (mcpEndpoint.isBlank()) "配置 MCP 服务连接" else mcpName.ifBlank { mcpEndpoint }) { showMcpDialog = true }
+            SettingsAction("✉", "帮助与反馈", "问题反馈与项目主页") { showHelpDialog = true }
+            SettingsAction("▤", "项目文档", "README、版本更新说明和使用文档") { showDocsDialog = true }
+        }
         Spacer(Modifier.height(18.dp))
-        Text("应用与帮助", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        SettingsAction("i", "版本号", "当前版本 $currentVersion") { }
-        SettingsAction("↻", "检查更新", updateStatus) { onCheckUpdates() }
+        SettingsSectionHeader("应用与帮助", "版本信息、更新和项目入口。")
+        SettingsListGroup {
+            SettingsAction("i", "版本号", "当前版本 $currentVersion") { }
+            SettingsAction("↻", "检查更新", updateStatus) { onCheckUpdates() }
+        }
         if (latestRelease != null && versionIsNewer(latestRelease.version, currentVersion)) {
             Surface(color = if (appDarkState) Color(0xFF183A43) else Color(0xFFE1F5F4), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -5339,29 +5348,75 @@ private fun SettingsPage(
 }
 
 @Composable
+private fun SettingsSectionHeader(title: String, subtitle: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.width(3.dp).height(27.dp).clip(RoundedCornerShape(3.dp)).background(Cyan.copy(alpha = .9f)))
+        Spacer(Modifier.width(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = MainText, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = .15.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsListGroup(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = Panel,
+        shape = RoundedCornerShape(17.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 7.dp), content = content)
+    }
+}
+
+@Composable
 private fun SettingsAction(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) .985f else 1f,
+        animationSpec = spring(dampingRatio = .72f, stiffness = 620f),
+        label = "settings-row-scale"
+    )
+    val pressTint by animateFloatAsState(
+        targetValue = if (pressed) .10f else 0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "settings-row-tint"
+    )
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
-                focusManager.clearFocus(force = true)
-                keyboardController?.hide()
-                onClick()
-            }.padding(horizontal = 10.dp, vertical = 11.dp),
+            Modifier.fillMaxWidth()
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .clip(RoundedCornerShape(11.dp))
+                .background((if (appDarkState) Color.White else Cyan).copy(alpha = pressTint))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) {
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                    onClick()
+                }
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Panel2), contentAlignment = Alignment.Center) {
-                Text(icon, fontSize = 16.sp, color = Cyan, fontWeight = FontWeight.Medium)
+            Box(Modifier.size(31.dp).clip(RoundedCornerShape(9.dp)).background(Panel2), contentAlignment = Alignment.Center) {
+                Text(icon, fontSize = 15.sp, color = Cyan, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = MainText, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
-                Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2)
+                Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
+                Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 2)
             }
-            Text("›", color = Muted, fontSize = 18.sp, fontWeight = FontWeight.Normal)
+            Text("›", color = Muted, fontSize = 19.sp, fontWeight = FontWeight.Normal)
         }
-        Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+        Divider(color = GlassBorder.copy(alpha = .65f), thickness = 0.6.dp)
     }
 }
 
