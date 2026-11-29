@@ -167,6 +167,13 @@ class EncryptedAgentTurnStore(context: Context) : AgentTurnStore {
                 (it.status == AgentTurnStatus.PLANNING && it.planId != null)
         }
         .sortedBy { it.updatedAt }
+
+    fun cancelPlan(planId: String): Boolean {
+        val turn = prefs.all.keys.mapNotNull(::load).firstOrNull { it.planId == planId } ?: return false
+        if (turn.status in setOf(AgentTurnStatus.COMPLETED, AgentTurnStatus.FAILED, AgentTurnStatus.CANCELLED)) return false
+        save(AgentTurnStateMachine.move(turn, AgentTurnStatus.CANCELLED))
+        return true
+    }
 }
 
 sealed interface AgentTurnResult {
