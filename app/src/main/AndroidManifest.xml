@@ -3,6 +3,14 @@
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.android.thememanager" />
+        <package android:name="com.miui.weather2" />
+        <package android:name="com.huawei.android.totemweather" />
+        <package android:name="com.coloros.weather2" />
+        <package android:name="com.oppo.weather" />
+        <package android:name="com.sec.android.daemonapp" />
+        <package android:name="com.google.android.apps.weather" />
+        <package android:name="com.asus.weathertime" />
+        <package android:name="com.vivo.weather" />
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
