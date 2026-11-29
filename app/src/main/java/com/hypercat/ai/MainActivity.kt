@@ -1734,7 +1734,10 @@ private fun HyperCatApp() {
                                                         ),
                                                         postconditionVerifiers = mapOf(
                                                             "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-                                                            "device_action" to { _, output -> output.startsWith("已执行手机操作：") }
+                                                            "device_action" to { args, output ->
+                                                                output.startsWith("已执行手机操作：") &&
+                                                                    HyperCatAccessibilityService.verifyLastAction(args.optString("command"))
+                                                            }
                                                         )
                                                     )
                                                     when (val execution = withContext(Dispatchers.IO) { runner.run(plan) }) {
@@ -2299,7 +2302,10 @@ private fun HyperCatApp() {
                                 ),
                                 postconditionVerifiers = mapOf(
                                     "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-                                    "device_action" to { _, output -> output.startsWith("已执行手机操作：") }
+                                    "device_action" to { args, output ->
+                                                                output.startsWith("已执行手机操作：") &&
+                                                                    HyperCatAccessibilityService.verifyLastAction(args.optString("command"))
+                                                            }
                                 )
                             )
                             when (val resumed = withContext(Dispatchers.IO) { runner.run(plan) }) {
