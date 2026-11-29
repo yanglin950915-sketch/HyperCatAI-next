@@ -1608,11 +1608,15 @@ private fun HyperCatApp() {
                                         val streamingIndex = if (isVoiceTurn) messages.size.also { messages.add(ChatLine("", false)) } else -1
                                         try {
                                             val enrichedContext = withContext(Dispatchers.IO) {
+                                                if (!chatPrefs.getBoolean("agent_local_context_to_model", true)) {
+                                                    emptyList()
+                                                } else {
                                                 val memories = agentMemoryEngine.recall(value, 8).map { "长期记忆：${it.content}" }
                                                 val knowledge = agentKnowledgeEngine.search(value, 4).map {
                                                     "本地知识资料：${it.title}\n来源：${it.source}\n内容摘录：${it.excerpt}"
                                                 }
                                                 (savedNotes.take(8) + memories + knowledge).distinct().take(20)
+                                                }
                                             }
                                             if (isVoiceTurn) {
                                                 val payload = buildOpenAiStreamingPayload(model, requestHistory, enrichedContext)
@@ -5103,6 +5107,7 @@ private fun SettingsPage(
     var mcpName by rememberSaveable { mutableStateOf("") }
     var mcpEndpoint by rememberSaveable { mutableStateOf("") }
     val prefs = remember { context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE) }
+    var localContextToModel by rememberSaveable { mutableStateOf(prefs.getBoolean("agent_local_context_to_model", true)) }
     var weatherProvider by rememberSaveable { mutableStateOf(prefs.getString("weather_provider", "openmeteo") ?: "openmeteo") }
     var amapWeatherKey by rememberSaveable { mutableStateOf(prefs.getString("amap_weather_key", "") ?: "") }
     var caiyunWeatherToken by rememberSaveable { mutableStateOf(prefs.getString("caiyun_weather_token", "") ?: "") }
@@ -5532,6 +5537,17 @@ private fun SettingsPage(
         SettingsListGroup {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    Text("允许本地记忆辅助云端模型", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("资料加密保存在本机；开启后，相关片段会随本次提问发送给当前模型服务，不会在后台独立同步", color = Muted, fontSize = 10.sp)
+                }
+                HyperCatSwitch(checked = localContextToModel, onCheckedChange = {
+                    localContextToModel = it
+                    prefs.edit().putBoolean("agent_local_context_to_model", it).apply()
+                })
+            }
+            Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text("自动朗读回复", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("仅朗读 Agent 新生成的最终答复，不重播历史消息", color = Muted, fontSize = 10.sp)
                 }
@@ -5588,7 +5604,7 @@ private fun SettingsPage(
         title = { Text("本地知识库") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState())) {
-                Text("资料只保存在本机，并使用 Android Keystore 加密。Agent 会根据当前问题检索相关片段；导入内容不会自动上传。暂支持可读取的文本类文件。", color = Muted, fontSize = 11.sp)
+                Text("资料加密保存在本机。开启“允许本地记忆辅助云端模型”后，相关片段会随本次提问发送给当前模型服务；不会在后台独立同步。暂支持可读取的文本类文件。", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 HyperCatButton(onClick = {
                     knowledgeImporter.launch(arrayOf("text/plain", "text/markdown", "application/json", "text/csv", "application/octet-stream"))
