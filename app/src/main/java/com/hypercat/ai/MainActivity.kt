@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.hypercat.ai
 
 import com.hypercat.ai.audio.OpenAiCompatibleStreamClient
