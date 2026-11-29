@@ -73,8 +73,8 @@ class AgentDocumentParser(private val context: Context) {
             // OCR only pages without a meaningful text layer, including mixed PDFs.
             val pagesNeedingOcr = pageTexts.indices.filter { pageTexts[it].length < 18 }.toSet()
             val textLayer = pageTexts.mapIndexedNotNull { index, value ->
-                value.takeIf { it.isNotBlank() }?.let { "[第 ${index + 1} 页文本层]\\n$it" }
-            }.joinToString("\\n")
+                value.takeIf { it.isNotBlank() }?.let { "[第 ${index + 1} 页文本层]\n$it" }
+            }.joinToString("\n")
             if (pagesNeedingOcr.isEmpty()) {
                 return ParsedAgentDocument("", textLayer, "application/pdf", document.numberOfPages)
             }
@@ -86,7 +86,7 @@ class AgentDocumentParser(private val context: Context) {
                 }
                 "[部分扫描页 OCR 未完成：${error.message}]"
             }
-            return ParsedAgentDocument("", listOf(textLayer, ocrText).filter { it.isNotBlank() }.joinToString("\\n\\n"),
+            return ParsedAgentDocument("", listOf(textLayer, ocrText).filter { it.isNotBlank() }.joinToString("\n\n"),
                 "application/pdf", document.numberOfPages)
         }
     }
@@ -116,8 +116,8 @@ class AgentDocumentParser(private val context: Context) {
                                     30, TimeUnit.SECONDS
                                 )
                                 if (recognized.text.isNotBlank()) {
-                                    output.append("\\n[第 ${index + 1} 页 OCR]\\n")
-                                        .append(recognized.text).append('\\n')
+                                    output.append("\n[第 ${index + 1} 页 OCR]\n")
+                                        .append(recognized.text).append('\n')
                                 }
                             } finally { bitmap.recycle() }
                         }
