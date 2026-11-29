@@ -165,6 +165,7 @@ class AgentPlanRunner(
     private val gate: AgentToolEngine,
     private val store: AgentPlanStore,
     private val executors: Map<String, suspend (JSONObject) -> String>,
+    private val postconditionVerifiers: Map<String, suspend (JSONObject, String) -> Boolean> = emptyMap(),
     private val maxAttempts: Int = 2
 ) {
     suspend fun run(plan: AgentTaskPlan): AgentStepExecution {
@@ -184,7 +185,7 @@ class AgentPlanRunner(
                 }
                 val payload = approvalResult.getOrThrow()
                 val args = runCatching { JSONObject(payload) }.getOrElse { step.arguments }
-                val execution = executeWithRetry(executor, args, step.attempts)
+                val execution = executeWithRetry(step.toolId, executor, args, step.attempts)
                 if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
                 step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
                 current = replaceStep(current, index, step)
@@ -200,7 +201,7 @@ class AgentPlanRunner(
                     return AgentStepExecution.WaitingForApproval(current, decision.approval)
                 }
                 is AgentToolGate.Allowed -> {
-                    val execution = executeWithRetry(executor, step.arguments, step.attempts)
+                    val execution = executeWithRetry(step.toolId, executor, step.arguments, step.attempts)
                     if (execution.isFailure) return fail(current, index, execution.exceptionOrNull()?.message ?: "执行失败")
                     step = step.copy(status = AgentStepStatus.SUCCEEDED, attempts = execution.getOrNull()!!.second, result = execution.getOrNull()!!.first, error = null)
                     current = replaceStep(current, index, step)
@@ -214,6 +215,7 @@ class AgentPlanRunner(
     }
 
     private suspend fun executeWithRetry(
+        toolId: String,
         executor: suspend (JSONObject) -> String,
         args: JSONObject,
         previousAttempts: Int
@@ -222,7 +224,21 @@ class AgentPlanRunner(
         var last: Throwable? = null
         while (attempts < maxAttempts) {
             attempts++
-            val result = runCatching { executor(JSONObject(args.toString())).take(12_000) }
+            val result = runCatching {
+                val output = executor(JSONObject(args.toString())).take(12_000)
+                require(output.isNotBlank()) { "工具没有返回可验证结果" }
+                val risk = gate.inspect(toolId)?.risk ?: error("工具已从注册表移除")
+                val verified = if (risk == AgentToolRisk.READ_ONLY) {
+                    !output.startsWith("执行失败") && !output.startsWith("错误：")
+                } else {
+                    postconditionVerifiers[toolId]?.invoke(JSONObject(args.toString()), output) == true
+                }
+                require(verified) {
+                    if (risk == AgentToolRisk.READ_ONLY) "工具返回内容未通过基本校验"
+                    else "未配置或未通过该操作的后置条件验证，不能报告执行成功"
+                }
+                output
+            }
             if (result.isSuccess) return Result.success(result.getOrThrow() to attempts)
             last = result.exceptionOrNull()
         }
