@@ -3237,13 +3237,6 @@ private fun ChatPage(
             return@LaunchedEffect
         }
         if (avatarInteractionReply.isBlank() || !canSpeakForChat) return@LaunchedEffect
-        // A call reply is copied into the chat transcript on hangup. Do not replay it as
-        // a separate avatar interaction if its state-store update arrives just after hangup.
-        val latestChatReply = messages.lastOrNull { !it.fromUser && !it.isSystemEvent }?.text.orEmpty()
-        if (latestChatReply == avatarInteractionReply) {
-            lastAvatarAutoReadId = avatarInteractionReplyId
-            return@LaunchedEffect
-        }
         lastAvatarAutoReadId = avatarInteractionReplyId
         val spokenText = speechText(avatarInteractionReply)
         if (spokenText.isBlank()) return@LaunchedEffect
