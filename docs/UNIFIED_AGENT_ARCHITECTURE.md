@@ -116,3 +116,16 @@ State transitions must be explicit and validated. Process restart must not silen
 - No automatic saving of inferred personal facts.
 - No unrestricted autonomous Android control.
 - No claim that CI success substitutes for real-device validation.
+
+## Implementation checkpoint (2026-11-30)
+
+The first implementation slice is now committed on `feature/unified-agent-orchestrator`:
+
+- `AgentOrchestrator.kt` defines the turn state machine, encrypted turn journal, memory/knowledge/Skill ports, local adapters, Skill matching, plan submission and safe resume.
+- `AgentMemoryEngine.update` supports editing an existing confirmed record without changing its identity or creation timestamp. The MainActivity confirmation flow now checks likely conflicts and asks the user to replace the old entry or keep both.
+- Main chat loads imported Skill definitions, matches them against the current request, and supplies bounded workflow hints to the model. The existing local-context sharing setting also gates Skill prompt injection.
+- Knowledge excerpts sent to chat include stable document IDs and source metadata; the prompt asks the model to cite only IDs actually supplied.
+- Live model-proposed tool plans and approval/resume paths are routed through the unified orchestrator. The existing plan runner remains responsible for atomic approval consumption, bounded read-only retries and postcondition verification.
+- A JVM test covers normal turn transitions, approval resume, terminal-state rejection and idempotent state updates.
+
+Remaining before release: compile/CI verification, tests for memory conflict and knowledge provenance, end-to-end tests for restart/approval recovery, and review of every chat entry path to ensure it uses the same orchestration boundary. Real-device validation is still required. Rear-screen behavior remains out of scope.
