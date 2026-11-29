@@ -3516,7 +3516,7 @@ private fun ChatPage(
                     val sendOrStopActive = isThinking || canSubmit
                     Surface(Modifier.requiredSize(40.dp).clickable {
                         if (isThinking) onCancelThinking()
-                        else if (canSubmit) { onSend(draft, selectedFiles, selectedPhotos, false, null, 0L); selectedFiles = emptyList(); selectedPhotos = emptyList() }
+                        else if (canSubmit) { showComposerActions = false; onSend(draft, selectedFiles, selectedPhotos, false, null, 0L); selectedFiles = emptyList(); selectedPhotos = emptyList() }
                     }, color = if (sendOrStopActive) Cyan else Panel2, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(if (isThinking) Icons.Outlined.Stop else Icons.Outlined.Send,
@@ -3680,6 +3680,7 @@ private fun ChatPage(
                         Button(
                             onClick = {
                                 showFullScreenEditor = false
+                                showComposerActions = false
                                 if (draft.isNotBlank() || selectedFiles.isNotEmpty() || selectedPhotos.isNotEmpty()) {
                                     onSend(draft, selectedFiles, selectedPhotos, false, null, 0L)
                                     selectedFiles = emptyList()
