@@ -2069,6 +2069,9 @@ private fun ChatPage(
     var showRecent by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
     var selectedMessageIndices by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
+    var showMessageActionMenu by remember { mutableStateOf(false) }
+    var showMessageShareDialog by remember { mutableStateOf(false) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
     LaunchedEffect(currentSessionTitle) { selectedMessageIndices = emptySet() }
@@ -3179,8 +3182,10 @@ private fun ChatPage(
     }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
+    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
+            showMessageActionMenu -> showMessageActionMenu = false
+            showMessageShareDialog -> showMessageShareDialog = false
             showFullScreenEditor -> showFullScreenEditor = false
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
@@ -3289,7 +3294,7 @@ private fun ChatPage(
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("已选 ${selectedMessageIndices.size} 条", color = Cyan, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { selectedMessageIndices = messages.indices.toSet() }) { Text("全选") }
-                TextButton(onClick = { val chosen = selectedMessageIndices.sorted().mapNotNull { messages.getOrNull(it) }; shareChatText(context, formatChatForSharing(currentSessionTitle, chosen), "分享所选消息"); selectedMessageIndices = emptySet() }) { Text("分享") }
+                TextButton(onClick = { showMessageShareDialog = true }) { Text("分享") }
                 TextButton(onClick = { selectedMessageIndices = emptySet() }) { Text("取消") }
             }
         }
@@ -3306,7 +3311,7 @@ private fun ChatPage(
                 val line = messages[messageIndex]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.isSystemEvent) Arrangement.Center else if (line.fromUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                     if (selectedMessageIndices.isNotEmpty() && !line.isSystemEvent) Checkbox(checked = messageIndex in selectedMessageIndices, onCheckedChange = { checked -> selectedMessageIndices = if (checked) selectedMessageIndices + messageIndex else selectedMessageIndices - messageIndex }, modifier = Modifier.size(34.dp))
-                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = { if (!line.isSystemEvent) selectedMessageIndices = selectedMessageIndices + messageIndex }), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) Cyan else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
+                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = { if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } }), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) Cyan else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                             if (line.reasoning.startsWith("方法摘要：") && !line.fromUser && shouldShowReasoning(messages.take(messageIndex))) {
                                 var reasoningExpanded by remember(line) { mutableStateOf(true) }
@@ -3676,6 +3681,52 @@ private fun ChatPage(
                 }
             }
         }
+    }
+    if (showMessageActionMenu) {
+        val actionLine = messages.getOrNull(activeMessageActionIndex)
+        AlertDialog(
+            onDismissRequest = { showMessageActionMenu = false },
+            title = { Text(if (actionLine?.fromUser == true) "消息操作" else "AI 回复操作") },
+            text = { Text(actionLine?.text?.take(180)?.ifBlank { "这条消息没有可操作的文本" } ?: "消息已不存在", color = Muted, maxLines = 4) },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        actionLine?.let { clipboardManager.setText(AnnotatedString(it.text)); Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show() }
+                        showMessageActionMenu = false
+                    }) { Text("复制") }
+                    if (actionLine?.fromUser == false) {
+                        TextButton(onClick = {
+                            actionLine.text.takeIf { it.isNotBlank() }?.let { reply ->
+                                val quoted = reply.lineSequence().joinToString("\n") { "> $it" }
+                                onDraft(if (draft.isBlank()) "请继续围绕这条回复追问：\n$quoted\n\n" else "$draft\n\n请继续围绕这条回复追问：\n$quoted\n")
+                            }
+                            showMessageActionMenu = false
+                        }) { Text("追问") }
+                    }
+                    TextButton(onClick = {
+                        if (activeMessageActionIndex >= 0) selectedMessageIndices = selectedMessageIndices + activeMessageActionIndex
+                        showMessageActionMenu = false
+                    }) { Text("分享") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showMessageActionMenu = false }) { Text("取消") } }
+        )
+    }
+    if (showMessageShareDialog) {
+        AlertDialog(
+            onDismissRequest = { showMessageShareDialog = false },
+            title = { Text("分享聊天消息") },
+            text = { Text("已选择 ${selectedMessageIndices.size} 条消息。返回聊天界面后可继续勾选或取消，确认后统一分享。", color = Muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val chosen = selectedMessageIndices.sorted().mapNotNull { messages.getOrNull(it) }
+                    showMessageShareDialog = false
+                    shareChatText(context, formatChatForSharing(currentSessionTitle, chosen), "分享所选消息")
+                    selectedMessageIndices = emptySet()
+                }, enabled = selectedMessageIndices.isNotEmpty()) { Text("分享所选") }
+            },
+            dismissButton = { TextButton(onClick = { showMessageShareDialog = false }) { Text("继续选择") } }
+        )
     }
     if (ttsDiagnostic != null) AlertDialog(
         onDismissRequest = { ttsDiagnostic = null },
