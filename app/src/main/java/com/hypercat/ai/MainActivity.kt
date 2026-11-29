@@ -89,8 +89,6 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FlipCameraAndroid
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -3374,7 +3372,7 @@ private fun ChatPage(
             }
             Box {
                 IconButton(onClick = { showChatMenu = true }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "对话更多操作", tint = Muted, modifier = Modifier.size(20.dp))
+                    Text("⋮", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
                 DropdownMenu(expanded = showChatMenu, onDismissRequest = { showChatMenu = false }) {
                     DropdownMenuItem(
@@ -3384,7 +3382,6 @@ private fun ChatPage(
                     )
                     DropdownMenuItem(
                         text = { Text("查看历史对话") },
-                        leadingIcon = { Icon(Icons.Outlined.History, contentDescription = null) },
                         onClick = { showChatMenu = false; dismissKeyboard(); drawerScope.launch { drawerState.open() } }
                     )
                     DropdownMenuItem(
