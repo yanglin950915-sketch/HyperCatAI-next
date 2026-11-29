@@ -204,9 +204,48 @@ object AgentDeviceTools {
 
     private fun encode(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
 
-    suspend fun currentWeather(context: Context, requestedPlace: String? = null): String = withContext(Dispatchers.IO) {
+    suspend fun currentWeatherWithFallback(context: Context, requestedPlace: String? = null): String {
         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-        val configuredProvider = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        val selected = prefs.getString("weather_provider", "openmeteo") ?: "openmeteo"
+        val primary = currentWeather(context, requestedPlace, selected)
+        if (selected == "openmeteo" || !isWeatherFailure(primary)) return primary
+        val fallback = currentWeather(context, requestedPlace, "openmeteo")
+        return if (!isWeatherFailure(fallback)) {
+            fallback + "\\n备用来源：Open-Meteo（首选天气服务不可用后自动切换）"
+        } else {
+            "首选天气服务失败：${primary.take(180)}\\nOpen-Meteo 备用查询也失败：${fallback.take(180)}"
+        }
+    }
+
+    private fun isWeatherFailure(result: String): Boolean {
+        val value = result.trim()
+        return value.startsWith("高德") || value.startsWith("彩云") || value.startsWith("Open-Meteo") ||
+            value.startsWith("地点解析失败") || value.startsWith("无法可靠匹配") ||
+            value.startsWith("无法获取当前") || value.startsWith("查询当前位置天气需要") ||
+            value.startsWith("系统无法识别") || value.startsWith("地点坐标无效")
+    }
+
+    /** Android has no public cross-vendor weather-data API; this is an explicit app hand-off only. */
+    fun openDeviceWeatherApp(context: Context): String? {
+        val packages = listOf(
+            "com.miui.weather2", "com.huawei.android.totemweather", "com.coloros.weather2",
+            "com.oppo.weather", "com.sec.android.daemonapp", "com.google.android.apps.weather",
+            "com.asus.weathertime", "com.vivo.weather"
+        )
+        for (packageName in packages) {
+            val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: continue
+            return try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                "已切换到手机天气应用（设备天气应用）。Android 未提供统一接口读取其他天气应用的实时数据，请以天气应用内显示为准。"
+            } catch (_: Exception) { null }
+        }
+        return null
+    }
+
+    suspend fun currentWeather(context: Context, requestedPlace: String? = null, providerOverride: String? = null): String = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val configuredProvider = providerOverride ?: (prefs.getString("weather_provider", "openmeteo") ?: "openmeteo")
         val amapKey = prefs.getString("amap_weather_key", "").orEmpty().trim()
         val caiyunToken = prefs.getString("caiyun_weather_token", "").orEmpty().trim()
         // Weather requests are handled locally before the Agent model request. If an
