@@ -3191,11 +3191,13 @@ private fun ChatPage(
     }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionIndex >= 0 || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
+    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionIndex >= 0 || selectedMessageIndices.isNotEmpty() || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
             showMessageActionMenu -> showMessageActionMenu = false
             showMessageShareDialog -> showMessageShareDialog = false
             activeMessageSelectionIndex >= 0 -> activeMessageSelectionIndex = -1
+            // Back from message multi-select mode returns to the normal conversation.
+            selectedMessageIndices.isNotEmpty() -> selectedMessageIndices = emptySet()
             showFullScreenEditor -> showFullScreenEditor = false
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
