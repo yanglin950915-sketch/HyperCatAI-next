@@ -2102,7 +2102,7 @@ private fun ChatPage(
     var showJumpToBottom by remember(currentSessionTitle) { mutableStateOf(false) }
     val jumpArrowAlpha by animateFloatAsState(
         targetValue = if (showJumpToBottom && chatListState.canScrollForward && messages.isNotEmpty()) 1f else 0f,
-        animationSpec = tween(420),
+        animationSpec = tween(if (showJumpToBottom) 420 else 120),
         label = "jump-to-bottom-alpha"
     )
     LaunchedEffect(chatListState) {
@@ -3589,6 +3589,22 @@ private fun ChatPage(
                 Text("清除", color = Muted, fontSize = 12.sp, modifier = Modifier.clickable { selectedFiles = emptyList() })
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.End) {
+            HyperCatTextButton(
+                onClick = { onAutoReadReplies(!autoReadReplies) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Icon(
+                    if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
+                    else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
+                    contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
+                    tint = if (autoReadReplies) Cyan else Muted,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (autoReadReplies) "自动朗读已开启" else "自动朗读已关闭", color = if (autoReadReplies) Cyan else Muted, fontSize = 10.sp)
+            }
+        }
         AnimatedVisibility(
             visible = !isKeyboardVisible,
             enter = fadeIn(animationSpec = tween(180)),
@@ -3596,20 +3612,9 @@ private fun ChatPage(
         ) {
         Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
+                Icon(fluentIconResource(R.drawable.ic_fluent_sparkle_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("skill提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                HyperCatTextButton(onClick = { onAutoReadReplies(!autoReadReplies) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)) {
-                    Icon(
-                        if (autoReadReplies) fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular)
-                        else fluentIconResource(R.drawable.ic_fluent_speaker_mute_24_regular),
-                        contentDescription = if (autoReadReplies) "关闭自动朗读" else "开启自动朗读",
-                        tint = if (autoReadReplies) Cyan else Muted,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(if (autoReadReplies) "自动朗读已开" else "自动朗读", color = if (autoReadReplies) Cyan else Muted, fontSize = 10.sp)
-                }
                 HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
                     Text("换一组", color = Cyan, fontSize = 10.sp)
                 }
