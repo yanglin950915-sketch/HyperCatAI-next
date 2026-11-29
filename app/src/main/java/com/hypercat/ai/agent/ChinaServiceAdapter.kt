@@ -106,16 +106,16 @@ internal object ChinaServiceAdapter {
             else -> "DuckDuckGo"
         }
         return buildString {
-            append("网页搜索：").append(query).append('\\n')
+            append("网页搜索：").append(query).append('\n')
             results.take(8).forEachIndexed { index, item ->
                 append(index + 1).append(". ").append(item.title)
                 if (item.date.isNotBlank()) append("（").append(item.date).append("）")
-                append("\\n来源：").append(item.url)
-                if (item.snippet.isNotBlank()) append("\\n摘要：").append(item.snippet.take(500))
-                append('\\n')
+                append("\n来源：").append(item.url)
+                if (item.snippet.isNotBlank()) append("\n摘要：").append(item.snippet.take(500))
+                append('\n')
             }
             append("搜索来源：").append(providerName)
-            append("\\n说明：以上为公开搜索结果，请打开原网页核实细节与时效。")
+            append("\n说明：以上为公开搜索结果，请打开原网页核实细节与时效。")
         }
     }
 
