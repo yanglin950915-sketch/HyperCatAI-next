@@ -2079,7 +2079,7 @@ private fun ChatPage(
     var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
-    var activeMessageSelectionText by remember { mutableStateOf<String?>(null) }
+    var activeMessageSelectionIndex by remember { mutableIntStateOf(-1) }
     var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
@@ -3191,11 +3191,11 @@ private fun ChatPage(
     }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionText != null || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
+    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionIndex >= 0 || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
             showMessageActionMenu -> showMessageActionMenu = false
             showMessageShareDialog -> showMessageShareDialog = false
-            activeMessageSelectionText != null -> activeMessageSelectionText = null
+            activeMessageSelectionIndex >= 0 -> activeMessageSelectionIndex = -1
             showFullScreenEditor -> showFullScreenEditor = false
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
@@ -3321,7 +3321,7 @@ private fun ChatPage(
                 val line = messages[messageIndex]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.isSystemEvent) Arrangement.Center else if (line.fromUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                     if (selectedMessageIndices.isNotEmpty() && !line.isSystemEvent) Checkbox(checked = messageIndex in selectedMessageIndices, onCheckedChange = { checked -> selectedMessageIndices = if (checked) selectedMessageIndices + messageIndex else selectedMessageIndices - messageIndex }, modifier = Modifier.size(34.dp))
-                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = { if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } }), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) Cyan else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
+                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 276.dp) else Modifier.fillMaxWidth(0.96f)).combinedClickable(onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = if (activeMessageSelectionIndex == messageIndex) null else ({ if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } })), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) Cyan else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                             if (line.reasoning.startsWith("方法摘要：") && !line.fromUser && shouldShowReasoning(messages.take(messageIndex))) {
                                 var reasoningExpanded by remember(line) { mutableStateOf(true) }
@@ -3341,10 +3341,15 @@ private fun ChatPage(
                             if (line.isSystemEvent && line.text.isNotBlank()) {
                                 Text(line.text, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                             } else if (line.text.isNotBlank()) {
-                                // Message long-press is reserved for the action menu; do not
-                                // nest SelectionContainer here, which steals the same gesture
-                                // and opens Android's text-selection toolbar.
-                                MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
+                                // Only the explicitly selected message becomes selectable;
+                                // selection happens directly on the original chat bubble.
+                                if (activeMessageSelectionIndex == messageIndex) {
+                                    SelectionContainer {
+                                        MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
+                                    }
+                                } else {
+                                    MarkdownMessage(line.text, if (line.fromUser) MaterialTheme.colorScheme.onPrimary else MainText, clipboardManager)
+                                }
                                 if (!line.fromUser) {
                                     val downloadableLinks = remember(line.text) { extractGeneratedDownloadLinks(line.text) }
                                     if (downloadableLinks.isNotEmpty()) {
@@ -3760,7 +3765,7 @@ private fun ChatPage(
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .clickable {
-                                    activeMessageSelectionText = actionLine?.text
+                                    activeMessageSelectionIndex = activeMessageActionIndex
                                     showMessageActionMenu = false
                                 }.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -3804,38 +3809,6 @@ private fun ChatPage(
                                 Text("稍后可多选消息并统一分享", color = Muted, fontSize = 10.sp)
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
-    activeMessageSelectionText?.let { selectableText ->
-        Dialog(
-            onDismissRequest = { activeMessageSelectionText = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
-        ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(.92f).widthIn(max = 520.dp).heightIn(min = 220.dp, max = 560.dp),
-                color = Panel,
-                shape = RoundedCornerShape(22.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
-                shadowElevation = 24.dp
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("选取文字", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { activeMessageSelectionText = null }) { Text("完成") }
-                    }
-                    Text("长按文字并拖动选择范围，然后使用系统菜单复制。", color = Muted, fontSize = 11.sp)
-                    Spacer(Modifier.height(12.dp))
-                    SelectionContainer {
-                        Text(
-                            selectableText,
-                            color = MainText,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
-                        )
                     }
                 }
             }
