@@ -2005,6 +2005,18 @@ private fun ChatPage(
     LaunchedEffect(messages.size) {
         if (!userMovedChat && messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
+    // Resume automatic follow only after the user deliberately returns to the
+    // newest message. This avoids a chat getting "stuck" away from the bottom
+    // after a manual history review.
+    LaunchedEffect(chatListState) {
+        androidx.compose.runtime.snapshotFlow {
+            val layout = chatListState.layoutInfo
+            layout.totalItemsCount > 0 &&
+                layout.visibleItemsInfo.lastOrNull()?.index == layout.totalItemsCount - 1
+        }.collect { isAtLatestMessage ->
+            if (isAtLatestMessage) userMovedChat = false
+        }
+    }
     var drawerSection by remember { mutableStateOf("pet") }
     var showPetNameDialog by remember { mutableStateOf(false) }
     var avatarNameDraft by remember(avatarName) { mutableStateOf(avatarName) }
@@ -3078,9 +3090,10 @@ private fun ChatPage(
     val drawerScope = rememberCoroutineScope()
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions) {
+    BackHandler(enabled = drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null) {
         when {
             showFullScreenEditor -> showFullScreenEditor = false
+            previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
             drawerSection == "settings" || drawerSection == "avatar_settings" -> drawerSection = "pet"
             drawerState.isOpen -> drawerScope.launch { drawerState.close() }
