@@ -3,6 +3,9 @@ package com.hypercat.ai.agent
 import android.content.Context
 import java.util.Locale
 import java.util.UUID
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class AgentKnowledgeSourceType(val key: String) {
     USER_DOCUMENT("user_document"),
@@ -31,6 +34,12 @@ data class AgentKnowledgeHit(
 /** Local-only knowledge library. Retrieval always returns source metadata for citation. */
 class AgentKnowledgeEngine(context: Context) {
     private val store = AgentLocalDataStore(context)
+    private val embeddingEngine = AgentLocalEmbeddingEngine(context)
+    private val embeddingPrefs = context.applicationContext.getSharedPreferences("hypercat_knowledge_vectors", Context.MODE_PRIVATE)
+
+    fun embeddingStatus(): String = embeddingEngine.status()
+    fun installEmbeddingModel(uri: android.net.Uri): String = embeddingEngine.installModel(uri)
+    fun removeEmbeddingModel(): Boolean = embeddingEngine.removeModel()
 
     fun indexText(
         title: String,
@@ -59,6 +68,7 @@ class AgentKnowledgeEngine(context: Context) {
     fun search(query: String, limit: Int = 5): List<AgentKnowledgeHit> {
         val terms = tokenize(query)
         if (terms.isEmpty()) return emptyList()
+        val queryVector = embeddingEngine.vector(query)
         return store.knowledge().mapNotNull { item ->
             val title = runCatching { AgentLocalVault.decrypt(item.encryptedTitle) }.getOrNull()
                 ?: return@mapNotNull null
@@ -71,14 +81,31 @@ class AgentKnowledgeEngine(context: Context) {
             val total = titleMatches + bodyMatches
             if (total == 0) return@mapNotNull null
             val lexical = ((titleMatches * 2f + bodyMatches) / (terms.size * 3f)).coerceIn(0f, 1f)
-            // Character n-gram cosine adds a local semantic-like signal for inflections and
-            // Chinese phrase variants without sending document text to an embedding service.
-            val semantic = ngramCosine(query.lowercase(Locale.ROOT), (title + " " + body).lowercase(Locale.ROOT))
-            val relevance = (lexical * 0.7f + semantic * 0.3f).coerceIn(0f, 1f)
+            val ngram = ngramCosine(query.lowercase(Locale.ROOT), (title + " " + body).lowercase(Locale.ROOT))
+            val chunkList = chunkText(body)
+            val vectorScores = if (queryVector != null) {
+                val cached = loadVectors(item.id, item.updatedAt)
+                val vectors = cached ?: chunkList.mapNotNull { chunk ->
+                    embeddingEngine.vector("title: $title\\ntext: $chunk")
+                }.also { generated -> if (generated.isNotEmpty()) saveVectors(item.id, item.updatedAt, generated) }
+                vectors.mapIndexedNotNull { index, vector ->
+                    val chunk = chunkList.getOrNull(index) ?: return@mapIndexedNotNull null
+                    cosine(queryVector, vector)?.let { it to chunk }
+                }
+            } else emptyList()
+            val bestVector = vectorScores.maxByOrNull { it.first }
+            val embeddingScore = bestVector?.first?.coerceIn(0f, 1f)
+            val relevance = if (embeddingScore != null) {
+                lexical * 0.15f + ngram * 0.10f + embeddingScore * 0.75f
+            } else {
+                lexical * 0.7f + ngram * 0.3f
+            }.coerceIn(0f, 1f)
             if (relevance < 0.025f) return@mapNotNull null
-            val firstMatch = terms.map { bodyText.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
+            val firstMatch = if (bestVector != null) body.indexOf(bestVector.second).takeIf { it >= 0 }
+                ?: terms.map { bodyText.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
+                else terms.map { bodyText.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
             val start = (firstMatch - 100).coerceAtLeast(0)
-            val end = (firstMatch + 260).coerceAtMost(body.length)
+            val end = (firstMatch + 420).coerceAtMost(body.length)
             AgentKnowledgeHit(
                 item.id, title, body.substring(start, end).trim(), item.source,
                 AgentKnowledgeSourceType.entries.firstOrNull { it.key == item.sourceType }
@@ -89,6 +116,61 @@ class AgentKnowledgeEngine(context: Context) {
     }
 
     fun remove(documentId: String): Boolean = store.deleteKnowledge(documentId)
+
+    private fun chunkText(body: String): List<String> {
+        val size = 900
+        val overlap = 140
+        val chunks = mutableListOf<String>()
+        var start = 0
+        while (start < body.length && chunks.size < 80) {
+            val end = (start + size).coerceAtMost(body.length)
+            chunks += body.substring(start, end)
+            if (end == body.length) break
+            start = end - overlap
+        }
+        return chunks
+    }
+
+    private fun loadVectors(id: String, updatedAt: Long): List<FloatArray>? = runCatching {
+        val key = "vectors_${id}_${updatedAt}"
+        val encoded = embeddingPrefs.getString(key, null) ?: return null
+        val json = AgentLocalVault.decrypt(Base64.decode(encoded, Base64.NO_WRAP))
+        val array = JSONArray(json)
+        (0 until array.length()).map { index ->
+            val vector = array.getJSONArray(index)
+            FloatArray(vector.length()) { vector.getDouble(it).toFloat() }
+        }
+    }.getOrNull()
+
+    private fun saveVectors(id: String, updatedAt: Long, vectors: List<FloatArray>) {
+        runCatching {
+            val json = JSONArray()
+            vectors.forEach { vector ->
+                json.put(JSONArray().also { values -> vector.forEach { values.put(it.toDouble()) } })
+            }
+            val encrypted = AgentLocalVault.encrypt(json.toString())
+            embeddingPrefs.edit().putString(
+                "vectors_${id}_${updatedAt}",
+                Base64.encodeToString(encrypted, Base64.NO_WRAP)
+            ).apply()
+        }
+    }
+
+    private fun cosine(left: FloatArray, right: FloatArray): Float? {
+        if (left.size != right.size || left.isEmpty()) return null
+        var dot = 0.0
+        var normLeft = 0.0
+        var normRight = 0.0
+        for (index in left.indices) {
+            val a = left[index].toDouble()
+            val b = right[index].toDouble()
+            dot += a * b
+            normLeft += a * a
+            normRight += b * b
+        }
+        if (normLeft <= 0.0 || normRight <= 0.0) return null
+        return (dot / (kotlin.math.sqrt(normLeft) * kotlin.math.sqrt(normRight))).toFloat()
+    }
 
     private fun ngramCosine(left: String, right: String): Float {
         fun vector(value: String): Map<String, Float> {
