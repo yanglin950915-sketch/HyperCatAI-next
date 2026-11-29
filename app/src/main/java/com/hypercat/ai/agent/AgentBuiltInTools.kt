@@ -26,8 +26,8 @@ object AgentBuiltInTools {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             when (toolId) {
                 "device_info" -> deviceInfo()
-                "weather_query" -> weather(args)
-                "web_search" -> webSearch(args)
+                "weather_query" -> weather(context, args)
+                "web_search" -> webSearch(context, args)
                 "knowledge_search", "file_search" -> knowledgeSearch(context, args)
                 "create_reminder" -> createReminder(context, args)
                 else -> error("工具没有可执行实现：$toolId")
@@ -61,62 +61,11 @@ object AgentBuiltInTools {
     private fun deviceInfo(): String =
         "设备信息：Android ${Build.VERSION.RELEASE}（API ${Build.VERSION.SDK_INT}），设备型号 ${Build.MANUFACTURER} ${Build.MODEL}。仅返回系统公开的基础信息。"
 
-    private fun weather(args: JSONObject): String {
-        val location = args.optString("location").trim()
-        require(location.length in 1..100) { "天气查询地点不能为空且不能超过 100 字" }
-        val encoded = URLEncoder.encode(location, Charsets.UTF_8.name())
-        val geo = getJson("https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=zh&format=json")
-        val place = geo.optJSONArray("results")?.optJSONObject(0) ?: error("没有找到地点：$location")
-        val lat = place.optDouble("latitude", Double.NaN)
-        val lon = place.optDouble("longitude", Double.NaN)
-        require(lat.isFinite() && lon.isFinite()) { "地点坐标无效" }
-        val forecast = getJson("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2")
-        val current = forecast.optJSONObject("current") ?: error("天气服务没有返回当前天气")
-        val units = forecast.optJSONObject("current_units")
-        val daily = forecast.optJSONObject("daily")
-        val todayCode = daily?.optJSONArray("weather_code")?.optInt(0, -1) ?: -1
-        val tomorrowCode = daily?.optJSONArray("weather_code")?.optInt(1, -1) ?: -1
-        return buildString {
-            append("地点：").append(place.optString("name")).append("（").append(place.optString("admin1")).append("）\n")
-            append("当前：").append(current.optDouble("temperature_2m")).append(units?.optString("temperature_2m", "°C"))
-            append("，体感 ").append(current.optDouble("apparent_temperature")).append(units?.optString("apparent_temperature", "°C"))
-            append("，").append(weatherDescription(current.optInt("weather_code", -1)))
-            append("，湿度 ").append(current.optInt("relative_humidity_2m")).append("%")
-            append("，风速 ").append(current.optDouble("wind_speed_10m")).append(units?.optString("wind_speed_10m", " km/h"))
-            if (daily != null) {
-                append("\n今天：").append(weatherDescription(todayCode))
-                    .append("，").append(daily.optJSONArray("temperature_2m_min")?.optDouble(0)).append("～")
-                    .append(daily.optJSONArray("temperature_2m_max")?.optDouble(0)).append("°C")
-                    .append("，降雨概率 ").append(daily.optJSONArray("precipitation_probability_max")?.optInt(0)).append("%")
-                append("\n明天：").append(weatherDescription(tomorrowCode))
-                    .append("，").append(daily.optJSONArray("temperature_2m_min")?.optDouble(1)).append("～")
-                    .append(daily.optJSONArray("temperature_2m_max")?.optDouble(1)).append("°C")
-                    .append("，降雨概率 ").append(daily.optJSONArray("precipitation_probability_max")?.optInt(1)).append("%")
-            }
-            append("\n数据来源：Open-Meteo")
-        }
-    }
+    private fun weather(context: Context, args: JSONObject): String =
+        ChinaServiceAdapter.weather(context, args)
 
-    private fun webSearch(args: JSONObject): String {
-        val query = args.optString("query").trim()
-        require(query.length in 2..200) { "搜索词长度须为 2～200 字" }
-        val encoded = URLEncoder.encode(query, Charsets.UTF_8.name())
-        val html = getText("https://html.duckduckgo.com/html/?q=$encoded")
-        val pattern = Regex("(?s)<a[^>]*class=\"result__a\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>")
-        val results = pattern.findAll(html).take(5).mapNotNull { match ->
-            val url = decodeHtml(match.groupValues[1])
-            val title = decodeHtml(match.groupValues[2].replace(Regex("<[^>]+>"), "")).trim()
-            if (title.isBlank() || url.isBlank()) null else title to url
-        }.toList()
-        require(results.isNotEmpty()) { "搜索服务没有返回可用结果，请稍后重试" }
-        return buildString {
-            append("网页搜索：").append(query).append('\n')
-            results.forEachIndexed { index, item ->
-                append(index + 1).append(". ").append(item.first).append("\n来源：").append(item.second).append('\n')
-            }
-            append("说明：以上是搜索结果链接，请打开原网页核实细节与时效。")
-        }
-    }
+    private fun webSearch(context: Context, args: JSONObject): String =
+        ChinaServiceAdapter.webSearch(context, args)
 
     private fun knowledgeSearch(context: Context, args: JSONObject): String {
         val query = args.optString("query").trim()
