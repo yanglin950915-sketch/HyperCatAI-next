@@ -3568,7 +3568,7 @@ private fun ChatPage(
         }
         Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
+                Icon(Icons.Outlined.Settings, contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("快捷提示", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 HyperCatTextButton(onClick = { skillPromptShuffle++ }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
@@ -4989,7 +4989,7 @@ private fun SettingsPage(
                             Text("HyperCat AI", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text(if (appDarkState) "深色外观预览" else "浅色外观预览", color = Muted, fontSize = 10.sp)
                         }
-                        Icon(Icons.Outlined.Palette, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(21.dp))
+                        Icon(Icons.Outlined.Settings, contentDescription = null, tint = ActionAccent, modifier = Modifier.size(21.dp))
                     }
                     Surface(color = Panel2, shape = RoundedCornerShape(15.dp)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -5010,12 +5010,12 @@ private fun SettingsPage(
             SettingsSectionHeader("选择模式", "定时模式按本地时间 07:00 / 19:00 自动切换。")
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    ThemeModeTile("system", "跟随系统", "使用手机设置", Icons.Outlined.BrightnessAuto, themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
-                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", Icons.Outlined.Schedule, themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
+                    ThemeModeTile("system", "跟随系统", "使用手机设置", Icons.Outlined.Settings, themeMode == "system", Modifier.weight(1f)) { onThemeMode("system") }
+                    ThemeModeTile("time", "定时切换", "07:00 / 19:00", Icons.Outlined.Stop, themeMode == "time", Modifier.weight(1f)) { onThemeMode("time") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    ThemeModeTile("light", "固定浅色", "始终使用浅色", Icons.Outlined.LightMode, themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
-                    ThemeModeTile("dark", "固定深色", "始终使用深色", Icons.Outlined.DarkMode, themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
+                    ThemeModeTile("light", "固定浅色", "始终使用浅色", Icons.Outlined.PhotoCamera, themeMode == "light", Modifier.weight(1f)) { onThemeMode("light") }
+                    ThemeModeTile("dark", "固定深色", "始终使用深色", Icons.Outlined.MicOff, themeMode == "dark", Modifier.weight(1f)) { onThemeMode("dark") }
                 }
             }
             Text(if (themeMode == "time") "当前规则：07:00–18:59 浅色，19:00–06:59 深色" else if (themeMode == "system") "当前设置：跟随手机系统外观" else if (themeMode == "light") "当前设置：固定浅色外观" else "当前设置：固定深色外观", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
@@ -5048,9 +5048,9 @@ private fun SettingsPage(
                 Text("你想让 HyperCat 做什么？", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text("每个用途可以使用不同服务商；配置完成后点击保存即可。", color = Muted, fontSize = 10.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModelServiceTab("推理模型", "对话与 Agent", Icons.Outlined.Psychology, modelSettingsTab == "推理模型", Modifier.weight(1f)) { modelSettingsTab = "推理模型" }
+                    ModelServiceTab("推理模型", "对话与 Agent", Icons.Outlined.Settings, modelSettingsTab == "推理模型", Modifier.weight(1f)) { modelSettingsTab = "推理模型" }
                     ModelServiceTab("语音模型", "识别与合成", Icons.Outlined.Mic, modelSettingsTab == "语音模型", Modifier.weight(1f)) { modelSettingsTab = "语音模型" }
-                    ModelServiceTab("视觉模型", "图片与摄像头", Icons.Outlined.Visibility, modelSettingsTab == "视觉模型", Modifier.weight(1f)) { modelSettingsTab = "视觉模型" }
+                    ModelServiceTab("视觉模型", "图片与摄像头", Icons.Outlined.Photo, modelSettingsTab == "视觉模型", Modifier.weight(1f)) { modelSettingsTab = "视觉模型" }
                 }
                 Spacer(Modifier.height(2.dp))
                 if (modelSettingsTab == "推理模型") {
@@ -5527,20 +5527,20 @@ private fun SettingsPage(
 }
 
 private fun settingsIconFor(glyph: String): ImageVector = when (glyph) {
-    "◈" -> Icons.Outlined.Cloud
-    "☼" -> Icons.Outlined.WbSunny
-    "✧" -> Icons.Outlined.AutoAwesome
-    "Aa" -> Icons.Outlined.TextFields
-    "♡" -> Icons.Outlined.FavoriteBorder
-    "⬡" -> Icons.Outlined.Security
-    "ⓘ" -> Icons.Outlined.Info
-    "◉" -> Icons.Outlined.BrightnessAuto
-    "◷" -> Icons.Outlined.Schedule
-    "☀" -> Icons.Outlined.LightMode
-    "☾" -> Icons.Outlined.DarkMode
-    "⌖" -> Icons.Outlined.LocationOn
-    "☁" -> Icons.Outlined.Cloud
-    else -> Icons.Outlined.Tune
+    "◈" -> Icons.Outlined.Settings
+    "☼" -> Icons.Outlined.PhotoCamera
+    "✧" -> Icons.Outlined.Settings
+    "Aa" -> Icons.Outlined.ContentCopy
+    "♡" -> Icons.Outlined.Call
+    "⬡" -> Icons.Outlined.Stop
+    "ⓘ" -> Icons.Outlined.OpenInFull
+    "◉" -> Icons.Outlined.Settings
+    "◷" -> Icons.Outlined.Stop
+    "☀" -> Icons.Outlined.PhotoCamera
+    "☾" -> Icons.Outlined.MicOff
+    "⌖" -> Icons.Outlined.OpenInFull
+    "☁" -> Icons.Outlined.Settings
+    else -> Icons.Outlined.Settings
 }
 
 @Composable
@@ -5569,7 +5569,7 @@ private fun ThemeModeTile(
                 Text(title, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
             }
-            if (selected) Icon(Icons.Outlined.CheckCircle, contentDescription = "已选择", tint = ActionAccent, modifier = Modifier.size(17.dp))
+            if (selected) Icon(Icons.Outlined.Stop, contentDescription = "已选择", tint = ActionAccent, modifier = Modifier.size(17.dp))
         }
     }
 }
