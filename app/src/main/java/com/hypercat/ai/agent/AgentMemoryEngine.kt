@@ -1,0 +1,103 @@
+package com.hypercat.ai.agent
+
+import android.content.Context
+import java.util.Locale
+import java.util.UUID
+
+enum class AgentMemoryType(val storageKey: String) {
+    USER_PREFERENCE("user_preference"),
+    PROJECT("project"),
+    EPISODIC("episodic"),
+    FACT("fact"),
+    EXPERIENCE("experience")
+}
+
+data class AgentMemory(
+    val id: String,
+    val type: AgentMemoryType,
+    val content: String,
+    val source: String,
+    val confidence: Float,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val pinned: Boolean
+)
+
+data class AgentMemoryDraft(
+    val type: AgentMemoryType,
+    val content: String,
+    val source: String,
+    val confidence: Float = 0.8f,
+    val pinned: Boolean = false
+)
+
+/**
+ * Local-first memory service. It never uploads memory and never treats an unverified
+ * model inference as a confirmed user fact: callers must supply source and confidence.
+ */
+class AgentMemoryEngine(context: Context) {
+    private val store = AgentLocalDataStore(context)
+
+    fun remember(draft: AgentMemoryDraft): AgentMemory {
+        val content = draft.content.trim()
+        require(content.isNotEmpty()) { "Memory content cannot be blank" }
+        require(content.length <= 12_000) { "Memory content is too long" }
+        val now = System.currentTimeMillis()
+        val normalized = content.lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+        val duplicate = store.memories().firstOrNull {
+            runCatching { AgentLocalVault.decrypt(it.encryptedPayload) }
+                .getOrNull()?.lowercase(Locale.ROOT)?.replace(Regex("\\s+"), " ") == normalized &&
+                it.category == draft.type.storageKey
+        }
+        val id = duplicate?.id ?: UUID.randomUUID().toString()
+        val record = AgentLocalDataStore.StoredEntry(
+            id = id,
+            category = draft.type.storageKey,
+            encryptedPayload = AgentLocalVault.encrypt(content),
+            source = draft.source.take(500),
+            confidence = draft.confidence.coerceIn(0f, 1f),
+            createdAt = duplicate?.createdAt ?: now,
+            updatedAt = now,
+            pinned = draft.pinned || duplicate?.pinned == true
+        )
+        store.putMemory(record)
+        return record.toPublicMemory(content)
+    }
+
+    fun recall(query: String, limit: Int = 8): List<AgentMemory> {
+        val terms = tokenize(query)
+        if (terms.isEmpty()) return emptyList()
+        return store.memories().mapNotNull { stored ->
+            val content = runCatching { AgentLocalVault.decrypt(stored.encryptedPayload) }.getOrNull()
+                ?: return@mapNotNull null
+            val haystack = content.lowercase(Locale.ROOT)
+            val matched = terms.count { haystack.contains(it) }
+            if (matched == 0) return@mapNotNull null
+            val coverage = matched.toFloat() / terms.size
+            val recencyDays = ((System.currentTimeMillis() - stored.updatedAt).coerceAtLeast(0L) / 86_400_000L).toFloat()
+            val recency = 1f / (1f + recencyDays / 30f)
+            val score = (coverage * 0.65f + stored.confidence * 0.2f + recency * 0.15f) +
+                if (stored.pinned) 0.2f else 0f
+            AgentMemoryMatch(stored.toPublicMemory(content), score)
+        }.sortedByDescending { it.score }.take(limit.coerceIn(1, 30)).map { it.memory }
+    }
+
+    fun recent(limit: Int = 30): List<AgentMemory> = store.memories(limit).mapNotNull { stored ->
+        runCatching { stored.toPublicMemory(AgentLocalVault.decrypt(stored.encryptedPayload)) }.getOrNull()
+    }
+
+    fun forget(id: String): Boolean = store.deleteMemory(id)
+
+    fun clearAll() = store.clearMemories()
+
+    private fun tokenize(value: String): List<String> =
+        Regex("[\\p{L}\\p{N}]{2,}").findAll(value.lowercase(Locale.ROOT))
+            .map { it.value }.distinct().take(24).toList()
+
+    private data class AgentMemoryMatch(val memory: AgentMemory, val score: Float)
+
+    private fun AgentLocalDataStore.StoredEntry.toPublicMemory(content: String) = AgentMemory(
+        id, AgentMemoryType.entries.firstOrNull { it.storageKey == category } ?: AgentMemoryType.FACT,
+        content, source, confidence, createdAt, updatedAt, pinned
+    )
+}
