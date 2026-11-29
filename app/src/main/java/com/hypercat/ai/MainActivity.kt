@@ -1869,9 +1869,13 @@ private fun HyperCatApp() {
                                     chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply()
                                     scope.launch(Dispatchers.IO) {
                                         runCatching {
-                                            agentMemoryEngine.remember(
-                                                AgentMemoryDraft(AgentMemoryType.FACT, explicitMemory.take(500), "user_explicit", 1.0f, true)
+                                            persistMemoryQueue(
+                                                listOf(AgentMemoryDraft(AgentMemoryType.FACT, explicitMemory.take(500), "user_explicit", 1.0f, true))
                                             )
+                                        }.onFailure { error ->
+                                            withContext(Dispatchers.Main.immediate) {
+                                                Toast.makeText(context, "记忆保存失败：${error.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                                            }
                                         }
                                     }
                                 }
