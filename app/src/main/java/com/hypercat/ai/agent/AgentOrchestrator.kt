@@ -36,6 +36,7 @@ object AgentTurnStateMachine {
     )
 
     fun move(turn: AgentTurn, next: AgentTurnStatus, failure: String? = null): AgentTurn {
+        if (next == turn.status) return turn.copy(updatedAt = System.currentTimeMillis(), failure = failure)
         require(next in (transitions[turn.status] ?: emptySet())) {
             "非法 Agent 状态迁移：${turn.status} -> $next"
         }
@@ -69,6 +70,7 @@ interface AgentMemoryPort {
     fun conflicts(candidate: AgentMemoryDraft): List<AgentMemoryConflict>
     fun confirm(candidate: AgentMemoryDraft): AgentMemory
     fun update(id: String, replacement: AgentMemoryDraft): AgentMemory
+    fun resolveConflict(candidate: AgentMemoryDraft, existingId: String, replaceExisting: Boolean): AgentMemory
     fun delete(id: String): Boolean
 }
 
@@ -163,9 +165,20 @@ class EncryptedAgentTurnStore(context: Context) : AgentTurnStore {
 }
 
 sealed interface AgentTurnResult {
-    data class Answer(val turn: AgentTurn, val text: String, val citations: List<AgentKnowledgeCitation>) : AgentTurnResult
-    data class AwaitingApproval(val turn: AgentTurn, val plan: AgentTaskPlan, val approval: AgentToolApproval) : AgentTurnResult
-    data class Paused(val turn: AgentTurn, val plan: AgentTaskPlan?, val reason: String) : AgentTurnResult
+    data class Answer(
+        val turn: AgentTurn,
+        val text: String,
+        val citations: List<AgentKnowledgeCitation>,
+        val memoryCandidates: List<AgentMemoryCandidate> = emptyList()
+    ) : AgentTurnResult
+    data class AwaitingApproval(
+        val turn: AgentTurn, val plan: AgentTaskPlan, val approval: AgentToolApproval,
+        val memoryCandidates: List<AgentMemoryCandidate> = emptyList()
+    ) : AgentTurnResult
+    data class Paused(
+        val turn: AgentTurn, val plan: AgentTaskPlan?, val reason: String,
+        val memoryCandidates: List<AgentMemoryCandidate> = emptyList()
+    ) : AgentTurnResult
     data class Failed(val turn: AgentTurn, val reason: String) : AgentTurnResult
 }
 
@@ -196,6 +209,7 @@ class AgentOrchestrator(
                 memories.retrieve(userText, conversation.policy.maxMemories.coerceIn(0, 12)) else emptyList()
             val knowledgeContext = if (conversation.policy.allowKnowledge)
                 knowledge.retrieve(userText, conversation.policy.maxKnowledgeHits.coerceIn(0, 12)) else emptyList()
+            val memoryCandidates = memories.propose(userText)
             val toolSpecs = toolEngine.availableTools()
             val skillMatches = skills.match(userText, toolSpecs.map { it.id }.toSet())
             turn = transition(turn, AgentTurnStatus.PLANNING)
@@ -205,7 +219,7 @@ class AgentOrchestrator(
                 is AgentPlanningResult.DirectAnswer -> {
                     turn = transition(turn, AgentTurnStatus.COMPLETED)
                     turnStore.save(turn)
-                    AgentTurnResult.Answer(turn, decision.text, knowledgeContext)
+                    AgentTurnResult.Answer(turn, decision.text, knowledgeContext, memoryCandidates)
                 }
                 is AgentPlanningResult.Plan -> {
                     require(decision.value.steps.all { step -> toolEngine.inspect(step.toolId) != null }) {
@@ -219,17 +233,17 @@ class AgentOrchestrator(
                             turn = transition(turn, AgentTurnStatus.EXECUTING)
                             turn = transition(turn, AgentTurnStatus.COMPLETED)
                             turnStore.save(turn)
-                            AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), knowledgeContext)
+                            AgentTurnResult.Answer(turn, execution.plan.steps.mapNotNull { it.result }.joinToString("\n"), knowledgeContext, memoryCandidates)
                         }
                         is AgentStepExecution.WaitingForApproval -> {
                             turn = transition(turn, AgentTurnStatus.WAITING_APPROVAL)
                             turnStore.save(turn)
-                            AgentTurnResult.AwaitingApproval(turn, execution.plan, execution.approval)
+                            AgentTurnResult.AwaitingApproval(turn, execution.plan, execution.approval, memoryCandidates)
                         }
                         is AgentStepExecution.Paused -> {
                             turn = transition(turn, AgentTurnStatus.RECOVERABLE)
                             turnStore.save(turn)
-                            AgentTurnResult.Paused(turn, execution.plan, execution.reason)
+                            AgentTurnResult.Paused(turn, execution.plan, execution.reason, memoryCandidates)
                         }
                         is AgentStepExecution.Failed -> {
                             turn = AgentTurnStateMachine.move(turn, AgentTurnStatus.FAILED, execution.reason)
@@ -371,6 +385,19 @@ class LocalAgentMemoryAdapter(private val engine: AgentMemoryEngine) : AgentMemo
 
     override fun update(id: String, replacement: AgentMemoryDraft): AgentMemory =
         engine.update(id, replacement.copy(source = replacement.source.ifBlank { "user_edited" }))
+
+    override fun resolveConflict(
+        candidate: AgentMemoryDraft,
+        existingId: String,
+        replaceExisting: Boolean
+    ): AgentMemory {
+        return if (replaceExisting) {
+            engine.update(existingId, candidate.copy(source = "user_resolved_conflict"))
+        } else {
+            // Explicitly retaining both is a user decision; do not run the heuristic gate again.
+            engine.remember(candidate.copy(source = "user_confirmed_both"))
+        }
+    }
 
     override fun delete(id: String): Boolean = engine.forget(id)
 
