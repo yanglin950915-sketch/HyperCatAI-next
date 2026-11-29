@@ -1101,6 +1101,7 @@ private fun HyperCatApp() {
     var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") } ?: "haru") }
     var avatarMood by remember { mutableStateOf(initialRearState.mood) }
     var avatarReply by remember { mutableStateOf(initialRearState.reply) }
+    var avatarVoiceEnabled by remember { mutableStateOf(true) }
     var avatarInteractionReply by remember { mutableStateOf("") }
     var avatarInteractionReplyId by remember { mutableLongStateOf(0L) }
     // The first persisted rear-screen snapshot is history, not a fresh interaction.
@@ -1287,6 +1288,7 @@ private fun HyperCatApp() {
         if (ttsProfiles.isEmpty()) modelProfiles.firstOrNull { it.name == ttsProfileName }?.let { old -> val p=TtsProfile(old.name,old.endpoint,old.apiKey); ttsProfiles.add(p); ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; prefs.edit().putString("tts_profiles",org.json.JSONArray().put(JSONObject().put("name",p.name).put("endpoint",p.endpoint).put("apiKey",p.apiKey)).toString()).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).apply() }
         savedNotes = prefs.getString("saved_notes", "")?.split("\n--NOTE--\n")?.filter { it.isNotBlank() } ?: emptyList()
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
+        avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
         avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
         avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "sakura")) ?: "sakura").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice")) it else "haru" }
         mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
@@ -1664,6 +1666,11 @@ private fun HyperCatApp() {
                             avatarInteractionReply = avatarInteractionReply,
                             avatarInteractionReplyId = avatarInteractionReplyId,
                             autoReadReplies = autoReadReplies,
+                            avatarVoiceEnabled = avatarVoiceEnabled,
+                            onAvatarVoiceEnabledChange = { enabled ->
+                                avatarVoiceEnabled = enabled
+                                chatPrefs.edit().putBoolean("avatar_voice_enabled", enabled).apply()
+                            },
                             isSpeaking = speakingNow,
                             rearAvatarEnabled = rearAvatarEnabled,
                             mainAvatarBackgroundColor = mainAvatarBackgroundColor,
@@ -3229,10 +3236,15 @@ private fun ChatPage(
         }
     }
     var lastAvatarAutoReadId by remember { mutableLongStateOf(avatarInteractionReplyId) }
-    LaunchedEffect(avatarInteractionReplyId, avatarInteractionReply, callActive, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
+    LaunchedEffect(avatarInteractionReplyId, avatarInteractionReply, avatarVoiceEnabled, callActive, isSpeaking, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
         if (avatarInteractionReplyId <= 0L || avatarInteractionReplyId == lastAvatarAutoReadId) return@LaunchedEffect
         if (callActive) {
             // Consume avatar-state updates produced by live-call replies while the call is active.
+            lastAvatarAutoReadId = avatarInteractionReplyId
+            return@LaunchedEffect
+        }
+        if (!avatarVoiceEnabled || isSpeaking) {
+            // Avatar speech is independent from Agent auto-read; never overlap another playback.
             lastAvatarAutoReadId = avatarInteractionReplyId
             return@LaunchedEffect
         }
@@ -4663,6 +4675,8 @@ private fun AvatarSettingsPage(
     avatarInteractionReply: String,
     avatarInteractionReplyId: Long,
     autoReadReplies: Boolean,
+    avatarVoiceEnabled: Boolean,
+    onAvatarVoiceEnabledChange: (Boolean) -> Unit,
     isSpeaking: Boolean,
     rearAvatarEnabled: Boolean,
     mainAvatarBackgroundColor: String,
@@ -4680,7 +4694,7 @@ private fun AvatarSettingsPage(
     var selectedAvatarCategory by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled = selectedAvatarCategory.isNotBlank()) { selectedAvatarCategory = "" }
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
-    val latestBubbleAutoRead by rememberUpdatedState(autoReadReplies)
+    val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
     val live2dModel by Live2DModelStore.state.collectAsState()
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
     val characters = Live2DModelStore.characters.map { Triple(it.id, it.displayName, it.personality) }
@@ -4785,6 +4799,15 @@ private fun AvatarSettingsPage(
                     color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)
                 )
+                Surface(color = Panel2, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("虚拟形象互动语音", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("独立控制角色互动回复播报；与 Agent 自动朗读分开，不重复朗读聊天消息", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        }
+                        HyperCatSwitch(checked = avatarVoiceEnabled, onCheckedChange = onAvatarVoiceEnabledChange)
+                    }
+                }
                 OutlinedTextField(value = nameDraft, onValueChange = { nameDraft = it.take(16) },
                     label = { Text("自定义名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 HyperCatButton(onClick = {
