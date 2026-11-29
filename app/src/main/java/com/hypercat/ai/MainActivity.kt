@@ -259,18 +259,18 @@ private object HyperCatMotion {
     const val CONTENT_MS = 180
 }
 
-// Neutral graphite and porcelain surfaces with a restrained teal accent.
+// Neutral graphite and porcelain surfaces with a clear, restrained tech-blue accent.
 private val Bg get() = if (appDarkState) Color(0xFF111719) else Color(0xFFF5F5F2)
 private val Panel get() = if (appDarkState) Color(0xFF1A2224) else Color(0xFFFFFEFC)
-private val Panel2 get() = if (appDarkState) Color(0xFF273234) else Color(0xFFE9EDEA)
-private val Cyan get() = if (appDarkState) Color(0xFF9CC8BC) else Color(0xFF397D70)
-private val Muted get() = if (appDarkState) Color(0xFFA1AFAD) else Color(0xFF777F7C)
-private val GlassBorder get() = if (appDarkState) Color(0xFF71827F).copy(alpha = .20f) else Color(0xFFDFE5E1)
-private val MainText get() = if (appDarkState) Color(0xFFF0F4F1) else Color(0xFF252D2B)
+private val Panel2 get() = if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
+private val Cyan get() = if (appDarkState) Color(0xFF75A7FF) else Color(0xFF3478F6)
+private val Muted get() = if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
+private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
+private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
 private val ActionAccent get() = if (appDarkState) Color(0xFF9CC8BC) else Color(0xFF397D70)
-private val ActionAccentDeep get() = if (appDarkState) Color(0xFF293F3B) else Color(0xFFE0ECE7)
-private val UserBubble get() = if (appDarkState) Color(0xFF2C4540) else Color(0xFFDCE9E3)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF0F7F3) else Color(0xFF263C35)
+private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
+private val UserBubble get() = if (appDarkState) Color(0xFF263D63) else Color(0xFFDCE8FF)
+private val UserBubbleText get() = if (appDarkState) Color(0xFFF2F6FF) else Color(0xFF20375F)
 
 class MainActivity : ComponentActivity() {
 
@@ -5608,7 +5608,7 @@ private fun HyperCatButton(
                 if (baseColor != null) Modifier.background(baseColor)
                 else Modifier.background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(if (appDarkState) Color(0xFF607F95) else Color(0xFF718FA4), if (appDarkState) Color(0xFF40596B) else Color(0xFF526F85))
+                        listOf(if (appDarkState) Color(0xFF4D8DF7) else Color(0xFF3478F6), if (appDarkState) Color(0xFF2865D8) else Color(0xFF245BC5))
                     )
                 )
             )
