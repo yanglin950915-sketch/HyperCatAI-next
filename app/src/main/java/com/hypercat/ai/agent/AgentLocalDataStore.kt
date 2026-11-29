@@ -180,6 +180,27 @@ internal class AgentLocalDataStore(context: Context) :
         return writableDatabase.update("approvals", values, "id=?", arrayOf(id)) > 0
     }
 
+    /** Atomically claims an approved action so the same approval cannot execute twice. */
+    fun consumeApproval(id: String, expectedToolId: String, now: Long): StoredApproval? {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val item = approval(id) ?: return null
+            if (item.status != "APPROVED" || item.expiresAt < now || item.toolId != expectedToolId) return null
+            val changed = db.update(
+                "approvals",
+                ContentValues().apply { put("status", "CONSUMED") },
+                "id=? AND tool_id=? AND status=? AND expires_at>=?",
+                arrayOf(id, expectedToolId, "APPROVED", now.toString())
+            )
+            if (changed != 1) return null
+            db.setTransactionSuccessful()
+            return item
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun pendingApprovals(now: Long): List<StoredApproval> =
         readableDatabase.query("approvals", null, "status=? AND expires_at>?", arrayOf("PENDING", now.toString()), null, null, "created_at ASC", "100")
             .use { cursor ->
