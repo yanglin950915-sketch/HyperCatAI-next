@@ -10,7 +10,9 @@ import org.json.JSONObject
 
 /** Routes rear touch and recognized speech into the configured Agent model. */
 class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result {
+        var retainThinkingLockForRetry = false
+        val result = withContext(Dispatchers.IO) {
         val action = inputData.getString(KEY_ACTION).orEmpty()
         val userText = inputData.getString(KEY_USER_TEXT).orEmpty().trim()
         val interactionId = inputData.getLong(KEY_INTERACTION_ID, 0L)
@@ -90,7 +92,10 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, finalReply, title)
             Result.success()
         } catch (error: Exception) {
-            if (runAttemptCount < 2) return@withContext Result.retry()
+            if (runAttemptCount < 2) {
+                retainThinkingLockForRetry = true
+                return@withContext Result.retry()
+            }
             if (!isLatestInteraction()) return@withContext Result.success()
             val current = AvatarStateStore.read(applicationContext)
             AvatarStateStore.update(
@@ -104,6 +109,14 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
                 "刚才没能连接到 Agent，请稍后再试。", inputData.getString(KEY_CONVERSATION_ID))
             Result.success()
         }
+        }
+        if (!retainThinkingLockForRetry) {
+            val lockPrefs = applicationContext.getSharedPreferences("hypercat_rear_interaction", Context.MODE_PRIVATE)
+            if (lockPrefs.getLong("thinking_interaction_id", 0L) == inputData.getLong(KEY_INTERACTION_ID, 0L)) {
+                lockPrefs.edit().putBoolean("is_thinking", false).putLong("thinking_interaction_id", 0L).apply()
+            }
+        }
+        return result
     }
 
     /** Remove parenthetical stage directions only for avatar touch interactions. */
