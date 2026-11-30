@@ -1,21 +1,24 @@
 package com.hypercat.ai.rear
 
 import android.content.Context
-import android.os.Process
 
-/** Authenticates MAML broadcasts using the OS supplied sender UID, never Intent extras. */
+/**
+ * Restricts exported MAML broadcasts to Theme Manager package candidates.
+ *
+ * Xiaomi's public MAML grammar documents IntentCommand broadcasts, but does not
+ * document which process UID hosts a rear-screen card on every HyperOS build.
+ * Never infer that SystemUI or UID 1000 is the sender. Confirm the actual sender
+ * package on the target device before expanding this allowlist.
+ */
 internal object RearCallerVerifier {
-    // MAML lock-screen execution is hosted by SystemUI on Xiaomi builds; Theme Manager
-    // package names are retained for ROM variants that dispatch from their own process.
-    private val TRUSTED_PACKAGES = setOf(
-        "com.android.systemui",
+    private val TRUSTED_PACKAGE_CANDIDATES = setOf(
         "com.android.thememanager",
         "com.miui.thememanager"
     )
 
     fun packagesForUid(context: Context, uid: Int): List<String> =
-        if (uid > 0) context.packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
+        if (uid >= 0) context.packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
 
     fun isTrustedUid(context: Context, uid: Int): Boolean =
-        uid == Process.SYSTEM_UID || packagesForUid(context, uid).any { it in TRUSTED_PACKAGES }
+        packagesForUid(context, uid).any { it in TRUSTED_PACKAGE_CANDIDATES }
 }
