@@ -29,7 +29,9 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
                 val current = AvatarStateStore.read(applicationContext)
                 AvatarStateStore.update(
                     applicationContext, current.avatarName, current.avatarId, "sad",
-                    "请先在主屏配置 Agent 模型，我就能回答你啦。", userText = eventPrompt.orEmpty()
+                    "请先在主屏配置 Agent 模型，我就能回答你啦。", userText = eventPrompt.orEmpty(),
+                    agentPhase = "configuration_required", animationAction = "idle",
+                    expression = "sad", interactionSource = "rear", eventId = "rear-$interactionId"
                 )
             }
             return@withContext Result.success()
@@ -96,13 +98,26 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             }
             if (!isLatestInteraction()) return@withContext Result.success()
             val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, mood, finalReply, userText = if (action == "avatar_voice") userText else eventPrompt)
+            AvatarStateStore.update(
+                applicationContext, current.avatarName, current.avatarId, mood, finalReply,
+                userText = if (action == "avatar_voice") userText else eventPrompt,
+                agentPhase = "completed", animationAction = "reply", expression = mood,
+                speaking = false, taskProgress = 100, interactionSource = "rear",
+                eventId = "rear-$interactionId"
+            )
+            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, finalReply)
             Result.success()
         } catch (error: Exception) {
             if (runAttemptCount < 2) return@withContext Result.retry()
             if (!isLatestInteraction()) return@withContext Result.success()
             val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, "sad", "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt)
+            AvatarStateStore.update(
+                applicationContext, current.avatarName, current.avatarId, "sad",
+                "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt,
+                agentPhase = "failed", animationAction = "idle", expression = "sad",
+                speaking = false, taskProgress = 0, interactionSource = "rear",
+                eventId = "rear-$interactionId"
+            )
             Result.success()
         }
     }
