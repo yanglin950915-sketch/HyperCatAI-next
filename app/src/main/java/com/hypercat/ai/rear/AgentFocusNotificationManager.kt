@@ -9,17 +9,42 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** Publishes meaningful Agent state changes as ordinary notifications with optional Xiaomi extras. */
+/**
+ * Xiaomi HyperOS client-side Focus Notification / Super Island integration.
+ * Uses Xiaomi's documented param_v2 + miui.focus.actions structure. The island
+ * payload is attached only when OS3+ and the app Focus permission are detected.
+ */
 object AgentFocusNotificationManager {
     private const val CHANNEL_ID = "hypercat_agent_focus"
     private const val NOTIFICATION_ID = 1601
+    private const val ACTION_INTERACT_KEY = "miui.focus.action_interact"
+    private const val ACTION_DISMISS_KEY = "miui.focus.action_dismiss"
 
-    fun postAgentUpdate(context: Context, avatarName: String, reply: String) {
+    fun showInteractionPanel(context: Context) {
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val sessionId = prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
+        val modelId = prefs.getString("model", "").orEmpty()
+        publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
+    }
+
+    fun postAgentUpdate(context: Context, avatarName: String, reply: String, sessionId: String? = null) {
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val resolvedSession = sessionId?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
+        publish(app, avatarName.ifBlank { "HyperCat AI" }, reply, resolvedSession, prefs.getString("model", "").orEmpty())
+    }
+
+    private fun publish(context: Context, title: String, content: String, sessionId: String, modelId: String) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -28,37 +53,103 @@ object AgentFocusNotificationManager {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Agent 状态通知", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "显示背屏虚拟形象与 Agent 的重要回复"
+                NotificationChannel(CHANNEL_ID, "Agent 背屏交互", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "用户主动唤起的 HyperCat AI 背屏交互面板"
                 }
             )
         }
 
+        val interactionId = java.util.UUID.randomUUID().toString()
+        val interactIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_INTERACT, sessionId, modelId, interactionId, 1602)
+        val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, sessionId, modelId, interactionId, 1603)
+        val actions = Bundle().apply {
+            putParcelable(ACTION_INTERACT_KEY, Notification.Action.Builder(
+                Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
+            ).build())
+            putParcelable(ACTION_DISMISS_KEY, Notification.Action.Builder(
+                Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
+            ).build())
+        }
+
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(avatarName.ifBlank { "HyperCat AI" })
-            .setContentText(reply.take(120))
-            .setStyle(Notification.BigTextStyle().bigText(reply.take(400)))
-            .setAutoCancel(true)
+            .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
+            .setContentTitle(title.take(60))
+            .setContentText(content.take(120))
+            .setStyle(Notification.BigTextStyle().bigText(content.take(400)))
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAgentPendingIntent(context))
+            .addAction(Notification.Action.Builder(
+                Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
+            ).build())
+            .addAction(Notification.Action.Builder(
+                Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
+            ).build())
 
-        val openIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_OPEN_AGENT, 1602)
-        val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, 1603)
-        val openAction = Notification.Action.Builder(
-            Icon.createWithResource(context, android.R.drawable.ic_menu_view), "打开 Agent", openIntent
-        ).build()
-        val dismissAction = Notification.Action.Builder(
-            Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
-        ).build()
-        builder.addAction(openAction).addAction(dismissAction)
+        val capability = AgentIslandCapability.detect(context)
+        val supportsSuperIsland = capability.supportsSuperIsland && capability.focusPermissionGranted
+        if (supportsSuperIsland) {
+            val imageKey = "miui.focus.pic_imageText"
+            val imageIcon = Icon.createWithResource(
+                context, context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
+            )
+            builder.addExtras(Bundle().apply {
+                putBundle("miui.focus.actions", actions)
+                putBundle("miui.focus.pics", Bundle().apply { putParcelable(imageKey, imageIcon) })
+            })
+        }
 
         val notification = builder.build()
-        // Keep the Android notification fallback active. Xiaomi focus-notification
-        // extras are intentionally not emitted until the exact approved param_v2
-        // template and action schema are verified against Xiaomi's current template library.
-        // A protocol-version or permission check alone does not make an arbitrary payload valid.
+        if (supportsSuperIsland) {
+            val summary = content.take(36).ifBlank { "点按按钮开始互动" }
+            val params = JSONObject().put("param_v2", JSONObject()
+                .put("protocol", 1)
+                .put("business", "assistant")
+                .put("islandFirstFloat", false)
+                .put("enableFloat", false)
+                .put("updatable", true)
+                .put("timeout", 720)
+                .put("param_island", JSONObject()
+                    .put("islandProperty", 2)
+                    .put("islandTimeout", 3600)
+                    .put("dismissIsland", false)
+                    .put("bigIslandArea", JSONObject()
+                        .put("imageTextInfoLeft", JSONObject()
+                            .put("type", 1)
+                            .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                            .put("textInfo", JSONObject()
+                                .put("frontTitle", "HyperCat AI")
+                                .put("title", "虚拟形象")
+                                .put("content", summary)
+                                .put("useHighLight", false)
+                            )
+                        )
+                        .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                    )
+                    .put("smallIslandArea", JSONObject()
+                        .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                    )
+                )
+                .put("baseInfo", JSONObject()
+                    .put("title", title.take(32))
+                    .put("content", content.take(80))
+                    .put("colorTitle", "#FFFFFF")
+                    .put("type", 2)
+                )
+                .put("hintInfo", JSONObject()
+                    .put("type", 1)
+                    .put("title", "点按和我互动")
+                    .put("actionInfo", JSONObject().put("action", ACTION_INTERACT_KEY))
+                )
+                .put("actions", JSONArray()
+                    .put(JSONObject().put("action", ACTION_INTERACT_KEY))
+                    .put(JSONObject().put("action", ACTION_DISMISS_KEY))
+                )
+            )
+            notification.extras.putString("miui.focus.param", params.toString())
+        }
+        // Reuse one notification ID so Agent state/replies update the same panel.
+        // Xiaomi documents 720 minutes for notification timeout and 3600 seconds for island timeout.
         manager.notify(NOTIFICATION_ID, notification)
     }
 
@@ -72,13 +163,17 @@ object AgentFocusNotificationManager {
         return PendingIntent.getActivity(context, 1601, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun actionPendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {
+    private fun actionPendingIntent(
+        context: Context, action: String, sessionId: String, modelId: String, interactionId: String, requestCode: Int
+    ): PendingIntent {
         val intent = Intent(context, FocusNotificationActionReceiver::class.java).apply {
             this.action = action
+            data = Uri.parse("hypercat://focus/" + action.substringAfterLast('.') + "/" + Uri.encode(sessionId) + "/" + interactionId)
+            putExtra(FocusNotificationActionReceiver.EXTRA_SESSION_ID, sessionId)
+            putExtra(FocusNotificationActionReceiver.EXTRA_MODEL_ID, modelId)
+            putExtra(FocusNotificationActionReceiver.EXTRA_INTERACTION_ID, interactionId)
             addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         }
-        return PendingIntent.getBroadcast(
-            context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        return PendingIntent.getBroadcast(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 }
