@@ -19,8 +19,8 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
         fun isLatestInteraction(): Boolean =
             applicationContext.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE)
                 .getLong("active_interaction_id", 0L) == interactionId
-        // REPLACE cancels queued work, but a worker may already have started. Drop stale
-        // turns before reading configuration or opening a network connection.
+        // Unique KEEP work plus the persisted thinking lock prevents overlapping turns.
+        // Drop stale turns before reading configuration or opening a network connection.
         if (!isLatestInteraction()) return@withContext Result.success()
         val eventPrompt = eventPrompt(action, userText) ?: return@withContext Result.failure()
         val prefs = applicationContext.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
