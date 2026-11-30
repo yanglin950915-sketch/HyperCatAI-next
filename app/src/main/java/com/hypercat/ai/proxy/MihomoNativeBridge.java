@@ -79,6 +79,14 @@ public final class MihomoNativeBridge {
         }, device, stack, address, dns, mtu);
     }
 
+    public static String getTraffic() {
+        return Clash.INSTANCE.getTraffic();
+    }
+
+    public static String getTotalTraffic() {
+        return Clash.INSTANCE.getTotalTraffic();
+    }
+
     public static void stopTun() {
         Clash.INSTANCE.stopTun();
     }
