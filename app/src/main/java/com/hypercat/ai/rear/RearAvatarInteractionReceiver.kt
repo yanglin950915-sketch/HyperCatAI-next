@@ -14,8 +14,40 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
             record(context, "ignored_action", "unexpected=${intent.action}")
             return
         }
-        // Android 14+ exposes the OS-authenticated originating package and UID.
-        // Do not infer the sender from the Intent's package field or its extras.
+        // This entry point only posts a user-requested notification; it does not
+        // execute Agent commands. Public MAML docs do not specify a stable host
+        // sender package, so do not gate this safe path on guessed Theme Manager names.
+        if (action == ACTION_SHOW_FOCUS_PANEL) {
+            if (intent.`package` != context.packageName) {
+                record(context, "rejected_non_explicit_focus_broadcast", "targetPackage=${intent.`package`}")
+                return
+            }
+            val prefs = context.getSharedPreferences("hypercat_rear_diagnostics", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val last = prefs.getLong("last_focus_panel_request_at", 0L)
+            if (now - last < 2000L) {
+                record(context, "focus_panel_rate_limited", "intervalMs=${now - last}")
+                return
+            }
+            prefs.edit().putLong("last_focus_panel_request_at", now).apply()
+            val senderUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromUid else -1
+            val senderPackage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
+            val pendingResult = goAsync()
+            Thread {
+                try {
+                    val shown = runCatching { AgentFocusNotificationManager.showInteractionPanel(context) }
+                        .onFailure { Log.e(TAG, "Unable to post focus interaction notification", it) }
+                        .getOrDefault(false)
+                    record(context, if (shown) "focus_panel_posted" else "focus_panel_unavailable",
+                        "senderPackage=$senderPackage senderUid=$senderUid; posted=$shown")
+                } finally {
+                    pendingResult.finish()
+                }
+            }.start()
+            return
+        }
+
+        // State-changing Agent/media commands retain strict OS-authenticated sender checks.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             record(context, "rejected_unsupported_api", "api=${Build.VERSION.SDK_INT}; action=$action")
             return
@@ -29,19 +61,6 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
                 "rejected_unverified_sender",
                 "senderPackage=$senderPackage uid=$senderUid uidPackages=${packages.joinToString()}; action=$action"
             )
-            return
-        }
-        if (action == ACTION_SHOW_FOCUS_PANEL) {
-            val pendingResult = goAsync()
-            Thread {
-                try {
-                    val shown = runCatching { AgentFocusNotificationManager.showInteractionPanel(context) }.getOrDefault(false)
-                    record(context, if (shown) "focus_panel_shown" else "focus_panel_unavailable",
-                        "senderPackage=$senderPackage; notificationsEnabled=$shown")
-                } finally {
-                    pendingResult.finish()
-                }
-            }.start()
             return
         }
         if (action in MEDIA_ACTIONS) {
