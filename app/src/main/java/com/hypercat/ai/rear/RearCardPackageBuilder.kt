@@ -99,8 +99,8 @@ object RearCardPackageBuilder {
         val assetDirectory = model.directory
             .removePrefix("file:///android_asset/")
             .trim('/')
-        require(assetDirectory.startsWith("avatar/") && ".." !in assetDirectory.split("/")) {
-            "内置 Live2D 模型资源路径无效"
+        require(assetDirectory.startsWith("rear_avatar/") && ".." !in assetDirectory.split("/")) {
+            "背屏 Live2D 模型资源路径无效"
         }
         addAssetTree(context, zip, assetDirectory, "web/models/active")
         zip.putNextEntry(ZipEntry("web/models/active/model-entry.js"))
