@@ -2,9 +2,11 @@ package com.hypercat.ai.proxy
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -195,6 +197,32 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 10.sp,
             lineHeight = 15.sp
+        )
+        Text(
+            "开源许可：本功能包含 libmihomo-android v0.3.1 / Mihomo v1.19.28，采用 GPL-3.0 授权，按原样提供，不附带任何明示或默示保证。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
+        Text(
+            "查看 GPL-3.0 许可证全文",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 2.dp).clickable {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gnu.org/licenses/gpl-3.0.txt")))
+                }
+            }
+        )
+        Text(
+            "查看 libmihomo-android 对应源代码",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 11.sp,
+            modifier = Modifier.clickable {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/oviron/libmihomo-android/tree/v0.3.1")))
+                }
+            }
         )
     }
 }
