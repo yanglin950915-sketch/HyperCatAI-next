@@ -45,6 +45,7 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
                     AgentFocusNotificationManager.cancel(context)
                 }
             }
+            ACTION_DISMISSED -> AgentFocusNotificationManager.cancel(context)
         }
     }
 
@@ -52,6 +53,7 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
         const val ACTION_INTERACT = "com.hypercat.ai.focus.ACTION_INTERACT"
         const val ACTION_OPEN_AGENT = "com.hypercat.ai.focus.ACTION_OPEN_AGENT"
         const val ACTION_DISMISS = "com.hypercat.ai.focus.ACTION_DISMISS"
+        const val ACTION_DISMISSED = "com.hypercat.ai.focus.ACTION_DISMISSED"
         const val EXTRA_SESSION_ID = "hypercat_focus_session_id"
         const val EXTRA_MODEL_ID = "hypercat_focus_model_id"
         const val EXTRA_INTERACTION_ID = "hypercat_focus_interaction_id"
