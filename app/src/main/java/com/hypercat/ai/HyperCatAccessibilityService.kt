@@ -20,8 +20,8 @@ class HyperCatAccessibilityService : AccessibilityService() {
         "快速设置", "打开快速设置", "打开快捷设置" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
         "向上滑动", "上滑" -> swipe(vertical = true, forward = false)
         "向下滑动", "下滑" -> swipe(vertical = true, forward = true)
-        "向左滑动" -> swipe(vertical = false, forward = false)
-        "向右滑动" -> swipe(vertical = false, forward = true)
+        "向左滑动" -> swipe(vertical = false, forward = true)
+        "向右滑动" -> swipe(vertical = false, forward = false)
         else -> when {
             command.startsWith("点击") -> clickText(command.removePrefix("点击").trim())
             command.startsWith("点按") -> clickText(command.removePrefix("点按").trim())
