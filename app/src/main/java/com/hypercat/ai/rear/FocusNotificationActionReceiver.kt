@@ -4,10 +4,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** Internal receiver for Xiaomi focus-notification and standard notification actions. */
+/** Handles only explicit, app-owned actions attached to HyperCat's Focus Notification. */
 class FocusNotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         when (intent?.action) {
+            ACTION_INTERACT -> {
+                val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty().ifBlank { "背屏互动" }
+                val accepted = RearAgentInteractionDispatcher.enqueue(context, "avatar_touch", "", sessionId)
+                if (accepted) {
+                    val state = AvatarStateStore.read(context)
+                    AgentFocusNotificationManager.postAgentUpdate(context, state.avatarName, "我收到啦，正在思考……", sessionId)
+                }
+            }
             ACTION_OPEN_AGENT -> {
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                     ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -18,7 +26,11 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val ACTION_INTERACT = "com.hypercat.ai.focus.ACTION_INTERACT"
         const val ACTION_OPEN_AGENT = "com.hypercat.ai.focus.ACTION_OPEN_AGENT"
         const val ACTION_DISMISS = "com.hypercat.ai.focus.ACTION_DISMISS"
+        const val EXTRA_SESSION_ID = "hypercat_focus_session_id"
+        const val EXTRA_MODEL_ID = "hypercat_focus_model_id"
+        const val EXTRA_INTERACTION_ID = "hypercat_focus_interaction_id"
     }
 }
