@@ -16,8 +16,17 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
                     context, "avatar_touch", "", sessionId, modelId, interactionId
                 )
                 if (accepted) {
-                    val state = AvatarStateStore.read(context)
-                    AgentFocusNotificationManager.postAgentUpdate(context, state.avatarName, "我收到啦，正在思考……", sessionId)
+                    val pendingResult = goAsync()
+                    Thread {
+                        try {
+                            val state = AvatarStateStore.read(context)
+                            AgentFocusNotificationManager.postAgentUpdate(
+                                context, state.avatarName, "我收到啦，正在思考……", sessionId
+                            )
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }.start()
                 }
             }
             ACTION_OPEN_AGENT -> {
