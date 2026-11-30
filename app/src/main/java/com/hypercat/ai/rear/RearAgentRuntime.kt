@@ -29,7 +29,7 @@ import java.net.URL
  * claim to execute tools until the chat tool-call/approval pipeline is extracted for reuse.
  */
 internal object RearAgentRuntime {
-    fun submit(context: Context, conversationId: String, userText: String, historyKey: String): String {
+    suspend fun submit(context: Context, conversationId: String, userText: String, historyKey: String): String {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val endpoint = prefs.getString("endpoint", "").orEmpty().trim()
@@ -140,7 +140,7 @@ internal object RearAgentRuntime {
             planStore = planStore,
             turnStore = EncryptedAgentTurnStore(app)
         )
-        return when (val result = kotlinx.coroutines.runBlocking { orchestrator.submit(conversationId, userText) }) {
+        return when (val result = orchestrator.submit(conversationId, userText)) {
             is AgentTurnResult.Answer -> result.text
             is AgentTurnResult.Failed -> throw IllegalStateException(result.reason)
             is AgentTurnResult.AwaitingApproval -> "这项操作需要在主屏确认后才能继续。"
