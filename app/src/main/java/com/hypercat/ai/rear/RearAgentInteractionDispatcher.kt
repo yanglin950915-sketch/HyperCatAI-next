@@ -13,10 +13,13 @@ object RearAgentInteractionDispatcher {
     private const val UNIQUE_WORK_NAME = "hypercat-rear-agent-interactions"
     private val supportedActions = setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")
 
-    fun enqueue(context: Context, action: String): Boolean = enqueue(context, action, "")
+    fun enqueue(context: Context, action: String): Boolean = enqueue(context, action, "", "")
+
+    fun enqueue(context: Context, action: String, userText: String): Boolean =
+        enqueue(context, action, userText, "")
 
     @Synchronized
-    fun enqueue(context: Context, action: String, userText: String): Boolean {
+    fun enqueue(context: Context, action: String, userText: String, conversationId: String): Boolean {
         // Normalize historical MAML action names so already-deployed cards keep working.
         val normalizedAction = if (action.startsWith("pet_")) "avatar_" + action.removePrefix("pet_") else action
         if (normalizedAction !in supportedActions) return false
@@ -63,7 +66,8 @@ object RearAgentInteractionDispatcher {
             .setInputData(workDataOf(
                 RearAgentInteractionWorker.KEY_ACTION to normalizedAction,
                 RearAgentInteractionWorker.KEY_USER_TEXT to userText.take(1000),
-                RearAgentInteractionWorker.KEY_INTERACTION_ID to interactionId
+                RearAgentInteractionWorker.KEY_INTERACTION_ID to interactionId,
+                RearAgentInteractionWorker.KEY_CONVERSATION_ID to conversationId
             )).build()
         WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
         return true
