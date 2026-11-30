@@ -37,7 +37,7 @@ function applyAgentState(name,avatar,mood,reply,bgColor){
   document.body.style.backgroundColor=rearState.backgroundColor;
   if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");
 }
-function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):json;if(d)applyAgentState(d.avatar_name,d.avatar_id,d.mood,d.reply,d.background_color);}catch(e){}}
+function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):json;if(d){applyAgentState(d.avatar_name,d.avatar_id,d.mood,d.reply,d.background_color);rearState.agentPhase=d.agent_phase||"idle";rearState.animationAction=d.animation_action||"idle";rearState.expression=d.expression||d.mood||"normal";rearState.speaking=!!d.speaking;rearState.taskProgress=Math.max(0,Math.min(100,Number(d.task_progress)||0));rearState.interactionSource=d.interaction_source||"";rearState.eventId=d.event_id||"";if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");}}catch(e){}}
 function syncMamlState(){
   try{var bridge=window.maml;if(!bridge||typeof bridge.getStringByName!=="function")return;
     applyAgentState(bridge.getStringByName("avatarName"),bridge.getStringByName("avatarId"),bridge.getStringByName("mood"),bridge.getStringByName("reply"),bridge.getStringByName("backgroundColor"));
