@@ -11,7 +11,7 @@ data class AgentIslandCapability(
     val supportsIsland: Boolean,
     val focusPermissionGranted: Boolean
 ) {
-    val supportsFocusNotification: Boolean get() = protocolVersion >= 1
+    val supportsFocusNotification: Boolean get() = protocolVersion >= 2
     val supportsSuperIsland: Boolean get() = protocolVersion >= 3 && supportsIsland
 
     companion object {
