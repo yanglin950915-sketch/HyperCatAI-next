@@ -5,6 +5,7 @@ import android.net.Uri
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.util.Date
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
@@ -13,9 +14,20 @@ import java.util.concurrent.TimeUnit
  * Subscription URLs are configuration metadata; credentials embedded in the URL
  * are never written to logs.
  */
+data class SubscriptionUsage(
+    val uploadBytes: Long,
+    val downloadBytes: Long,
+    val totalBytes: Long,
+    val expireEpochSeconds: Long
+) {
+    val usedBytes: Long get() = (uploadBytes + downloadBytes).coerceAtLeast(0L)
+    val remainingBytes: Long get() = (totalBytes - usedBytes).coerceAtLeast(0L)
+}
+
 object ProxyProfileStore {
     private const val PREFS = "hypercat_proxy_config"
     private const val KEY_SUBSCRIPTION = "subscription_url"
+    private const val KEY_SUBSCRIPTION_USERINFO = "subscription_userinfo"
     private const val MAX_PROFILE_BYTES = 10L * 1024L * 1024L
 
     fun profileFile(context: Context): File =
@@ -28,6 +40,26 @@ object ProxyProfileStore {
     fun saveSubscriptionUrl(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_SUBSCRIPTION, value.trim()).apply()
+    }
+
+    fun subscriptionUsage(context: Context): SubscriptionUsage? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_SUBSCRIPTION_USERINFO, null) ?: return null
+        val values = Regex("([a-zA-Z]+)\\s*=\\s*(\\d+)")
+            .findAll(raw)
+            .associate { it.groupValues[1].lowercase() to (it.groupValues[2].toLongOrNull() ?: 0L) }
+        val total = values["total"] ?: 0L
+        val upload = values["upload"] ?: 0L
+        val download = values["download"] ?: 0L
+        val expire = values["expire"] ?: 0L
+        if (total <= 0L && expire <= 0L && upload <= 0L && download <= 0L) return null
+        return SubscriptionUsage(upload, download, total, expire)
+    }
+
+    private fun saveSubscriptionUserInfo(context: Context, value: String?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_SUBSCRIPTION_USERINFO, value?.takeIf { it.isNotBlank() })
+            .apply()
     }
 
     fun hasProfile(context: Context): Boolean = profileFile(context).isFile &&
@@ -54,6 +86,7 @@ object ProxyProfileStore {
             }
             normalizeAndValidateYaml(temp)
             android.system.Os.rename(temp.absolutePath, target.absolutePath)
+            saveSubscriptionUserInfo(context, null)
             return target
         } finally {
             if (temp.exists()) temp.delete()
@@ -78,10 +111,12 @@ object ProxyProfileStore {
         val target = profileFile(context)
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "config.yaml.importing")
+        var subscriptionUserInfo: String? = null
         try {
             client.newCall(request).execute().use { response ->
                 val body = response.body ?: error("订阅服务返回空内容")
                 if (!response.isSuccessful) error("订阅更新失败：HTTP ${response.code}")
+                subscriptionUserInfo = response.header("subscription-userinfo")
                 require(response.request.url.isHttps) { "订阅重定向降级为 HTTP，已拒绝保存" }
                 val declared = body.contentLength()
                 require(declared == -1L || declared <= MAX_PROFILE_BYTES) {
@@ -104,6 +139,7 @@ object ProxyProfileStore {
             normalizeAndValidateYaml(temp)
             android.system.Os.rename(temp.absolutePath, target.absolutePath)
             saveSubscriptionUrl(context, url)
+            saveSubscriptionUserInfo(context, subscriptionUserInfo)
             return target
         } finally {
             if (temp.exists()) temp.delete()
