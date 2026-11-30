@@ -192,6 +192,7 @@ import com.hypercat.ai.agent.RuleBasedAgentSkillRegistry
 import com.hypercat.ai.agent.AgentDocumentParser
 import com.hypercat.ai.agent.AgentKnowledgeEngine
 import com.hypercat.ai.agent.AgentKnowledgeHit
+import com.hypercat.ai.agent.AgentKnowledgeDocument
 import com.hypercat.ai.agent.AgentKnowledgeSourceType
 import com.hypercat.ai.agent.AgentToolEngine
 import com.hypercat.ai.agent.AgentToolRisk
@@ -2378,7 +2379,7 @@ private fun HyperCatApp() {
                     modifier = Modifier.padding(padding),
                             savedNotes = savedNotes,
                             onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
-                            onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
+                            onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                     avatarName = avatarName,
