@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.167（开发中）** |
-| versionCode | **186** |
+| 最新版本 | **0.9.168（开发中）** |
+| versionCode | **187** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -168,6 +168,18 @@ Windows 环境使用：
 GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表示对应自动化检查通过，不替代目标设备上的安装、权限、语音和背屏实测。正式 APK 和对应版本说明统一以 [GitHub Releases](https://github.com/yanglin950915-sketch/HyperCatAI-next/releases) 页面为准。
 
 ## 版本记录
+
+### 0.9.168（开发中）
+
+- 推理、ASR、TTS、视觉模型配置支持编辑显示名称和完整连接参数。
+- 四类模型列表增加删除入口和二次确认；删除当前启用配置时清理失效引用。
+- 修复重命名逻辑，按原配置更新而不是仅按新名称新增。
+
+### 0.9.167（开发中）
+
+- Mihomo VPN 新增流量范围：仅 HyperCat AI、全部应用、指定应用。
+- 指定应用模式可选择已安装且具有启动入口的应用；HyperCat AI 始终包含在代理范围内。
+
 
 ### 0.9.166（开发中）
 
