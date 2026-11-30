@@ -60,6 +60,8 @@ object AgentFocusNotificationManager {
         }
 
         val interactionId = System.currentTimeMillis() * 1000L + (System.nanoTime() % 1000L)
+        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+            .edit().putLong("active_action_id", interactionId).commit()
         val interactIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_INTERACT, sessionId, modelId, interactionId, 1602)
         val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, sessionId, modelId, interactionId, 1603)
         val actions = Bundle().apply {
