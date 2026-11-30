@@ -41,6 +41,8 @@ function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):
 function syncMamlState(){
   try{var bridge=window.maml;if(!bridge||typeof bridge.getStringByName!=="function")return;
     applyAgentState(bridge.getStringByName("avatarName"),bridge.getStringByName("avatarId"),bridge.getStringByName("mood"),bridge.getStringByName("reply"),bridge.getStringByName("backgroundColor"));
+    rearState.agentPhase=bridge.getStringByName("agentPhase")||"idle";rearState.animationAction=bridge.getStringByName("animationAction")||"idle";rearState.expression=bridge.getStringByName("expression")||"normal";rearState.speaking=bridge.getStringByName("speaking")==="true";rearState.taskProgress=Math.max(0,Math.min(100,Number(bridge.getStringByName("taskProgress"))||0));rearState.interactionSource=bridge.getStringByName("interactionSource")||"";rearState.eventId=bridge.getStringByName("eventId")||"";
+    if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");
   }catch(e){}
 }
 function readRearSafeTopRatio(){
