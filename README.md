@@ -163,7 +163,7 @@ GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表
 
 ### 0.9.160（开发中）
 
-- 建立背屏互动进程内事件总线，低延迟触摸事件与 WorkManager 持久化 Agent 任务分层处理。
+- 建立背屏互动事件总线与 WorkManager Agent 任务队列；MAML 卡片触摸使用小米官方语法中的透明 `Button` / `Trigger` + `IntentCommand broadcast=true` 直接向应用包内发送事件，不再依赖未确认的 WebView `maml.doAction()` JavaScript 桥接。
 - 扩展共享虚拟形象状态，增加 Agent 阶段、动画动作、表情、说话状态、任务进度、互动来源和事件 ID。
 - 新增 HyperOS 焦点通知/超级岛能力检测：读取焦点通知协议版本、系统岛能力及应用焦点通知授权状态。
 - Agent 背屏回复完成后推送普通 Android 状态通知，并提供系统通知权限入口。
