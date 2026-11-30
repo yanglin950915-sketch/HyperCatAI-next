@@ -30,6 +30,8 @@
     </Function>
     <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html"/>
     <Var name="touchFeedback" type="string" expression="'触摸虚拟形象'"/>
+    <!-- Layer is promoted above the native WebView view by MAML; keep touch feedback and hit testing above Live2D. -->
+    <Layer name="rearTouchLayer" x="0" y="0" width="#view_width" height="#view_height" frameRate="30" hardware="false" touchable="true" interceptTouch="true">
     <Button x="0" y="0" w="#view_width" h="#view_height" interceptTouch="true">
         <Triggers>
             <Trigger action="down">
@@ -60,6 +62,7 @@
             <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center" color="#FFFFFF" size="24" alpha="230" text="正在接收触摸"/>
         </Pressed>
     </Button>
+    </Layer>
     <ExternalCommands>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
