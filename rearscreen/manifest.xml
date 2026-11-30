@@ -30,21 +30,14 @@
     </Function>
     <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html"/>
     <Var name="touchFeedback" type="string" expression="'触摸虚拟形象'"/>
-    <!-- Layer is promoted above the native WebView view by MAML; keep touch feedback and hit testing above Live2D. -->
-    <Layer name="rearTouchLayer" x="0" y="0" width="#view_width" height="#view_height" frameRate="30" hardware="false" touchable="true" interceptTouch="true">
+    <!-- Use the documented MAML Button hit-test path directly; interceptTouch belongs on Button. -->
     <Button x="0" y="0" w="#view_width" h="#view_height" interceptTouch="true">
         <Triggers>
             <Trigger action="down">
                 <VariableCommand name="touchFeedback" expression="'已按下'" type="string"/>
             </Trigger>
-            <Trigger action="up" condition="#time_sys-#touch_begin_time }= 520">
-                <VariableCommand name="touchFeedback" expression="'长按已识别，正在打开交互面板'" type="string"/>
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'focus_panel'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="up" condition="#time_sys-#touch_begin_time { 520">
-                <VariableCommand name="touchFeedback" expression="'点击已识别，正在打开交互面板'" type="string"/>
+            <Trigger action="up">
+                <VariableCommand name="touchFeedback" expression="'已识别触摸，正在打开交互面板'" type="string"/>
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
                     <Extra name="action" type="string" expression="'focus_panel'"/>
                 </IntentCommand>
@@ -62,7 +55,6 @@
             <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center" color="#FFFFFF" size="24" alpha="230" text="正在接收触摸"/>
         </Pressed>
     </Button>
-    </Layer>
     <ExternalCommands>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
