@@ -32,8 +32,15 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
             return
         }
         if (action == ACTION_SHOW_FOCUS_PANEL) {
-            AgentFocusNotificationManager.showInteractionPanel(context)
-            record(context, "focus_panel_shown", "senderPackage=$senderPackage")
+            val pendingResult = goAsync()
+            Thread {
+                try {
+                    AgentFocusNotificationManager.showInteractionPanel(context)
+                    record(context, "focus_panel_requested", "senderPackage=$senderPackage")
+                } finally {
+                    pendingResult.finish()
+                }
+            }.start()
             return
         }
         if (action in MEDIA_ACTIONS) {
