@@ -26,7 +26,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 "use strict";
 var BASE_W=976,BASE_H=596;
 var live2dFrame=null;
-var rearState={name:"小橘",avatar:"",mood:"idle",reply:"你好！我是你的 AI 虚拟形象。",backgroundColor:"#101522"};
+var rearState={name:"小橘",avatar:"",mood:"idle",reply:"你好！我是你的 AI 虚拟形象。",backgroundColor:"#101522",agentPhase:"idle",animationAction:"idle",expression:"normal",speaking:false,taskProgress:0,interactionSource:"",eventId:""};
 function applyAgentState(name,avatar,mood,reply,bgColor){
   if(name&&name!=="undefined")rearState.name=String(name);
   if(avatar&&avatar!=="undefined")rearState.avatar=String(avatar);
