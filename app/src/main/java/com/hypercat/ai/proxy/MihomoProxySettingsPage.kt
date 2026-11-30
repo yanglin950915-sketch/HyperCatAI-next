@@ -52,15 +52,6 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
-    fun startVpn() {
-        val consent = VpnService.prepare(context)
-        if (consent == null) {
-            MihomoVpnService.start(context)
-        } else {
-            vpnConsentLauncherHolder?.invoke(consent)
-        }
-    }
-
     val vpnConsentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -70,7 +61,12 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
             message = "你取消了 Android VPN 授权，代理没有启动。"
         }
     }
-    vpnConsentLauncherHolder = { intent -> vpnConsentLauncher.launch(intent) }
+
+    fun startVpn() {
+        val consent = VpnService.prepare(context)
+        if (consent == null) MihomoVpnService.start(context)
+        else vpnConsentLauncher.launch(consent)
+    }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -202,5 +198,3 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
         )
     }
 }
-
-private var vpnConsentLauncherHolder: ((Intent) -> Unit)? = null
