@@ -36,8 +36,8 @@ object ProxyProfileStore {
         val target = profileFile(context)
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "config.yaml.importing")
-        context.contentResolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "无法读取所选配置文件" }
+        context.contentResolver.openInputStream(uri).use { inputStream ->
+            val input = requireNotNull(inputStream) { "无法读取所选配置文件" }
             temp.outputStream().buffered().use { output ->
                 val buffer = ByteArray(16 * 1024)
                 var total = 0L
@@ -51,8 +51,7 @@ object ProxyProfileStore {
             }
         }
         validateYamlShape(temp)
-        if (target.exists()) target.delete()
-        check(temp.renameTo(target)) { "保存配置文件失败" }
+        android.system.Os.rename(temp.absolutePath, target.absolutePath)
         return target
     }
 
@@ -77,6 +76,7 @@ object ProxyProfileStore {
         client.newCall(request).execute().use { response ->
             val body = response.body ?: error("订阅服务返回空内容")
             if (!response.isSuccessful) error("订阅更新失败：HTTP ${response.code}")
+            require(response.request.url.isHttps) { "订阅重定向降级为 HTTP，已拒绝保存" }
             val declared = body.contentLength()
             require(declared <= MAX_PROFILE_BYTES) { "订阅配置超过 10 MiB 限制" }
             body.byteStream().use { input ->
@@ -94,25 +94,22 @@ object ProxyProfileStore {
             }
         }
         validateYamlShape(temp)
-        if (target.exists()) target.delete()
-        check(temp.renameTo(target)) { "保存订阅配置失败" }
+        android.system.Os.rename(temp.absolutePath, target.absolutePath)
         saveSubscriptionUrl(context, url)
         return target
     }
 
     private fun validateYamlShape(file: File) {
         require(file.isFile && file.length() in 1..MAX_PROFILE_BYTES) { "配置文件为空或大小异常" }
-        val head = file.inputStream().buffered().use { input ->
-            val bytes = ByteArray(4096)
-            val count = input.read(bytes)
-            if (count <= 0) "" else bytes.copyOf(count).toString(Charsets.UTF_8)
-        }.removePrefix("\uFEFF").trimStart()
-        require(!head.startsWith("<!DOCTYPE", true) && !head.startsWith("<html", true)) {
+        val content = file.readText(Charsets.UTF_8).removePrefix("\uFEFF").trimStart()
+        require(!content.startsWith("<!DOCTYPE", true) && !content.startsWith("<html", true)) {
             "下载到的不是 Clash YAML，可能是订阅登录页或错误页面"
         }
-        require(head.contains("proxies:") || head.contains("proxy-groups:") || head.contains("mixed-port:") ||
-            head.contains("port:") || head.contains("socks-port:")) {
+        require(content.contains("proxies:") || content.contains("proxy-groups:") ||
+            content.contains("mixed-port:") || content.contains("port:") ||
+            content.contains("socks-port:")) {
             "文件看起来不是有效的 Clash/Mihomo 配置"
         }
     }
+}
 }
