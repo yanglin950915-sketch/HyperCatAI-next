@@ -6403,12 +6403,12 @@ private fun SettingsPage(
                     }) { Text("清空全部", color = Color(0xFFE07878)) }
                 }
                 if (knowledgeDocuments.isEmpty()) {
-                    Text("暂无已导入资料。导入后可在这里直接管理和删除，不必先搜索。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
+                    Text("暂无已导入资料。这里删除的是知识库本地副本，不会删除手机中的原始文件。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
                 } else knowledgeDocuments.forEach { document ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(document.title, color = MainText, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-                            Text("${document.sourceType.name} · ${document.content.length} 字符", color = Muted, fontSize = 9.sp)
+                            Text("${document.sourceType.name} · 本地索引副本", color = Muted, fontSize = 9.sp)
                         }
                         HyperCatTextButton(onClick = {
                             val removed = localKnowledgeEngine.remove(document.id)
