@@ -165,8 +165,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 184
-        versionName = "0.9.165"
+        versionCode = 185
+        versionName = "0.9.166"
     }
     signingConfigs {
         create("stable") {
@@ -189,6 +189,9 @@ android {
     sourceSets.getByName("main").assets.srcDir("../rearscreen")
     sourceSets.getByName("main").assets.srcDir(builtInAvatarAssets)
     buildFeatures { compose = true; aidl = true }
+    // libmihomo-android loads libclash.so by absolute path from nativeLibraryDir.
+    // Extract JNI libraries on install so Clash.load(nativeLibraryDir) can find them.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 tasks.named("preBuild").configure { dependsOn(downloadBuiltInAvatar) }
 
