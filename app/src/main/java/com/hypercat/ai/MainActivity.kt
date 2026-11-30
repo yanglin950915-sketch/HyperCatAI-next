@@ -2330,7 +2330,7 @@ private fun HyperCatApp() {
                             ttsProfiles = ttsProfiles.toList(),
                             onAddProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0,p); val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
                             onSelectProfile = { p -> provider=p.provider; endpoint=p.endpoint; model=p.model; apiKey=p.apiKey; saved=true; chatPrefs.edit().putString("provider",provider).putString("endpoint",endpoint).putString("model",model).putString("api_key",apiKey).putString("active_realtime_protocol",p.realtimeProtocol).putString("active_realtime_endpoint",p.realtimeEndpoint).apply() },
-                            onDeleteProfile = { p -> modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
+                            onDeleteProfile = { p -> val activeProfileName = modelProfiles.firstOrNull { it.model == model && it.endpoint == endpoint }?.name; modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply(); if (activeProfileName == p.name) { model = ""; endpoint = ""; apiKey = ""; saved = false; chatPrefs.edit().putString("model", "").putString("endpoint", "").putString("api_key", "").apply() } },
                             onAddTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; ttsProfiles.add(0,p); val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply() },
                             onSelectTtsProfile = { p -> ttsProfileName=p.name; ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; ttsModel=p.model; ttsVoice=p.voice; chatPrefs.edit().putString("tts_profile_name",p.name).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).putString("tts_model",p.model).putString("tts_voice",p.voice).apply() },
                             onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="cloud"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","cloud").apply() } },
@@ -2419,7 +2419,7 @@ private fun HyperCatApp() {
                     ttsProfiles = ttsProfiles.toList(),
                     onAddProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0,p); val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
                     onSelectProfile = { p -> provider=p.provider; endpoint=p.endpoint; model=p.model; apiKey=p.apiKey; saved=true; chatPrefs.edit().putString("provider",provider).putString("endpoint",endpoint).putString("model",model).putString("api_key",apiKey).putString("active_realtime_protocol",p.realtimeProtocol).putString("active_realtime_endpoint",p.realtimeEndpoint).apply() },
-                    onDeleteProfile = { p -> modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply() },
+                    onDeleteProfile = { p -> val activeProfileName = modelProfiles.firstOrNull { it.model == model && it.endpoint == endpoint }?.name; modelProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("provider",x.provider).put("endpoint",x.endpoint).put("model",x.model).put("apiKey",x.apiKey).put("realtimeProtocol",x.realtimeProtocol).put("realtimeEndpoint",x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles",a.toString()).apply(); if (activeProfileName == p.name) { model = ""; endpoint = ""; apiKey = ""; saved = false; chatPrefs.edit().putString("model", "").putString("endpoint", "").putString("api_key", "").apply() } },
                     onAddTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; ttsProfiles.add(0,p); val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply() },
                             onSelectTtsProfile = { p -> ttsProfileName=p.name; ttsEndpoint=p.endpoint; ttsApiKey=p.apiKey; ttsModel=p.model; ttsVoice=p.voice; chatPrefs.edit().putString("tts_profile_name",p.name).putString("tts_endpoint",p.endpoint).putString("tts_api_key",p.apiKey).putString("tts_model",p.model).putString("tts_voice",p.voice).apply() },
                     onDeleteTtsProfile = { p -> ttsProfiles.removeAll { it.name == p.name }; val a=org.json.JSONArray(); ttsProfiles.forEach { x -> a.put(JSONObject().put("name",x.name).put("endpoint",x.endpoint).put("apiKey",x.apiKey).put("model",x.model).put("voice",x.voice)) }; chatPrefs.edit().putString("tts_profiles",a.toString()).apply(); if (ttsProfileName==p.name) { ttsProfileName=""; ttsMode="cloud"; chatPrefs.edit().putString("tts_profile_name","").putString("tts_mode","cloud").apply() } },
@@ -5715,6 +5715,8 @@ private fun SettingsPage(
     var modelEditorVoice by rememberSaveable { mutableStateOf("alloy") }
     var modelEditorRealtimeProtocol by rememberSaveable { mutableStateOf("none") }
     var modelEditorRealtimeEndpoint by rememberSaveable { mutableStateOf("") }
+    var pendingDeleteCategory by rememberSaveable { mutableStateOf("") }
+    var pendingDeleteName by rememberSaveable { mutableStateOf("") }
     // Declare service profile state before openModelEditor, which reads their sizes.
     val asrProfiles = remember { mutableStateListOf<ServiceModelProfile>() }
     val visionProfiles = remember { mutableStateListOf<ServiceModelProfile>() }
@@ -5895,6 +5897,7 @@ private fun SettingsPage(
                 SettingsAction("◈", "模型与服务", "推理模型、语音识别、语音合成与视觉模型") { selectedSettingsCategory = "模型与服务" }
                 SettingsAction("☀", "天气服务", "国内天气源优先与备用服务") { selectedSettingsCategory = "天气服务" }
                 SettingsAction("⌕", "国内服务适配", "网页搜索来源与国内网络备用策略") { selectedSettingsCategory = "国内服务适配" }
+                SettingsAction("◉", "Clash 代理", "内置 Mihomo 内核，管理订阅、VPN 隧道和 Agent 网络代理") { selectedSettingsCategory = "Clash 代理" }
                 SettingsAction("✧", "扩展能力", "插件、技能与 MCP 服务") { selectedSettingsCategory = "扩展能力" }
             }
             SettingsSectionHeader("个性化", "调整交互与使用体验")
@@ -5914,6 +5917,7 @@ private fun SettingsPage(
                     "模型与服务" -> "管理 Agent 的推理、语音和视觉能力"
                     "天气服务" -> "选择数据来源，并配置对应服务"
                     "国内服务适配" -> "国内服务优先，国际服务与本地能力作为备用"
+                    "Clash 代理" -> "导入订阅或 YAML 配置，让 Agent 网络请求通过 Mihomo 代理"
                     "外观与主题" -> "让 HyperCat 拥有自己的视觉个性"
                     "安全与权限" -> "明确每项能力的授权范围"
                     "Agent 偏好与数据" -> "管理回复方式与长期资料"
@@ -5989,6 +5993,7 @@ private fun SettingsPage(
                                 }
                                 if (model == item.model && endpoint == item.endpoint) Text("运行中", color = Color(0xFF65C99A), fontSize = 10.sp, modifier = Modifier.padding(end = 4.dp))
                                 RadioButton(selected = pendingInferenceName == item.name, onClick = { pendingInferenceName = item.name })
+                                HyperCatTextButton(onClick = { pendingDeleteCategory = "推理模型"; pendingDeleteName = item.name }) { Text("删除", color = Color(0xFFE57373), fontSize = 11.sp) }
                             }
                         }
                     }
@@ -6003,6 +6008,7 @@ private fun SettingsPage(
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("ASR", item.name, item.endpoint, item.apiKey, item.model) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(item.name, color = MainText, fontSize = 12.sp); Text(item.model, color = Muted, fontSize = 10.sp) }
                             RadioButton(selected = pendingAsrName == item.name, onClick = { pendingAsrName = item.name })
+                            HyperCatTextButton(onClick = { pendingDeleteCategory = "ASR"; pendingDeleteName = item.name }) { Text("删除", color = Color(0xFFE57373), fontSize = 11.sp) }
                         }
                     }
                     if (asrProfiles.isEmpty()) Text("暂无 ASR 模型，点击＋添加。", color = Muted, fontSize = 11.sp)
@@ -6018,6 +6024,7 @@ private fun SettingsPage(
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("TTS", item.name, item.endpoint, item.apiKey, item.model, voiceValue = item.voice) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(item.name, color = MainText, fontSize = 12.sp); Text("${item.model} · ${item.voice}", color = Muted, fontSize = 10.sp) }
                             RadioButton(selected = pendingTtsName == item.name, onClick = { pendingTtsName = item.name })
+                            HyperCatTextButton(onClick = { pendingDeleteCategory = "TTS"; pendingDeleteName = item.name }) { Text("删除", color = Color(0xFFE57373), fontSize = 11.sp) }
                         }
                     }
                     Text("手机系统语音引擎：${if (systemTtsReady) "已就绪" else "未就绪或中文语音包不可用"}", color = if (systemTtsReady) Color(0xFF65C99A) else Muted, fontSize = 10.sp)
@@ -6049,6 +6056,7 @@ private fun SettingsPage(
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("视觉模型", item.name, item.endpoint, item.apiKey, item.model, item.provider) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(item.name, color = MainText, fontSize = 12.sp); Text("${item.provider} · ${item.model}", color = Muted, fontSize = 10.sp) }
                             RadioButton(selected = pendingVisionName == item.name, onClick = { pendingVisionName = item.name })
+                            HyperCatTextButton(onClick = { pendingDeleteCategory = "视觉模型"; pendingDeleteName = item.name }) { Text("删除", color = Color(0xFFE57373), fontSize = 11.sp) }
                         }
                     }
                     if (visionProfiles.isEmpty()) Text("暂无视觉模型，点击＋添加。", color = Muted, fontSize = 11.sp)
@@ -6076,7 +6084,7 @@ private fun SettingsPage(
                         title = { Text(if (modelEditorOriginalName.isBlank()) "新增${modelEditorCategory}" else "编辑${modelEditorCategory}") },
                         text = {
                             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(value = modelEditorName, onValueChange = { modelEditorName = it.take(32) }, label = { Text("列表显示名称") }, singleLine = true, modifier = Modifier.fillMaxWidth(), readOnly = modelEditorOriginalName.isNotBlank())
+                                OutlinedTextField(value = modelEditorName, onValueChange = { modelEditorName = it.take(32) }, label = { Text("列表显示名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 if (inferenceEditor) {
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("服务商预设（仍需填写自己的 API Key 和可用模型 ID）", color = Muted, fontSize = 10.sp)
@@ -6123,16 +6131,44 @@ private fun SettingsPage(
                                 val reuseVision = modelEditorCategory == "视觉模型" && modelEditorProvider == "复用推理模型"
                                 if (modelEditorName.isNotBlank() && (reuseVision || modelEditorEndpoint.isNotBlank() && modelEditorModel.isNotBlank()) && (modelEditorRealtimeProtocol != "openai_realtime" || modelEditorRealtimeEndpoint.startsWith("wss://"))) {
                                     when (modelEditorCategory) {
-                                        "推理模型" -> onAddProfile(ModelProfile(modelEditorName.trim(), modelEditorProvider, modelEditorEndpoint.trim(), modelEditorModel.trim(), modelEditorApiKey, modelEditorRealtimeProtocol, modelEditorRealtimeEndpoint.trim()))
+                                        "推理模型" -> {
+                                            val wasActive = model == modelEditorModel && endpoint == modelEditorEndpoint
+                                            if (modelEditorOriginalName.isNotBlank() && modelEditorOriginalName != modelEditorName.trim()) {
+                                                onDeleteProfile(ModelProfile(modelEditorOriginalName, modelEditorProvider, modelEditorEndpoint.trim(), modelEditorModel.trim(), modelEditorApiKey, modelEditorRealtimeProtocol, modelEditorRealtimeEndpoint.trim()))
+                                                if (pendingInferenceName == modelEditorOriginalName) pendingInferenceName = modelEditorName.trim()
+                                            }
+                                            val updated = ModelProfile(modelEditorName.trim(), modelEditorProvider, modelEditorEndpoint.trim(), modelEditorModel.trim(), modelEditorApiKey, modelEditorRealtimeProtocol, modelEditorRealtimeEndpoint.trim())
+                                            onAddProfile(updated)
+                                            if (wasActive) onSelectProfile(updated)
+                                        }
                                         "ASR" -> {
                                             val p = ServiceModelProfile(modelEditorName.trim(), modelEditorEndpoint.trim(), modelEditorApiKey, modelEditorModel.trim(), "ASR")
+                                            if (modelEditorOriginalName.isNotBlank() && modelEditorOriginalName != p.name) {
+                                                asrProfiles.removeAll { it.name == modelEditorOriginalName }
+                                                if (pendingAsrName == modelEditorOriginalName) pendingAsrName = p.name
+                                                if (modelPrefs.getString("asr_profile_name", "") == modelEditorOriginalName) prefs.edit().putString("asr_profile_name", p.name).apply()
+                                            }
                                             asrProfiles.removeAll { it.name == p.name }; asrProfiles.add(0, p)
                                             val arr = org.json.JSONArray(); asrProfiles.forEach { x -> arr.put(JSONObject().put("name", x.name).put("endpoint", x.endpoint).put("apiKey", x.apiKey).put("model", x.model)) }
                                             prefs.edit().putString("asr_profiles", arr.toString()).apply()
                                         }
-                                        "TTS" -> onAddTtsProfile(TtsProfile(modelEditorName.trim(), modelEditorEndpoint.trim(), modelEditorApiKey, modelEditorModel.trim(), modelEditorVoice.trim()))
+                                        "TTS" -> {
+                                            val wasActive = ttsProfileName == modelEditorOriginalName
+                                            if (modelEditorOriginalName.isNotBlank() && modelEditorOriginalName != modelEditorName.trim()) {
+                                                onDeleteTtsProfile(TtsProfile(modelEditorOriginalName, modelEditorEndpoint.trim(), modelEditorApiKey, modelEditorModel.trim(), modelEditorVoice.trim()))
+                                                if (pendingTtsName == modelEditorOriginalName) pendingTtsName = modelEditorName.trim()
+                                            }
+                                            val updated = TtsProfile(modelEditorName.trim(), modelEditorEndpoint.trim(), modelEditorApiKey, modelEditorModel.trim(), modelEditorVoice.trim())
+                                            onAddTtsProfile(updated)
+                                            if (wasActive) { onSelectTtsProfile(updated); onTtsMode("cloud"); pendingTtsName = updated.name }
+                                        }
                                         "视觉模型" -> {
                                             val p = ServiceModelProfile(modelEditorName.trim(), modelEditorEndpoint.trim(), modelEditorApiKey, modelEditorModel.trim(), modelEditorProvider)
+                                            if (modelEditorOriginalName.isNotBlank() && modelEditorOriginalName != p.name) {
+                                                visionProfiles.removeAll { it.name == modelEditorOriginalName }
+                                                if (pendingVisionName == modelEditorOriginalName) pendingVisionName = p.name
+                                                if (modelPrefs.getString("vision_profile_name", "") == modelEditorOriginalName) prefs.edit().putString("vision_profile_name", p.name).apply()
+                                            }
                                             visionProfiles.removeAll { it.name == p.name }; visionProfiles.add(0, p)
                                             val arr = org.json.JSONArray(); visionProfiles.forEach { x -> arr.put(JSONObject().put("name", x.name).put("endpoint", x.endpoint).put("apiKey", x.apiKey).put("model", x.model).put("provider", x.provider)) }
                                             prefs.edit().putString("vision_profiles", arr.toString()).apply()
@@ -6145,11 +6181,55 @@ private fun SettingsPage(
                         dismissButton = { HyperCatTextButton(onClick = { modelEditorCategory = "" }) { Text("取消") } }
                     )
                 }
+                if (pendingDeleteCategory.isNotBlank()) HyperCatDialog(
+                    onDismissRequest = { pendingDeleteCategory = ""; pendingDeleteName = "" },
+                    title = { Text("删除模型") },
+                    text = { Text("确定删除「$pendingDeleteName」吗？删除后无法恢复。", color = Muted) },
+                    confirmButton = { HyperCatTextButton(onClick = {
+                        when (pendingDeleteCategory) {
+                            "推理模型" -> modelProfiles.firstOrNull { it.name == pendingDeleteName }?.let { item ->
+                                onDeleteProfile(item)
+                                if (pendingInferenceName == item.name) pendingInferenceName = modelProfiles.firstOrNull { it.name != item.name }?.name.orEmpty()
+                            }
+                            "ASR" -> asrProfiles.firstOrNull { it.name == pendingDeleteName }?.let { item ->
+                                asrProfiles.removeAll { it.name == item.name }
+                                val arr = org.json.JSONArray(); asrProfiles.forEach { x -> arr.put(JSONObject().put("name", x.name).put("endpoint", x.endpoint).put("apiKey", x.apiKey).put("model", x.model)) }
+                                prefs.edit().putString("asr_profiles", arr.toString()).apply()
+                                if (pendingAsrName == item.name) pendingAsrName = asrProfiles.firstOrNull()?.name.orEmpty()
+                                if (modelPrefs.getString("asr_profile_name", "") == item.name) {
+                                    asrEndpoint = ""; asrApiKey = ""; asrModel = ""
+                                    prefs.edit().remove("asr_profile_name").putString("asr_endpoint", "").putString("asr_api_key", "").putString("asr_model", "").apply()
+                                }
+                            }
+                            "TTS" -> ttsProfiles.firstOrNull { it.name == pendingDeleteName }?.let { item ->
+                                onDeleteTtsProfile(item)
+                                if (pendingTtsName == item.name) pendingTtsName = ttsProfiles.firstOrNull { it.name != item.name }?.name.orEmpty()
+                            }
+                            "视觉模型" -> visionProfiles.firstOrNull { it.name == pendingDeleteName }?.let { item ->
+                                visionProfiles.removeAll { it.name == item.name }
+                                val arr = org.json.JSONArray(); visionProfiles.forEach { x -> arr.put(JSONObject().put("name", x.name).put("endpoint", x.endpoint).put("apiKey", x.apiKey).put("model", x.model).put("provider", x.provider)) }
+                                prefs.edit().putString("vision_profiles", arr.toString()).apply()
+                                if (pendingVisionName == item.name) pendingVisionName = visionProfiles.firstOrNull()?.name.orEmpty()
+                                if (modelPrefs.getString("vision_profile_name", "") == item.name) {
+                                    visionProvider = "独立视觉模型"; visionEndpoint = ""; visionApiKey = ""; visionModel = ""
+                                    prefs.edit().remove("vision_profile_name").putString("vision_provider", visionProvider).putString("vision_endpoint", "").putString("vision_api_key", "").putString("vision_model", "").apply()
+                                }
+                            }
+                        }
+                        pendingDeleteCategory = ""; pendingDeleteName = ""
+                    }) { Text("确认删除", color = Color(0xFFE57373)) } },
+                    dismissButton = { HyperCatTextButton(onClick = { pendingDeleteCategory = ""; pendingDeleteName = "" }) { Text("取消") } }
+                )
                 Text("密钥目前保存在应用私有配置中；模型推理请求与密钥加密存储仍需后续接入。", color = Muted, fontSize = 10.sp)
                 if (saved) Text("配置已保存", color = Color(0xFF76E0B1), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
         Spacer(Modifier.height(22.dp))
+        }
+        if (selectedSettingsCategory == "Clash 代理") {
+            SettingsSectionHeader("Clash 代理", "将 Clash/Mihomo 内核集成到 HyperCat AI，一个应用完成配置与连接。")
+            com.hypercat.ai.proxy.MihomoProxySettingsPage(modifier = Modifier)
+            Spacer(Modifier.height(18.dp))
         }
         if (selectedSettingsCategory == "国内服务适配") {
         SettingsSectionHeader("国内网络适配", "统一搜索接口，支持国内 API 多源优先和自动故障切换。")

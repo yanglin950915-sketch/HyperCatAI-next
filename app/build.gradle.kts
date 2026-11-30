@@ -1,6 +1,11 @@
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.net.URL
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -17,6 +22,101 @@ val signingKeyAlias = providers.environmentVariable("HYPERCAT_KEY_ALIAS").orNull
 val signingKeyPassword = providers.environmentVariable("HYPERCAT_KEY_PASSWORD").orNull
     ?: error("Missing HYPERCAT_KEY_PASSWORD.")
 
+
+val mihomoVersion = "0.3.1"
+val mihomoSha256 = "cd3dfb461d2ae46666260b38048b77a272aa58cae33db22a374b57308bab69ef"
+val mihomoRawAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.raw.aar")
+val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.aar")
+val downloadMihomo by tasks.registering {
+    inputs.property("mihomoVersion", mihomoVersion)
+    inputs.property("mihomoSha256", mihomoSha256)
+    outputs.file(mihomoRawAar)
+    doLast {
+        val target = mihomoRawAar.get().asFile
+        if (!target.isFile || MessageDigest.getInstance("SHA-256").digest(target.readBytes())
+                .joinToString("") { "%02x".format(it) } != mihomoSha256) {
+            target.delete()
+            target.parentFile.mkdirs()
+            val url = URL("https://github.com/oviron/libmihomo-android/releases/download/v$mihomoVersion/libmihomo-android-v$mihomoVersion.aar")
+            url.openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 180_000
+            }.getInputStream().use { input ->
+                target.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+        }
+        val actual = MessageDigest.getInstance("SHA-256").digest(target.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(actual == mihomoSha256) {
+            "libmihomo-android AAR SHA-256 mismatch: expected $mihomoSha256, got $actual"
+        }
+    }
+}
+
+
+/*
+ * Kotlin 2.0 cannot read Kotlin 2.2 module metadata shipped in this AAR.
+ * The app calls the library exclusively through MihomoNativeBridge.java.
+ * Remove only compiler module-index files; keep JVM classes and native
+ * binaries unchanged.
+ */
+val prepareMihomoAar by tasks.registering {
+    inputs.file(mihomoRawAar)
+    outputs.file(mihomoAar)
+    dependsOn(downloadMihomo)
+    doLast {
+        fun stripModuleMetadata(bytes: ByteArray): ByteArray {
+            val buffer = ByteArrayOutputStream()
+            ZipInputStream(bytes.inputStream()).use { input ->
+                ZipOutputStream(buffer).use { output ->
+                    while (true) {
+                        val entry = input.nextEntry ?: break
+                        if (entry.name.endsWith(".kotlin_module")) continue
+                        output.putNextEntry(ZipEntry(entry.name))
+                        input.copyTo(output)
+                        output.closeEntry()
+                    }
+                }
+            }
+            return buffer.toByteArray()
+        }
+        val source = mihomoRawAar.get().asFile
+        val target = mihomoAar.get().asFile
+        target.parentFile.mkdirs()
+        ZipFile(source).use { aar ->
+            ZipOutputStream(target.outputStream().buffered()).use { output ->
+                val entries = aar.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.name.endsWith(".kotlin_module")) continue
+                    val bytes = aar.getInputStream(entry).use { it.readBytes() }
+                    val content = if (entry.name == "classes.jar") stripModuleMetadata(bytes) else bytes
+                    output.putNextEntry(ZipEntry(entry.name))
+                    output.write(content)
+                    output.closeEntry()
+                }
+            }
+        }
+        check(target.length() > 0L) { "Prepared mihomo AAR is empty" }
+    }
+}
+
+val verifyMihomoNativePayload by tasks.registering {
+    dependsOn(prepareMihomoAar)
+    inputs.file(mihomoAar)
+    doLast {
+        val requiredAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        ZipFile(mihomoAar.get().asFile).use { aar ->
+            for (abi in requiredAbis) {
+                for (library in listOf("libclash.so", "libmihomo-jni.so")) {
+                    check(aar.getEntry("jni/$abi/$library") != null) {
+                        "libmihomo-android AAR is missing jni/$abi/$library"
+                    }
+                }
+            }
+        }
+    }
+}
 
 val builtInAvatarAssets = layout.buildDirectory.dir("generated/builtinAvatarAssets")
 val downloadBuiltInAvatar by tasks.registering {
@@ -82,8 +182,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 178
-        versionName = "0.9.159"
+        versionCode = 187
+        versionName = "0.9.168"
     }
     signingConfigs {
         create("stable") {
@@ -106,8 +206,11 @@ android {
     sourceSets.getByName("main").assets.srcDir("../rearscreen")
     sourceSets.getByName("main").assets.srcDir(builtInAvatarAssets)
     buildFeatures { compose = true; aidl = true }
+    // libmihomo-android loads libclash.so by absolute path from nativeLibraryDir.
+    // Extract JNI libraries on install so Clash.load(nativeLibraryDir) can find them.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
-tasks.named("preBuild").configure { dependsOn(downloadBuiltInAvatar) }
+tasks.named("preBuild").configure { dependsOn(downloadBuiltInAvatar, verifyMihomoNativePayload) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
@@ -127,6 +230,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(files(mihomoAar).builtBy(prepareMihomoAar))
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.mediapipe:tasks-text:1.1.1")

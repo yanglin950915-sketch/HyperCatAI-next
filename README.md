@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.159** |
-| versionCode | **176** |
+| 最新版本 | **0.9.168（开发中）** |
+| versionCode | **187** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -57,6 +57,14 @@
 - 闹钟、日历等操作通过 Android 系统界面交由用户确认。
 - 可选接入 Android 无障碍服务以支持相应的手机操作；必须由用户在系统设置中主动启用。
 - 位置、麦克风、摄像头等权限按功能需要申请，未获授权时不会执行对应操作。
+
+### Clash / Mihomo 应用代理
+
+- 内置 Mihomo VPN 内核，支持 Clash/Mihomo YAML 订阅、代理组和节点选择。
+- 流量范围支持「仅 HyperCat AI」「全部应用」「指定应用」三种模式。
+- 指定应用模式通过 Android 已安装应用启动器列表选择应用，并始终保留 HyperCat AI 自身的模型/API 流量。
+- 修改流量范围后需保存并重新启动 VPN 隧道；具体路由范围由 Android `VpnService.Builder` 的应用允许列表控制。
+- 应用范围功能已加入开发分支，仍需通过 CI 构建及目标手机实测确认。
 
 ### 国内网页搜索服务
 
@@ -161,11 +169,28 @@ GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表
 
 ## 版本记录
 
-### 0.9.159
+### 0.9.168（开发中）
 
-- 修复 Agent 手机操作命令只识别少数固定说法的问题，统一自然语言别名与模型工具命令。
-- 增加系统设置、网络设置、蓝牙设置快捷入口，以及左右滑动和点按同义命令。
-- 优化无障碍服务未连接、页面操作未成功时的错误提示，并修复设置页动作的执行验证。
+- 推理、ASR、TTS、视觉模型配置支持编辑显示名称和完整连接参数。
+- 四类模型列表增加删除入口和二次确认；删除当前启用配置时清理失效引用。
+- 删除非当前启用的同名配置时，不会误清理仍在使用的活动模型配置。
+- 修复重命名逻辑，按原配置更新而不是仅按新名称新增。
+
+### 0.9.167（开发中）
+
+- Mihomo VPN 新增流量范围：仅 HyperCat AI、全部应用、指定应用。
+- 指定应用模式可选择已安装且具有启动入口的应用；HyperCat AI 始终包含在代理范围内。
+
+
+### 0.9.166（开发中）
+
+- 修复 Mihomo 原生库在 Android 安装后未出现在 `nativeLibraryDir`、导致 `Clash.load(nativeLibDir)` 找不到 `libclash.so` 的问题：启用 JNI 库解压，并在加载前检查 `libclash.so` 与 `libmihomo-jni.so`。
+- 构建阶段校验 Mihomo AAR 中 arm64-v8a、armeabi-v7a、x86_64 三种 ABI 的两个原生库均存在。
+- 新增 Mihomo 原生库缺失时的明确诊断，显示缺失文件和实际目录。
+- 保留 Clash YAML 导入、HTTPS 订阅更新、Android VPNService、按应用分流及代理节点选择入口。
+- 版本号：`versionName 0.9.166`、`versionCode 185`。
+- Mihomo JNI bridge 使用 GPL-3.0；发布前必须完成第三方组件许可兼容审查，详见 `THIRD_PARTY_NOTICES.md`。
+
 
 ### 0.9.158
 
