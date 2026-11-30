@@ -29,6 +29,7 @@ object AgentBuiltInTools {
                 "weather_query" -> weather(context, args)
                 "web_search" -> webSearch(context, args)
                 "knowledge_search", "file_search" -> knowledgeSearch(context, args)
+                "agent_config_read" -> readAgentConfiguration(context)
                 "create_reminder" -> createReminder(context, args)
                 else -> error("工具没有可执行实现：$toolId")
             }
@@ -66,6 +67,57 @@ object AgentBuiltInTools {
 
     private fun webSearch(context: Context, args: JSONObject): String =
         ChinaServiceAdapter.webSearch(context, args)
+
+    /** Safe allow-list: never return credentials, tokens, full endpoints or private instructions. */
+    private fun readAgentConfiguration(context: Context): String {
+        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+        val result = JSONObject()
+            .put("inference_provider", prefs.getString("provider", "OpenAI 兼容接口"))
+            .put("inference_model", prefs.getString("model", "").orEmpty())
+            .put("inference_configured", !prefs.getString("endpoint", "").isNullOrBlank() && !prefs.getString("model", "").isNullOrBlank())
+            .put("local_context_to_model", prefs.getBoolean("agent_local_context_to_model", true))
+            .put("search_provider", prefs.getString("search_provider", "auto"))
+            .put("weather_provider", prefs.getString("weather_provider", "auto"))
+            .put("has_baidu_search_key", !prefs.getString("search_baidu_api_key", "").isNullOrBlank())
+            .put("has_360_search_key", !prefs.getString("search_360_api_key", "").isNullOrBlank())
+            .put("has_bocha_search_key", !prefs.getString("search_bocha_api_key", "").isNullOrBlank())
+        fun profiles(key: String, includeModel: Boolean): org.json.JSONArray {
+            val output = org.json.JSONArray()
+            runCatching {
+                val source = org.json.JSONArray(prefs.getString(key, "[]") ?: "[]")
+                for (index in 0 until source.length()) {
+                    val item = source.optJSONObject(index) ?: continue
+                    val safe = JSONObject().put("name", item.optString("name").take(80)).put("provider", item.optString("provider").take(80))
+                    if (includeModel) safe.put("model", item.optString("model").take(120))
+                    output.put(safe)
+                }
+            }
+            return output
+        }
+        result.put("model_profiles", profiles("model_profiles", true))
+        result.put("tts_profiles", profiles("tts_profiles", true))
+        result.put("skills", org.json.JSONArray().also { output ->
+            runCatching {
+                val source = org.json.JSONArray(prefs.getString("agent_skills", "[]") ?: "[]")
+                for (index in 0 until source.length()) {
+                    val item = source.optJSONObject(index) ?: continue
+                    output.put(JSONObject().put("name", item.optString("name").take(80)).put("description", item.optString("description").take(240)))
+                }
+            }
+        })
+        result.put("plugins", org.json.JSONArray().also { output ->
+            runCatching {
+                val source = org.json.JSONArray(prefs.getString("third_party_plugins", "[]") ?: "[]")
+                for (index in 0 until source.length()) {
+                    val item = source.optJSONObject(index) ?: continue
+                    output.put(JSONObject().put("name", item.optString("name").take(80))
+                        .put("description", item.optString("description").take(240)).put("enabled", item.optBoolean("enabled", false)))
+                }
+            }
+        })
+        result.put("credential_policy", "API keys and tokens are omitted; only configured/not-configured flags are exposed.")
+        return "Agent 当前配置（只读、安全脱敏）：\n$result"
+    }
 
     private fun knowledgeSearch(context: Context, args: JSONObject): String {
         val query = args.optString("query").trim()
