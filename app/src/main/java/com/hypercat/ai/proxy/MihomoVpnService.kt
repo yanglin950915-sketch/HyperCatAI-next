@@ -1,0 +1,205 @@
+package com.hypercat.ai.proxy
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.VpnService
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.hypercat.ai.MainActivity
+import com.hypercat.ai.R
+import io.github.oviron.libmihomo.Clash
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Runs mihomo in-process and exposes a VPN tunnel limited to HyperCat AI itself.
+ * Mihomo's outbound sockets are protected from the VPN to prevent routing loops.
+ */
+class MihomoVpnService : VpnService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var tunDescriptor: ParcelFileDescriptor? = null
+    private var coreStarted = false
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STOPPING, "正在断开代理…")
+                serviceScope.launch { stopProxy() }
+            }
+            ACTION_START, null -> {
+                startAsForeground()
+                ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在启动 mihomo 内核…")
+                serviceScope.launch { startProxy() }
+            }
+            else -> stopSelf(startId)
+        }
+        return START_NOT_STICKY
+    }
+
+    private suspend fun startProxy() {
+        try {
+            val profile = ProxyProfileStore.profileFile(this)
+            require(ProxyProfileStore.hasProfile(this)) { "请先导入 Clash/Mihomo YAML 配置或订阅" }
+            MihomoCore.validate(this, profile)
+            MihomoCore.setup(this, profile)
+
+            val builder = Builder()
+                .setSession("HyperCat AI · Agent 代理")
+                .setMtu(1500)
+                .addAddress("172.19.0.1", 30)
+                .addRoute("0.0.0.0", 0)
+                .addDnsServer("1.1.1.1")
+                .addDnsServer("8.8.8.8")
+                // Only route HyperCat AI's own traffic; other apps keep their normal network.
+                .addAllowedApplication(packageName)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                builder.addAddress("fdfe:dcba:9876::1", 126)
+                builder.addRoute("::", 0)
+            }
+
+            val descriptor = builder.establish()
+                ?: error("Android 未能建立 VPN 隧道，请检查系统 VPN 授权或其他 VPN 是否正在运行")
+            tunDescriptor = descriptor
+            val fd = descriptor.detachFd()
+            Clash.startTUN(
+                fd,
+                { socketFd ->
+                    if (!protect(socketFd)) {
+                        Log.w(TAG, "Unable to protect mihomo outbound socket fd=$socketFd")
+                    }
+                },
+                { _, _, _, _ -> "" },
+                "HyperCat AI",
+                "system",
+                "172.19.0.1/30,fdfe:dcba:9876::1/126",
+                "1.1.1.1,8.8.8.8",
+                1500
+            )
+            coreStarted = true
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.CONNECTED, "代理已启动 · 仅转发 HyperCat AI 流量")
+            updateNotification("代理已连接 · 仅 HyperCat AI 流量经过代理")
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to start mihomo VPN", error)
+            runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+            runCatching { tunDescriptor?.close() }
+            tunDescriptor = null
+            coreStarted = false
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.ERROR, error.message ?: "代理启动失败")
+            stopForegroundCompat()
+            stopSelf()
+        }
+    }
+
+    private suspend fun stopProxy() {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (Clash.isLoaded() && coreStarted) Clash.stopTun()
+            }.onFailure { Log.w(TAG, "Error stopping mihomo", it) }
+            runCatching { tunDescriptor?.close() }
+            tunDescriptor = null
+            coreStarted = false
+        }
+        ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STOPPED, "代理已断开")
+        stopForegroundCompat()
+        stopSelf()
+    }
+
+    override fun onRevoke() {
+        ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STOPPING, "系统已撤销 VPN 授权")
+        serviceScope.launch { stopProxy() }
+        super.onRevoke()
+    }
+
+    override fun onDestroy() {
+        if (coreStarted) runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+        runCatching { tunDescriptor?.close() }
+        tunDescriptor = null
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun startAsForeground() {
+        val notification = buildNotification("正在启动 mihomo 内核…")
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun updateNotification(message: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.notify(NOTIFICATION_ID, buildNotification(message))
+    }
+
+    private fun buildNotification(message: String): Notification {
+        val openIntent = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopIntent = PendingIntent.getService(
+            this, 1, Intent(this, MihomoVpnService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle("HyperCat AI · Clash 代理")
+            .setContentText(message)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(0, "断开", stopIntent)
+            .build()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(CHANNEL_ID, "Agent 代理连接", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+    }
+
+    companion object {
+        private const val TAG = "HyperCatMihomo"
+        private const val CHANNEL_ID = "hypercat_mihomo_proxy"
+        private const val NOTIFICATION_ID = 7412
+        const val ACTION_START = "com.hypercat.ai.proxy.START"
+        const val ACTION_STOP = "com.hypercat.ai.proxy.STOP"
+
+        fun start(context: android.content.Context) {
+            val intent = Intent(context, MihomoVpnService::class.java).setAction(ACTION_START)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun stop(context: android.content.Context) {
+            val intent = Intent(context, MihomoVpnService::class.java).setAction(ACTION_STOP)
+            context.startService(intent)
+        }
+    }
+}
