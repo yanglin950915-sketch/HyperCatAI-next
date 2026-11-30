@@ -2,7 +2,7 @@
 
 ## 目标
 
-虚拟形象是 HyperCat AI Agent 的可视化人格，不是独立的形象应用。主屏、设置预览与小米背屏共用角色身份、情绪和交互事件；Agent 是状态与对话的唯一业务来源。
+虚拟形象是 HyperCat AI Agent 的可视化人格，不是独立的形象应用。主屏、设置预览与小米背屏共用 Agent 语义状态和互动事件；模型文件、角色选择、缓存与渲染实例彼此独立。
 
 ## 当前实现
 
@@ -22,17 +22,17 @@
 - 构建任务分别生成 `avatar/` 与 `rear_avatar/` 两套物理资源树；背屏部署器只从 `rear_avatar/` 读取模型并打入 MAML 部署包。
 - 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-haru-sample-NOTICE.txt`。
 
-
 ## Agent 与形象的交互协议
 
 Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态转换为统一语义：
 
 - 情绪：`neutral`、`happy`、`sad`、`angry`、`shy`、`thinking`。
 - 表现状态：待机、思考、回复、朗读、聆听、错误。
-- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；`down` / `up` 是官方文档列出的按钮事件，`up` 时用 `IntentCommand broadcast=true` 发出 Agent 互动事件。由于该按钮会截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
-- WebView 子节点上的自定义 `Trigger action="avatar_*"` 并非官方列出的 Button 事件，也没有已确认的 JS→MAML 触发桥，已从 MAML 卡片输入链路移除。原生背屏 Activity 则继续由 WebView `NativeBridge` 处理触摸，二者不可混为一条链路。
-- Android `RearAvatarInteractionReceiver` 读取系统提供的广播发送 UID；当前仅暂列 Theme Manager 两个候选包名。官方公开 MAML 语法没有说明 HyperOS 背屏卡片实际由哪个进程发送广播，必须用目标机日志确认 UID/包名；未匹配时接收端拒绝事件，不会绕过校验自动放行。
-- 原生背屏 Activity 的触摸仍使用 NativeBridge；MAML 卡片与原生 Activity 两条入口汇入同一个 Agent 调度器。
+- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。本项目仅用 `down` / `up` 发出轻触/长按事件。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
+- 官方 MAML 语法证明的是 MAML 引擎存在按钮与广播语法，不证明 Xiaomi 17 Pro 背屏卡片宿主一定执行该模板，也不证明广播一定能送达第三方 APK。卡片宿主、触摸覆盖范围、广播发送 UID/包名必须在目标机上验证。
+- Android 接收端仅在 Android 14/API 34 及以上读取系统提供的 `sentFromPackage` 与 `sentFromUid`，并要求包名属于已核验白名单且与该 UID 的 PackageManager 结果一致。当前 Theme Manager 包名只是待核验候选，不能当作实机已确认身份；未知发送方会被拒绝并记录 `senderPackage`、UID 和 UID 对应包名。禁止按 Intent extras、Intent 的 package 字段或未经确认的系统 UID 放行。
+- Android 13/API 33 及以下无法使用上述 OS-authenticated sender API，本接收器保持 fail-closed；不以反射、隐藏 API、Root 或伪造系统身份绕过。
+- 原生背屏 Activity 的触摸由其 WebView `NativeBridge` 处理；MAML 卡片与原生 Activity 是两条不同入口，之后才汇入同一个 Agent 调度器。
 - 口型：优先使用可用的 TTS 播放状态/波形驱动；无法获取波形时使用轻量说话动画。
 - 视线：触摸位置与宿主提供的 gaze 坐标只影响渲染层，不直接改写 Agent 会话。
 
@@ -45,19 +45,15 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 - `RearProjectionController` 通过 Shizuku 将生成的卡片部署到用户明确选择的主题卡片目录。
 - 运行时生成的 MAML ZIP 是系统主题卡片格式，不是应用安装依赖；构建流水线只发布 APK。
 
-## 互动闭环
+## 互动闭环与验收边界
 
-1. 用户在主屏或背屏轻触、长按或拖动形象。
-2. 渲染层发出语义事件，不直接调用模型 API。
-3. Android 事件分发层校验来源、去重并将事件写入当前 Agent 会话。
-4. Agent 回复后更新统一状态仓库。
-5. 主屏 Live2D 与背屏 MAML 同步更新情绪、回复文本和说话状态。
+目标链路为：MAML Button 收到触摸 → MAML 发出广播 → Android 接收器验证系统发送方 → Agent 调度器入队 → Agent 返回结果 → Provider 更新状态 → MAML WebView 更新 Live2D。
 
-## 验收标准
+其中每一段必须分别验证。APK 编译成功或静态 CI 通过，不等于背屏触摸到 Agent 的闭环已验收。
 
 - 无模型时首次安装即可显示内置虚拟形象，不出现空白黑屏或要求导入背屏 ZIP。
 - 应用内虚拟形象和背屏虚拟形象可独立选择角色；Agent 状态同步不应导致模型资源或角色选择串用。
-- MAML 卡片轻触与长按能回传 Agent 并显示即时按压反馈；拖动只有在目标卡片运行时确认支持并实现后才列为验收项。
+- MAML 卡片轻触与长按只有在目标卡片运行时确认触发、广播到达并通过发送方验证后，才算回传 Agent；拖动不列为当前验收项。
 - Agent 思考、回复、朗读和错误状态能同步到形象。
 - 资源部署失败时明确报告失败，不将“ZIP 已生成”误报为“背屏显示成功”。
-- 目标小米机型需实机验证 MAML 透明 Button 是否覆盖正确、Theme Manager 实际广播 UID 是否在可信名单、接收器是否入队，以及 Agent 回复是否回传；CI 编译成功不代表上述实机链路已验收。
+- 目标小米机型需实机验证 MAML 透明 Button 是否覆盖正确、真实广播发送包名是否经确认并列入白名单、接收器是否入队，以及 Agent 回复是否回传；CI 编译成功不代表上述实机链路已验收。
