@@ -160,7 +160,11 @@ fun Live2DView(
                 "sad" -> "sad"
                 "angry" -> "angry"
                 "shy" -> "shy"
-                else -> "neutral"
+                "thinking" -> "thinking"
+                "curious" -> "curious"
+                "sleepy" -> "sleepy"
+                "surprised" -> "surprised"
+                else -> "normal"
             }
         )
     }
