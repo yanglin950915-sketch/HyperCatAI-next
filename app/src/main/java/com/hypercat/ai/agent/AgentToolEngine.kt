@@ -45,6 +45,7 @@ class AgentToolEngine(context: Context) {
         register(AgentToolSpec("weather_query", "天气查询", "查询天气服务提供的实时或预报数据", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("web_search", "网页搜索", "检索公开网页并保留来源", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("knowledge_search", "知识库检索", "检索用户本地知识资料", AgentToolRisk.READ_ONLY, enabledByDefault = true))
+        register(AgentToolSpec("agent_config_read", "读取 Agent 配置", "只读查看模型、搜索源、功能开关、技能与插件概况，自动隐藏密钥和敏感地址", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("file_search", "本地文件检索", "检索用户主动导入的本地文件", AgentToolRisk.READ_ONLY, enabledByDefault = true))
         register(AgentToolSpec("create_reminder", "创建提醒", "创建系统提醒或日历事件", AgentToolRisk.REVERSIBLE, enabledByDefault = true))
         register(AgentToolSpec("open_app", "打开应用", "启动用户指定的应用", AgentToolRisk.REVERSIBLE))

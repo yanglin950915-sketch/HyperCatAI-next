@@ -153,6 +153,8 @@ internal class AgentLocalDataStore(context: Context) :
 
     fun deleteKnowledge(id: String): Boolean = writableDatabase.delete("knowledge", "id=?", arrayOf(id)) > 0
 
+    fun clearKnowledge() { writableDatabase.delete("knowledge", null, null) }
+
     fun putApproval(item: StoredApproval) {
         val values = ContentValues().apply {
             put("id", item.id); put("tool_id", item.toolId); put("payload", item.encryptedPayload)
