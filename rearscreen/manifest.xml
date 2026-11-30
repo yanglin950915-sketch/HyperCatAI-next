@@ -9,10 +9,7 @@
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
-    <!-- MAML owns touch recognition. WebView JavaScript is not used as an undocumented MAML action bridge. -->
-    <Var name="rearTouchStartX" expression="0"/>
-    <Var name="rearTouchStartY" expression="0"/>
-    <Var name="rearTouchStartAt" expression="0"/>
+    <!-- MAML Button is the sole input owner for the deployed card. -->
     <Var name="refreshTick" expression="#second">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
@@ -39,58 +36,6 @@
 
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
     <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html">
-        <Triggers>
-            <Trigger action="avatar_touch">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_touch'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="avatar_long_press">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_long_press'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="avatar_drag">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_drag'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="avatar_happy">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_happy'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="avatar_thinking">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_thinking'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="avatar_rest">
-                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_rest'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="media_toggle">
-                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'media_toggle'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="media_next">
-                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'media_next'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="media_previous">
-                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'media_previous'"/>
-                </IntentCommand>
-            </Trigger>
-            <Trigger action="music_settings">
-                <IntentCommand action="com.hypercat.ai.rear.MEDIA_CONTROL" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'music_settings'"/>
-                </IntentCommand>
-            </Trigger>
-        </Triggers>
     </WebView>
 
 
@@ -124,6 +69,8 @@
         </Normal>
         <Pressed>
             <Rectangle x="0" y="0" w="#view_width" h="#view_height" fillColor="#FFFFFF" alpha="28"/>
+            <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center"
+                  color="#FFFFFF" size="24" alpha="230" text="正在接收触摸"/>
         </Pressed>
     </Button>
 
