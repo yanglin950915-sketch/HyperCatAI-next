@@ -161,13 +161,13 @@ GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表
 
 ## 版本记录
 
-### 0.9.165（开发中）
+### 0.9.166（开发中）
 
-- 新增内置 Mihomo（Clash.Meta）代理基础模块：支持 Clash YAML 文件导入、HTTPS 订阅更新和 Android VPNService。
-- VPN 按应用分流，仅将 HyperCat AI 自身网络流量送入 Mihomo，不默认接管手机其他应用。
-- 代理网络目标覆盖 Agent 模型 API、网页搜索、网页读取和应用内 WebSocket；实际连通性仍需在目标设备配置真实订阅后验证。
-- 当前为第一阶段：基础内核生命周期和配置入口已接入；节点组选择、延迟测试、连接日志、断线恢复及全链路实机验收仍待完成。
-- 版本号：`versionName 0.9.165`、`versionCode 184`。
+- 修复 Mihomo 原生库在 Android 安装后未出现在 `nativeLibraryDir`、导致 `Clash.load(nativeLibDir)` 找不到 `libclash.so` 的问题：启用 JNI 库解压，并在加载前检查 `libclash.so` 与 `libmihomo-jni.so`。
+- 构建阶段校验 Mihomo AAR 中 arm64-v8a、armeabi-v7a、x86_64 三种 ABI 的两个原生库均存在。
+- 新增 Mihomo 原生库缺失时的明确诊断，显示缺失文件和实际目录。
+- 保留 Clash YAML 导入、HTTPS 订阅更新、Android VPNService、按应用分流及代理节点选择入口。
+- 版本号：`versionName 0.9.166`、`versionCode 185`。
 - Mihomo JNI bridge 使用 GPL-3.0；发布前必须完成第三方组件许可兼容审查，详见 `THIRD_PARTY_NOTICES.md`。
 
 
