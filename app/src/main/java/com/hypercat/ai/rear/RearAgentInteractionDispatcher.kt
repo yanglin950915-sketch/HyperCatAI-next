@@ -23,7 +23,11 @@ object RearAgentInteractionDispatcher {
         enqueue(context, action, userText, conversationId, "")
 
     @Synchronized
-    fun enqueue(context: Context, action: String, userText: String, conversationId: String, modelId: String): Boolean {
+    fun enqueue(context: Context, action: String, userText: String, conversationId: String, modelId: String): Boolean =
+        enqueue(context, action, userText, conversationId, modelId, 0L)
+
+    @Synchronized
+    fun enqueue(context: Context, action: String, userText: String, conversationId: String, modelId: String, requestedInteractionId: Long): Boolean {
         // Normalize historical MAML action names so already-deployed cards keep working.
         val normalizedAction = if (action.startsWith("pet_")) "avatar_" + action.removePrefix("pet_") else action
         if (normalizedAction !in supportedActions) return false
@@ -35,8 +39,10 @@ object RearAgentInteractionDispatcher {
         val fingerprint = "$normalizedAction|${userText.trim()}"
         val previousFingerprint = dedupePrefs.getString("last_interaction_fingerprint", null)
         val previousAt = dedupePrefs.getLong("last_interaction_at", 0L)
-        if (previousFingerprint == fingerprint && now - previousAt in 0L..1800L) return false
-        dedupePrefs.edit().putString("last_interaction_fingerprint", fingerprint).putLong("last_interaction_at", now).commit()
+        if (requestedInteractionId <= 0L) {
+            if (previousFingerprint == fingerprint && now - previousAt in 0L..1800L) return false
+            dedupePrefs.edit().putString("last_interaction_fingerprint", fingerprint).putLong("last_interaction_at", now).commit()
+        }
         val current = AvatarStateStore.read(context)
         val immediateMood = when (normalizedAction) {
             "avatar_thinking" -> "thinking"
@@ -53,7 +59,7 @@ object RearAgentInteractionDispatcher {
             "avatar_drag" -> "咦？你在带动虚拟形象吗？"
             else -> "收到你的虚拟形象互动啦！"
         }
-        val interactionId = System.currentTimeMillis()
+        val interactionId = requestedInteractionId.takeIf { it > 0L } ?: now
         val eventId = "rear-$interactionId"
         RearInteractionEventBus.publish(RearInteractionEvent(eventId, normalizedAction, "rear"))
         AvatarStateStore.update(
