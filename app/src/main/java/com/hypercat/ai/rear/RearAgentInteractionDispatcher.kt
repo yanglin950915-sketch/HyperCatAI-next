@@ -46,8 +46,15 @@ object RearAgentInteractionDispatcher {
             "avatar_drag" -> "咦？你在带动虚拟形象吗？"
             else -> "收到你的虚拟形象互动啦！"
         }
-        AvatarStateStore.update(context, current.avatarName, current.avatarId, immediateMood, immediateReply, userText = userText)
         val interactionId = System.currentTimeMillis()
+        val eventId = "rear-$interactionId"
+        RearInteractionEventBus.publish(RearInteractionEvent(eventId, normalizedAction, "rear"))
+        AvatarStateStore.update(
+            context, current.avatarName, current.avatarId, immediateMood, immediateReply,
+            userText = userText, agentPhase = "thinking", animationAction = normalizedAction,
+            expression = immediateMood, speaking = false, taskProgress = 0,
+            interactionSource = "rear", eventId = eventId
+        )
         context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE)
             .edit().putLong("active_interaction_id", interactionId).commit()
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
