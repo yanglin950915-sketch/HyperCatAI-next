@@ -122,7 +122,7 @@ private fun MihomoTrafficWindow(traffic: MihomoTrafficSnapshot, history: List<Pa
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("流量使用情况", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                Text("实时 · 1 秒刷新", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                Text("实时 · 每秒刷新", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
