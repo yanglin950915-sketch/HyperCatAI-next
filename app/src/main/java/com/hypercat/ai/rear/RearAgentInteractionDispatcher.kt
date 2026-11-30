@@ -19,7 +19,11 @@ object RearAgentInteractionDispatcher {
         enqueue(context, action, userText, "")
 
     @Synchronized
-    fun enqueue(context: Context, action: String, userText: String, conversationId: String): Boolean {
+    fun enqueue(context: Context, action: String, userText: String, conversationId: String): Boolean =
+        enqueue(context, action, userText, conversationId, "")
+
+    @Synchronized
+    fun enqueue(context: Context, action: String, userText: String, conversationId: String, modelId: String): Boolean {
         // Normalize historical MAML action names so already-deployed cards keep working.
         val normalizedAction = if (action.startsWith("pet_")) "avatar_" + action.removePrefix("pet_") else action
         if (normalizedAction !in supportedActions) return false
@@ -67,7 +71,8 @@ object RearAgentInteractionDispatcher {
                 RearAgentInteractionWorker.KEY_ACTION to normalizedAction,
                 RearAgentInteractionWorker.KEY_USER_TEXT to userText.take(1000),
                 RearAgentInteractionWorker.KEY_INTERACTION_ID to interactionId,
-                RearAgentInteractionWorker.KEY_CONVERSATION_ID to conversationId
+                RearAgentInteractionWorker.KEY_CONVERSATION_ID to conversationId,
+                RearAgentInteractionWorker.KEY_MODEL_ID to modelId
             )).build()
         WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
         return true
