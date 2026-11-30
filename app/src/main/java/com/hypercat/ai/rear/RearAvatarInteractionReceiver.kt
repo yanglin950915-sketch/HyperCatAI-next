@@ -31,6 +31,11 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
             )
             return
         }
+        if (action == ACTION_SHOW_FOCUS_PANEL) {
+            AgentFocusNotificationManager.showInteractionPanel(context)
+            record(context, "focus_panel_shown", "senderPackage=$senderPackage")
+            return
+        }
         if (action in MEDIA_ACTIONS) {
             com.hypercat.ai.avatar.AvatarDeviceStateStore.handleMediaAction(context, action)
             record(context, "media_action_accepted", "senderPackage=$senderPackage action=$action")
@@ -61,13 +66,15 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
         private const val TAG = "HyperCatRearTouch"
         const val ACTION_AVATAR_INTERACTION = "com.hypercat.ai.rear.AVATAR_INTERACTION"
         const val ACTION_MEDIA_CONTROL = "com.hypercat.ai.rear.MEDIA_CONTROL"
+        const val ACTION_SHOW_FOCUS_PANEL = "focus_panel"
         private val MEDIA_ACTIONS = setOf("media_toggle", "media_next", "media_previous", "music_settings")
         @Deprecated("Legacy MAML action retained for already-deployed cards")
         const val ACTION_PET_INTERACTION = "com.hypercat.ai.rear.PET_INTERACTION"
         const val EXTRA_ACTION = "action"
         private val SUPPORTED_ACTIONS = setOf(
             "avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest",
-            "pet_touch", "pet_happy", "pet_long_press", "pet_drag", "pet_thinking", "pet_rest"
+            "pet_touch", "pet_happy", "pet_long_press", "pet_drag", "pet_thinking", "pet_rest",
+            ACTION_SHOW_FOCUS_PANEL
         )
     }
 }
