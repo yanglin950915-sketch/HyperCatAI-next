@@ -28,10 +28,10 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 - 情绪：`neutral`、`happy`、`sad`、`angry`、`shy`、`thinking`。
 - 表现状态：待机、思考、回复、朗读、聆听、错误。
-- MAML 卡片由独立 `Layer` 中的全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`Layer` 会被提升到当前界面最上层）；它只发出 `focus_panel` 事件唤起交互面板，不直接运行 Agent。这样避免后置原生 WebView 视图盖住按钮层，导致提示文字和触摸入口不可见。小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
+- MAML 卡片使用根级全屏透明 `Button interceptTouch="true"` / `Trigger` 接收触摸；不依赖公开语法未定义的外层 `Layer`。它只发出 `focus_panel` 事件唤起交互面板，不直接运行 Agent。小米主题官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。目标背屏宿主仍须实机确认触摸命中与反馈显示。
 - 官方 MAML 语法证明的是 MAML 引擎存在按钮与广播语法，不证明 Xiaomi 17 Pro 背屏卡片宿主一定执行该模板，也不证明广播一定能送达第三方 APK。卡片宿主、触摸覆盖范围、广播发送 UID/包名必须在目标机上验证。
-- Android 接收端仅在 Android 14/API 34 及以上读取系统提供的 `sentFromPackage` 与 `sentFromUid`，并要求包名属于已核验白名单且与该 UID 的 PackageManager 结果一致。当前 Theme Manager 包名只是待核验候选，不能当作实机已确认身份；未知发送方会被拒绝并记录 `senderPackage`、UID 和 UID 对应包名。禁止按 Intent extras、Intent 的 package 字段或未经确认的系统 UID 放行。
-- Android 13/API 33 及以下无法使用上述 OS-authenticated sender API，本接收器保持 fail-closed；不以反射、隐藏 API、Root 或伪造系统身份绕过。
+- `focus_panel` 入口只发布一个用户主动请求的通知，不直接执行 Agent 命令；它要求 MAML 使用显式目标包 `com.hypercat.ai`，并做短间隔限流，不再依赖未被小米公开文档保证的宿主发送包名。会改变状态的 Agent/媒体事件仍要求 Android 14/API 34 以上系统提供的 `sentFromPackage` 与 `sentFromUid` 同时通过白名单校验。禁止按 Intent extras 冒充发送身份。
+- Android 13/API 33 及以下的状态变更事件仍 fail-closed；只读/显示型 `focus_panel` 通知入口不需要调用该身份 API。不以反射、隐藏 API、Root 或伪造系统身份绕过。
 - 原生背屏 Activity 的触摸由其 WebView `NativeBridge` 处理；MAML 卡片与原生 Activity 是两条不同入口，之后才汇入同一个 Agent 调度器。
 - 口型：优先使用可用的 TTS 播放状态/波形驱动；无法获取波形时使用轻量说话动画。
 - 视线：触摸位置与宿主提供的 gaze 坐标只影响渲染层，不直接改写 Agent 会话。
@@ -47,8 +47,8 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 ## 焦点通知交互面板
 
-- MAML 的新入口只在用户触摸后发送 `focus_panel`，应用收到并验证发送方后才显示交互通知；应用启动、待机和 Agent 回复不会首次自动弹出交互面板。
-- 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。按小米官方客户端接入指南，通知加入 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`。
+- MAML 的新入口只在用户触摸后发送显式目标 `focus_panel` 广播，应用收到后显示交互通知；该显示型入口不再依赖未确认的主题宿主包名。应用启动、待机和 Agent 回复不会首次自动弹出交互面板。
+- 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。按小米官方客户端接入指南，OS3 且系统岛能力可用时加入 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`；`filterWhenNoPermission=false` 用于权限未开通时退化为普通通知。`canShowFocus` 结果与协议版本分别记录，不能把代码携带参数等同于小米已授权或保证上岛。焦点通知权限仍需按小米流程邮件申请并由平台配置。
 - 仅当设备协议版本为 OS3+ 且 `canShowFocus` 返回 true 时附加超级岛 `param_v2`；未满足时使用普通 Android 通知降级。参数采用小米公开开发指南中的样例结构；模板方案审批和目标机展示仍须实机验收。
 - 通知按钮携带 sessionId、modelId 快照和唯一 interactionId；接收器通过应用内部不可变 PendingIntent 调用统一背屏 Dispatcher。Worker 仍以应用当前模型配置为准，不允许通知参数覆盖 endpoint 或密钥。
 - 通知 ID 固定，Agent 思考/回复更新同一条通知；用户可点击收起，应用也可主动 cancel。官方默认 timeout 为 720 分钟、岛 timeout 为 3600 秒，不能承诺无限期常驻。
@@ -56,7 +56,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 ## 四段链路审计（当前实现与缺口）
 
-1. **MAML 触摸识别**：官方 MAML Button 的 down/up 事件与全局触摸时间变量用于轻触/长按判定；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。新卡片触摸只负责唤起交互面板。
+1. **MAML 触摸识别**：按小米官方主题语法使用根级 Button 的 down/up 事件与 `interceptTouch`；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。新卡片触摸只负责唤起交互面板。
 2. **卡片向应用传递事件**：IntentCommand 发显式包限定广播；Android Receiver 仅在 API 34+ 使用系统提供的发送包名/UID 校验。Theme Manager 包名仍是候选，必须通过目标机诊断记录确认，不能预设可信。ContentProvider 的读取端另用 Binder 调用 UID 校验。
 3. **应用唤起 Agent**：用户点击超级岛/通知里的“和我互动”后，应用内部 PendingIntent 广播携带会话 ID、模型标识快照和唯一交互 ID，再进入 Receiver → Dispatcher → WorkManager → Worker。Worker 调用 `RearAgentRuntime` 与 `AgentOrchestrator.submit()`。当前背屏 planner 仍只返回 `DirectAnswer`，**尚未接入主聊天的模型工具调用解析、工具执行器和逐项审批 UI**，不能宣称已具备完整手机操作能力。
 4. **Agent 结果回传背屏**：Worker 将回复与表情/阶段写入 AvatarStateStore，并更新同一通知 ID；MAML Provider/Binder 的待机状态同步保留，但不再承担复杂交互回调。通知更新及 MAML 刷新均须实机验证。
@@ -68,4 +68,4 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 - MAML 卡片轻触与长按只有在目标卡片运行时确认触发、广播到达并通过发送方验证后，才算回传 Agent；拖动不列为当前验收项。
 - Agent 思考、回复、朗读和错误状态能同步到形象。
 - 资源部署失败时明确报告失败，不将“ZIP 已生成”误报为“背屏显示成功”。
-- 目标小米机型需实机验证 MAML 透明 Button 是否覆盖正确、真实广播发送包名是否经确认并列入白名单、接收器是否入队，以及 Agent 回复是否回传；CI 编译成功不代表上述实机链路已验收。
+- 目标小米机型需实机验证 MAML 透明 Button 是否覆盖正确、显式广播是否到达接收器、通知权限查询结果、超级岛是否被系统接受，以及 Agent 回复是否回传；CI 编译成功不代表上述实机链路已验收。
