@@ -34,7 +34,6 @@ object AgentFocusNotificationManager {
             )
         }
 
-        val capability = AgentIslandCapability.detect(context)
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(avatarName.ifBlank { "HyperCat AI" })
