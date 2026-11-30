@@ -242,7 +242,7 @@ object AgentDeviceTools {
                 return try {
                     context.startActivity(Intent(settingsAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     val page = when (deviceCommand) { "打开网络设置" -> "网络设置"; "打开蓝牙设置" -> "蓝牙设置"; else -> "系统设置" }
-                    "已打开$page页面。"
+                    "已打开${page}页面。"
                 } catch (_: Exception) { "无法打开对应的系统设置页面，请检查 Android 系统是否提供该页面。" }
             }
             if (!HyperCatAccessibilityService.isEnabled()) {
