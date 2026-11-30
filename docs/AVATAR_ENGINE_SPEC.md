@@ -29,8 +29,9 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 - 情绪：`neutral`、`happy`、`sad`、`angry`、`shy`、`thinking`。
 - 表现状态：待机、思考、回复、朗读、聆听、错误。
-- MAML 背屏触摸由官方 MAML `Button` / `Trigger` 接管（透明全屏触摸层，`interceptTouch=true`），在 `up` 事件中使用 `IntentCommand broadcast=true` 向 `com.hypercat.ai` 包内显式发送互动广播；不依赖 WebView JavaScript 调用未确认的 `maml.doAction()` 桥接。
-- MAML 手势按按下时刻、起止坐标区分轻触、长按和拖动；Android `RearAvatarInteractionReceiver` 校验发送方 UID 后进入 `RearAgentInteractionDispatcher`，再由 WorkManager 调用已配置 Agent。
+- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；`down` / `up` 是官方文档列出的按钮事件，`up` 时用 `IntentCommand broadcast=true` 发出 Agent 互动事件。由于该按钮会截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
+- WebView 子节点上的自定义 `Trigger action="avatar_*"` 并非官方列出的 Button 事件，也没有已确认的 JS→MAML 触发桥，已从 MAML 卡片输入链路移除。原生背屏 Activity 则继续由 WebView `NativeBridge` 处理触摸，二者不可混为一条链路。
+- Android `RearAvatarInteractionReceiver` 读取系统提供的广播发送 UID；当前仅暂列 Theme Manager 两个候选包名。官方公开 MAML 语法没有说明 HyperOS 背屏卡片实际由哪个进程发送广播，必须用目标机日志确认 UID/包名；未匹配时接收端拒绝事件，不会绕过校验自动放行。
 - 原生背屏 Activity 的触摸仍使用 NativeBridge；MAML 卡片与原生 Activity 两条入口汇入同一个 Agent 调度器。
 - 口型：优先使用可用的 TTS 播放状态/波形驱动；无法获取波形时使用轻量说话动画。
 - 视线：触摸位置与宿主提供的 gaze 坐标只影响渲染层，不直接改写 Agent 会话。
@@ -56,7 +57,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 - 无模型时首次安装即可显示内置虚拟形象，不出现空白黑屏或要求导入背屏 ZIP。
 - 应用内虚拟形象和背屏虚拟形象可独立选择角色；Agent 状态同步不应导致模型资源或角色选择串用。
-- 轻触、长按、拖动均能回传 Agent，并显示对应反馈。
+- MAML 卡片轻触与长按能回传 Agent 并显示即时按压反馈；拖动只有在目标卡片运行时确认支持并实现后才列为验收项。
 - Agent 思考、回复、朗读和错误状态能同步到形象。
 - 资源部署失败时明确报告失败，不将“ZIP 已生成”误报为“背屏显示成功”。
 - 目标小米机型需实机验证 MAML 透明 Button 是否覆盖正确、Theme Manager 实际广播 UID 是否在可信名单、接收器是否入队，以及 Agent 回复是否回传；CI 编译成功不代表上述实机链路已验收。
