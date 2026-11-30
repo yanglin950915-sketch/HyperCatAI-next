@@ -82,13 +82,20 @@ object AgentFocusNotificationManager {
         val focusReady = supportsSuperIsland && capability.focusPermissionGranted
         context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
             .putInt("protocol_version", capability.protocolVersion)
+            .putBoolean("focus_notification_supported", capability.supportsFocusNotification)
             .putBoolean("supports_island", capability.supportsIsland)
             .putBoolean("focus_permission_granted", capability.focusPermissionGranted)
             .putBoolean("super_island_payload_attached", supportsSuperIsland)
             .putLong("last_notification_at", System.currentTimeMillis())
             .apply()
         Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, payload=$supportsSuperIsland")
-        val visibleContent = if (focusReady) content else "$content（当前系统条件或焦点通知权限未满足，暂显示普通通知）"
+        val fallbackReason = when {
+            !capability.supportsFocusNotification -> "当前系统不支持焦点通知"
+            !capability.supportsSuperIsland -> "当前系统不满足超级岛能力条件"
+            !capability.focusPermissionGranted -> "应用尚未获得小米焦点通知权限"
+            else -> null
+        }
+        val visibleContent = fallbackReason?.let { "$content（$it，当前显示普通通知）" } ?: content
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
             .setContentTitle(title.take(60))
