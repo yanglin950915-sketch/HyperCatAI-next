@@ -167,7 +167,7 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     Live2DView(
                         model = live2dModel,
                         modifier = Modifier.fillMaxSize().zIndex(0f),
-                        mood = avatar.mood,
+                        mood = avatar.expression.takeIf { it in setOf("happy", "thinking", "curious", "sleepy", "sad", "surprised", "angry", "shy") } ?: avatar.mood,
                         speaking = live2dSpeaking,
                         musicPlaying = deviceState.music,
                         halfBody = false,
@@ -251,6 +251,13 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 "mood" -> state.mood
                 "reply" -> state.reply
                 "backgroundColor" -> state.backgroundColor
+                "agentPhase" -> state.agentPhase
+                "animationAction" -> state.animationAction
+                "expression" -> state.expression
+                "speaking" -> state.speaking.toString()
+                "taskProgress" -> state.taskProgress.toString()
+                "interactionSource" -> state.interactionSource
+                "eventId" -> state.eventId
                 "enabled" -> state.enabled.toString()
                 "updatedAt" -> state.updatedAt.toString()
                 "safeTopRatio" -> activity.rearSafeTopRatio.toString()
@@ -335,17 +342,31 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             tts?.setSpeechRate(1.0f)
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
-                    runOnUiThread { live2dSpeaking = true; Live2DControllerHub.setSpeaking(true) }
+                    runOnUiThread { live2dSpeaking = true; Live2DControllerHub.setSpeaking(true); updateSharedSpeakingState(true) }
                 }
                 override fun onDone(utteranceId: String?) {
-                    runOnUiThread { live2dSpeaking = false; Live2DControllerHub.setSpeaking(false) }
+                    runOnUiThread { live2dSpeaking = false; Live2DControllerHub.setSpeaking(false); updateSharedSpeakingState(false) }
                 }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    runOnUiThread { live2dSpeaking = false; Live2DControllerHub.setSpeaking(false) }
+                    runOnUiThread { live2dSpeaking = false; Live2DControllerHub.setSpeaking(false); updateSharedSpeakingState(false) }
                 }
             })
         }
+    }
+
+    private fun updateSharedSpeakingState(speaking: Boolean) {
+        val current = AvatarStateStore.read(this)
+        AvatarStateStore.update(
+            this, current.avatarName, current.avatarId, current.mood, current.reply,
+            enabled = current.enabled, userText = current.userText,
+            backgroundColor = current.backgroundColor, updatedAt = current.updatedAt,
+            agentPhase = if (speaking) "speaking" else if (current.agentPhase == "speaking") "completed" else current.agentPhase,
+            animationAction = if (speaking) "speaking" else if (current.animationAction == "speaking") "reply" else current.animationAction,
+            expression = current.expression, speaking = speaking,
+            taskProgress = current.taskProgress, interactionSource = current.interactionSource,
+            eventId = current.eventId
+        )
     }
 
     private fun speak(text: String) {

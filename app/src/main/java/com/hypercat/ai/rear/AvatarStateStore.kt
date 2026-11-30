@@ -14,7 +14,14 @@ data class AvatarState(
     val updatedAt: Long,
     val enabled: Boolean = true,
     val userText: String = "",
-    val backgroundColor: String = "#080B12"
+    val backgroundColor: String = "#080B12",
+    val agentPhase: String = "idle",
+    val animationAction: String = "idle",
+    val expression: String = "normal",
+    val speaking: Boolean = false,
+    val taskProgress: Int = 0,
+    val interactionSource: String = "",
+    val eventId: String = ""
 )
 
 /** Shared virtual-avatar state for the Agent UI and the Xiaomi rear-screen provider. */
@@ -29,6 +36,13 @@ object AvatarStateStore {
     private const val KEY_ENABLED = "rear_avatar_enabled"
     private const val KEY_USER_TEXT = "user_text"
     private const val KEY_BACKGROUND = "background_color"
+    private const val KEY_AGENT_PHASE = "agent_phase"
+    private const val KEY_ANIMATION_ACTION = "animation_action"
+    private const val KEY_EXPRESSION = "expression"
+    private const val KEY_SPEAKING = "speaking"
+    private const val KEY_TASK_PROGRESS = "task_progress"
+    private const val KEY_INTERACTION_SOURCE = "interaction_source"
+    private const val KEY_EVENT_ID = "event_id"
 
     // The old URI remains readable by already-deployed MAML cards.
     val AVATAR_URI: Uri = Uri.parse("content://com.hypercat.ai.rear.provider/avatar-state")
@@ -48,7 +62,14 @@ object AvatarStateStore {
         enabled: Boolean? = null,
         userText: String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_USER_TEXT, "").orEmpty(),
         backgroundColor: String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BACKGROUND, "#080B12").orEmpty(),
-        updatedAt: Long? = null
+        updatedAt: Long? = null,
+        agentPhase: String? = null,
+        animationAction: String? = null,
+        expression: String? = null,
+        speaking: Boolean? = null,
+        taskProgress: Int? = null,
+        interactionSource: String? = null,
+        eventId: String? = null
     ) {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -62,7 +83,14 @@ object AvatarStateStore {
             updatedAt = updatedAt ?: System.currentTimeMillis(),
             enabled = enabled ?: prefs.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false)),
             userText = userText.take(1000),
-            backgroundColor = if (backgroundColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) backgroundColor else "#080B12"
+            backgroundColor = if (backgroundColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) backgroundColor else "#080B12",
+            agentPhase = (agentPhase ?: prefs.getString(KEY_AGENT_PHASE, "idle").orEmpty()).take(32),
+            animationAction = (animationAction ?: prefs.getString(KEY_ANIMATION_ACTION, "idle").orEmpty()).take(32),
+            expression = (expression ?: prefs.getString(KEY_EXPRESSION, "normal").orEmpty()).take(24),
+            speaking = speaking ?: prefs.getBoolean(KEY_SPEAKING, false),
+            taskProgress = (taskProgress ?: prefs.getInt(KEY_TASK_PROGRESS, 0)).coerceIn(0, 100),
+            interactionSource = (interactionSource ?: prefs.getString(KEY_INTERACTION_SOURCE, "").orEmpty()).take(32),
+            eventId = (eventId ?: prefs.getString(KEY_EVENT_ID, "").orEmpty()).take(64)
         )
         val saved = prefs.edit()
             .putString(KEY_NAME, next.avatarName)
@@ -73,6 +101,13 @@ object AvatarStateStore {
             .putBoolean(KEY_ENABLED, next.enabled)
             .putString(KEY_USER_TEXT, next.userText)
             .putString(KEY_BACKGROUND, next.backgroundColor)
+            .putString(KEY_AGENT_PHASE, next.agentPhase)
+            .putString(KEY_ANIMATION_ACTION, next.animationAction)
+            .putString(KEY_EXPRESSION, next.expression)
+            .putBoolean(KEY_SPEAKING, next.speaking)
+            .putInt(KEY_TASK_PROGRESS, next.taskProgress)
+            .putString(KEY_INTERACTION_SOURCE, next.interactionSource)
+            .putString(KEY_EVENT_ID, next.eventId)
             .commit()
         check(saved) { "无法保存背屏虚拟形象状态" }
         mutableState.value = next
@@ -90,7 +125,26 @@ object AvatarStateStore {
         update(context, current.avatarName, current.avatarId, current.mood, current.reply, enabled, current.userText, current.backgroundColor, current.updatedAt)
     }
 
+    @Volatile private var transientStateRestored = false
+
+    /** Clear non-resumable TTS playback state once per process; durable Agent work remains intact. */
+    @Synchronized
+    private fun restoreTransientState(context: Context) {
+        if (transientStateRestored) return
+        transientStateRestored = true
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_SPEAKING, false)) return
+        val phase = prefs.getString(KEY_AGENT_PHASE, "idle").orEmpty()
+        val action = prefs.getString(KEY_ANIMATION_ACTION, "idle").orEmpty()
+        prefs.edit()
+            .putBoolean(KEY_SPEAKING, false)
+            .putString(KEY_AGENT_PHASE, if (phase == "speaking") "completed" else phase)
+            .putString(KEY_ANIMATION_ACTION, if (action == "speaking") "reply" else action)
+            .commit()
+    }
+
     fun read(context: Context): AvatarState {
+        restoreTransientState(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val result = AvatarState(
@@ -101,7 +155,14 @@ object AvatarStateStore {
             updatedAt = prefs.getLong(KEY_UPDATED, legacy.getLong(KEY_UPDATED, 0L)),
             enabled = prefs.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false)),
             userText = prefs.getString(KEY_USER_TEXT, legacy.getString(KEY_USER_TEXT, "")) ?: "",
-            backgroundColor = prefs.getString(KEY_BACKGROUND, legacy.getString(KEY_BACKGROUND, "#080B12")) ?: "#080B12"
+            backgroundColor = prefs.getString(KEY_BACKGROUND, legacy.getString(KEY_BACKGROUND, "#080B12")) ?: "#080B12",
+            agentPhase = prefs.getString(KEY_AGENT_PHASE, "idle") ?: "idle",
+            animationAction = prefs.getString(KEY_ANIMATION_ACTION, "idle") ?: "idle",
+            expression = prefs.getString(KEY_EXPRESSION, "normal") ?: "normal",
+            speaking = prefs.getBoolean(KEY_SPEAKING, false),
+            taskProgress = prefs.getInt(KEY_TASK_PROGRESS, 0).coerceIn(0, 100),
+            interactionSource = prefs.getString(KEY_INTERACTION_SOURCE, "") ?: "",
+            eventId = prefs.getString(KEY_EVENT_ID, "") ?: ""
         )
         mutableState.value = result
         return result

@@ -3,16 +3,31 @@ package com.hypercat.ai.rear
 import android.content.Context
 
 /**
- * Accepts calls only from Xiaomi's system Theme Manager, which hosts native MAML
- * rear-screen cards. Package ownership is resolved from the Binder UID; callers
- * cannot authenticate themselves by supplying a package-name extra.
+ * Verifies the OS-authenticated origin of an exported MAML broadcast.
+ *
+ * The public Xiaomi MAML grammar documents broadcast emission but does not
+ * identify the host process used by every rear-display card implementation.
+ * These package names are candidates only, not a claim that the device uses
+ * either one. Add a package only after its sender identity is observed on the
+ * target device and independently confirmed.
  */
 internal object RearCallerVerifier {
-    private val TRUSTED_PACKAGES = setOf("com.android.thememanager")
+    private val TRUSTED_PACKAGE_CANDIDATES = setOf(
+        "com.android.thememanager",
+        "com.miui.thememanager"
+    )
 
+    fun packagesForUid(context: Context, uid: Int): List<String> =
+        if (uid >= 0) context.packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
+
+    /** Provider callers expose a UID rather than a BroadcastReceiver sender package. */
     fun isTrustedUid(context: Context, uid: Int): Boolean {
-        if (uid <= 0) return false
-        return context.packageManager.getPackagesForUid(uid)
-            ?.any { it in TRUSTED_PACKAGES } == true
+        if (uid < 0) return false
+        return packagesForUid(context, uid).any { it in TRUSTED_PACKAGE_CANDIDATES }
+    }
+
+    fun isTrustedSender(context: Context, packageName: String?, uid: Int): Boolean {
+        if (packageName.isNullOrBlank() || packageName !in TRUSTED_PACKAGE_CANDIDATES) return false
+        return packageName in packagesForUid(context, uid)
     }
 }

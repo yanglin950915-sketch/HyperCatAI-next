@@ -7,80 +7,67 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** Routes rear touch and recognized speech into the configured Agent model. */
 class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result {
+        var retainThinkingLockForRetry = false
+        var releasedThinkingLock = false
+        val result = withContext(Dispatchers.IO) {
         val action = inputData.getString(KEY_ACTION).orEmpty()
         val userText = inputData.getString(KEY_USER_TEXT).orEmpty().trim()
         val interactionId = inputData.getLong(KEY_INTERACTION_ID, 0L)
         fun isLatestInteraction(): Boolean =
             applicationContext.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE)
                 .getLong("active_interaction_id", 0L) == interactionId
+        // Unique KEEP work plus the persisted thinking lock prevents overlapping turns.
+        // Drop stale turns before reading configuration or opening a network connection.
+        if (!isLatestInteraction()) return@withContext Result.success()
         val eventPrompt = eventPrompt(action, userText) ?: return@withContext Result.failure()
         val prefs = applicationContext.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val endpoint = prefs.getString("endpoint", "").orEmpty().trim()
         val model = prefs.getString("model", "").orEmpty().trim()
         val apiKey = prefs.getString("api_key", "").orEmpty()
+        val requestedModel = inputData.getString(KEY_MODEL_ID).orEmpty()
+        if (requestedModel.isNotBlank() && model.isNotBlank() && requestedModel != model) {
+            if (isLatestInteraction()) {
+                val current = AvatarStateStore.read(applicationContext)
+                val message = "模型配置已更改，请重新唤起背屏交互面板。"
+                AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, "curious", message,
+                    agentPhase = "configuration_changed", expression = "curious", interactionSource = "rear",
+                    eventId = "rear-$interactionId")
+                AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, message,
+                    inputData.getString(KEY_CONVERSATION_ID))
+            }
+            return@withContext Result.success()
+        }
         if (endpoint.isBlank() || model.isBlank()) {
             if (isLatestInteraction()) {
                 val current = AvatarStateStore.read(applicationContext)
+                val message = "请先在主屏配置 Agent 模型，我就能回答你啦。"
                 AvatarStateStore.update(
                     applicationContext, current.avatarName, current.avatarId, "sad",
-                    "请先在主屏配置 Agent 模型，我就能回答你啦。", userText = eventPrompt.orEmpty()
+                    message, userText = eventPrompt.orEmpty(),
+                    agentPhase = "configuration_required", animationAction = "idle",
+                    expression = "sad", interactionSource = "rear", eventId = "rear-$interactionId"
                 )
+                AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, message,
+                    inputData.getString(KEY_CONVERSATION_ID))
             }
             return@withContext Result.success()
         }
         try {
+            val requestedSession = inputData.getString(KEY_CONVERSATION_ID).orEmpty().trim()
             val activeSession = prefs.getString("current_session_title", "").orEmpty().trim().takeIf { it.isNotBlank() }
             val recent = prefs.getString("recent_chat_titles", "").orEmpty().split("||").firstOrNull { it.isNotBlank() }
-            val title = activeSession ?: recent ?: "背屏互动"
+            val title = requestedSession.ifBlank { activeSession ?: recent ?: "背屏互动" }
             val sessionKey = "chat_session_$title"
             val history = runCatching { JSONArray(prefs.getString(sessionKey, "[]") ?: "[]") }.getOrElse { JSONArray() }
-            val messages = JSONArray()
-            messages.put(JSONObject().put("role", "system").put("content",
-                "你是 HyperCat AI 的二次元虚拟形象伙伴。用户通过手机主屏或背屏与你交流，请结合近期对话自然回应。保持角色性格，回复简短亲切，不输出推理过程。对于触摸、长按、拖动、思考和休息等形象互动，只输出可以直接说出口的话，禁止用括号添加动作、神态、心理或舞台描写。普通语音对话按正常聊天方式回答。"))
-            val start = (history.length() - 10).coerceAtLeast(0)
-            for (i in start until history.length()) {
-                val item = history.optJSONObject(i) ?: continue
-                val text = item.optString("text")
-                if (text.isNotBlank()) messages.put(JSONObject().put("role", if (item.optBoolean("fromUser")) "user" else "assistant").put("content", text))
-            }
-            messages.put(JSONObject().put("role", "user").put("content", eventPrompt))
-            val base = endpoint.trimEnd('/')
-            val apiUrl = when {
-                base.endsWith("/chat/completions") -> base
-                base.endsWith("/v1") -> "$base/chat/completions"
-                else -> "$base/v1/chat/completions"
-            }
-            val connection = URL(apiUrl).openConnection() as HttpURLConnection
-            val reply = try {
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 15000
-                connection.readTimeout = 90000
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.setRequestProperty("Accept", "application/json")
-                if (apiKey.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer $apiKey")
-                val payload = JSONObject().put("model", model).put("messages", messages).put("stream", false)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-                val code = connection.responseCode
-                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) throw IllegalStateException("模型请求失败（HTTP $code）")
-                val message = JSONObject(body).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
-                    ?: throw IllegalStateException("模型返回内容格式不正确")
-                val raw = message.opt("content")
-                when (raw) {
-                    is String -> raw.trim()
-                    is JSONArray -> (0 until raw.length()).mapNotNull { raw.optJSONObject(it)?.optString("text") }.filter { it.isNotBlank() }.joinToString("\n").trim()
-                    else -> ""
-                }.ifBlank { "我收到你的互动啦！再和我说说话吧。" }
-            } finally { connection.disconnect() }
+            // Route through the shared AgentOrchestrator, local memory/knowledge adapters,
+            // Skill matcher and encrypted turn journal instead of issuing a parallel raw HTTP chat.
+            val reply = RearAgentRuntime.submit(applicationContext, title, eventPrompt, sessionKey)
             val finalReply = if (action == "avatar_voice") reply else stripInteractionStageDirections(reply)
-            // APPEND_OR_REPLACE may leave an already-running worker alive; stale gestures must not mutate chat history.
+            // A worker may already be inside a blocking model request when REPLACE cancels it; stale turns must not mutate chat history.
             if (!isLatestInteraction()) return@withContext Result.success()
             history.put(JSONObject().put("text", if (action == "avatar_voice") userText else eventPrompt).put("fromUser", true).put("attachments", JSONArray()))
             history.put(JSONObject().put("text", finalReply).put("fromUser", false).put("attachments", JSONArray()))
@@ -96,15 +83,46 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             }
             if (!isLatestInteraction()) return@withContext Result.success()
             val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, mood, finalReply, userText = if (action == "avatar_voice") userText else eventPrompt)
+            AvatarStateStore.update(
+                applicationContext, current.avatarName, current.avatarId, mood, finalReply,
+                userText = if (action == "avatar_voice") userText else eventPrompt,
+                agentPhase = "completed", animationAction = "reply", expression = mood,
+                speaking = false, taskProgress = 100, interactionSource = "rear",
+                eventId = "rear-$interactionId"
+            )
+            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, finalReply, title)
             Result.success()
         } catch (error: Exception) {
-            if (runAttemptCount < 2) return@withContext Result.retry()
+            if (runAttemptCount < 2) {
+                retainThinkingLockForRetry = true
+                return@withContext Result.retry()
+            }
             if (!isLatestInteraction()) return@withContext Result.success()
             val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, "sad", "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt)
+            AvatarStateStore.update(
+                applicationContext, current.avatarName, current.avatarId, "sad",
+                "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt,
+                agentPhase = "failed", animationAction = "idle", expression = "sad",
+                speaking = false, taskProgress = 0, interactionSource = "rear",
+                eventId = "rear-$interactionId"
+            )
+            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName,
+                "刚才没能连接到 Agent，请稍后再试。", inputData.getString(KEY_CONVERSATION_ID))
             Result.success()
         }
+        }
+        if (!retainThinkingLockForRetry) {
+            val lockPrefs = applicationContext.getSharedPreferences("hypercat_rear_interaction", Context.MODE_PRIVATE)
+            if (lockPrefs.getLong("thinking_interaction_id", 0L) == inputData.getLong(KEY_INTERACTION_ID, 0L)) {
+                lockPrefs.edit().putBoolean("is_thinking", false).putLong("thinking_interaction_id", 0L).apply()
+                releasedThinkingLock = true
+            }
+        }
+        // Re-render the open panel after the thinking lock is released so its action is enabled again.
+        if (releasedThinkingLock && !retainThinkingLockForRetry) {
+            AgentFocusNotificationManager.refreshActivePanel(applicationContext)
+        }
+        return result
     }
 
     /** Remove parenthetical stage directions only for avatar touch interactions. */
@@ -134,5 +152,7 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
         const val KEY_ACTION = "rear_interaction_action"
         const val KEY_USER_TEXT = "rear_interaction_user_text"
         const val KEY_INTERACTION_ID = "rear_interaction_id"
+        const val KEY_CONVERSATION_ID = "rear_conversation_id"
+        const val KEY_MODEL_ID = "rear_model_id"
     }
 }

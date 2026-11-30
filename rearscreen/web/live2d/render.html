@@ -139,6 +139,7 @@
   var P = {};
 
   var EMOTIONS = {
+    normal:    { ParamEyeLSmile: 0, ParamEyeRSmile: 0, ParamMouthForm: 0, ParamBrowLY: 0, ParamBrowRY: 0 },
     happy:     { ParamEyeLSmile: 1, ParamEyeRSmile: 1, ParamMouthForm: 1, ParamBrowLY: 0.4, ParamBrowRY: 0.4 },
     sad:       { ParamEyeLSmile: 0, ParamEyeRSmile: 0, ParamMouthForm: -0.8, ParamBrowLY: -0.6, ParamBrowRY: -0.6 },
     angry:     { ParamEyeLSmile: 0, ParamEyeRSmile: 0, ParamMouthForm: -0.6, ParamBrowLY: -0.9, ParamBrowRY: -0.9, ParamAngleZ: -8 },
@@ -632,6 +633,40 @@
     reset: function () { location.reload(); }
   };
 
+  // Accept only the known parent-page Agent state event. The iframe never evaluates
+  // arbitrary message content; values are normalized through explicit allowlists.
+  function applyAgentEvent(state) {
+    if (!state || typeof state !== 'object') return;
+    var phase = String(state.agentPhase || 'idle').toLowerCase();
+    var action = String(state.animationAction || 'idle').toLowerCase();
+    var expression = String(state.expression || state.mood || 'normal').toLowerCase();
+    var phaseExpressions = {
+      thinking: 'thinking', processing: 'thinking', waiting: 'curious',
+      speaking: 'happy', completed: 'happy', failed: 'sad', error: 'sad',
+      idle: 'normal', cancelled: 'normal'
+    };
+    var actionExpressions = {
+      think: 'thinking', thinking: 'thinking', reply: 'happy',
+      celebrate: 'happy', happy: 'happy', error: 'sad', failed: 'sad',
+      sleepy: 'sleepy', curious: 'curious', surprised: 'surprised', idle: 'normal'
+    };
+    var allowed = {normal:1,happy:1,thinking:1,curious:1,sleepy:1,sad:1,surprised:1,angry:1,shy:1};
+    var chosen = allowed[expression] ? expression :
+      (actionExpressions[action] || phaseExpressions[phase] || 'normal');
+    if (window.__l2d) {
+      window.__l2d.setEmotion(chosen);
+      window.__l2d.setSpeaking(state.speaking === true || phase === 'speaking' || action === 'speaking');
+    }
+    if (state.backgroundColor && /^#[0-9a-fA-F]{6}$/.test(String(state.backgroundColor))) {
+      applyAgentState(state.avatarName, state.avatarId, chosen, state.reply, state.backgroundColor);
+    }
+  }
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+    if (event.data.type === 'hypercat-agent-state') applyAgentEvent(event.data.state);
+    if (event.data.type === 'hypercat-aod') window.__setAod(event.data.value);
+  });
+
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
   function applyAgentState(name, avatar, mood, reply, backgroundColor) {
@@ -642,7 +677,7 @@
     }
     if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
-    var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
+    var expressions = {normal:'normal',happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised',angry:'angry',shy:'shy'};
     if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
   }
   function dispatchDeviceAction(action) {
@@ -673,7 +708,18 @@
     try {
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
-        applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
+        // Provider JSON is snake_case; normalize it to the renderer event contract.
+        applyAgentEvent({
+          agentPhase: data.agent_phase || data.agentPhase || 'idle',
+          animationAction: data.animation_action || data.animationAction || 'idle',
+          expression: data.expression || data.mood || 'normal',
+          mood: data.mood || 'normal',
+          speaking: data.speaking === true || data.speaking === 'true',
+          avatarName: data.avatar_name || data.avatarName || '',
+          avatarId: data.avatar_id || data.avatarId || '',
+          reply: data.reply || '',
+          backgroundColor: data.background_color || data.backgroundColor || ''
+        });
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }

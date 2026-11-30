@@ -26,8 +26,20 @@ object Live2DModelStore {
         Live2DModel("rice", "file:///android_asset/avatar/rice/", "Rice.model3.json", "小米", "安静乖巧、慢热而真诚。喜欢轻松的交流和温暖的陪伴，熟悉之后会展现可爱又贴心的一面。")
     )
 
+    /** A physically separate model set used only by the rear-screen MAML package. */
+    val rearCharacters = listOf(
+        Live2DModel("haru", "file:///android_asset/rear_avatar/haru/", "Haru.model3.json", "春", "温柔开朗、善解人意。"),
+        Live2DModel("hiyori", "file:///android_asset/rear_avatar/hiyori/", "Hiyori.model3.json", "日和", "活泼亲切、充满元气。"),
+        Live2DModel("mao", "file:///android_asset/rear_avatar/mao/", "Mao.model3.json", "真央", "自信俏皮、富有创造力。"),
+        Live2DModel("natori", "file:///android_asset/rear_avatar/natori/", "Natori.model3.json", "名取", "沉稳细腻、观察力敏锐。"),
+        Live2DModel("rice", "file:///android_asset/rear_avatar/rice/", "Rice.model3.json", "小米", "安静乖巧、慢热而真诚。")
+    )
+
     private fun modelFor(id: String?): Live2DModel =
         characters.firstOrNull { it.id == id } ?: characters.first()
+
+    private fun rearModelFor(id: String?): Live2DModel =
+        rearCharacters.firstOrNull { it.id == id } ?: rearCharacters.first()
 
     private val mutableModel = MutableStateFlow(modelFor("haru"))
     val state = mutableModel.asStateFlow()
@@ -51,14 +63,15 @@ object Live2DModelStore {
     /** Rear-screen avatar selection is persisted independently from the main-screen avatar. */
     fun currentRear(context: Context): Live2DModel {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val id = prefs.getString(KEY_REAR_MODEL, null) ?: current(context).id.also {
+        // An unset rear selection uses its own default; it never inherits avatar_id.
+        val id = prefs.getString(KEY_REAR_MODEL, null) ?: rearCharacters.first().id.also {
             prefs.edit().putString(KEY_REAR_MODEL, it).apply()
         }
-        return modelFor(id)
+        return rearModelFor(id)
     }
 
     fun selectRear(context: Context, id: String) {
-        val model = modelFor(id)
+        val model = rearModelFor(id)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_REAR_MODEL, model.id).apply()
     }

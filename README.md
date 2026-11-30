@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.159** |
-| versionCode | **176** |
+| 最新版本 | **0.9.160** |
+| versionCode | **179** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -160,6 +160,17 @@ Windows 环境使用：
 GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表示对应自动化检查通过，不替代目标设备上的安装、权限、语音和背屏实测。正式 APK 和对应版本说明统一以 [GitHub Releases](https://github.com/yanglin950915-sketch/HyperCatAI-next/releases) 页面为准。
 
 ## 版本记录
+
+### 0.9.160（开发中）
+
+- 建立背屏互动事件总线与 WorkManager Agent 任务队列；MAML 卡片触摸使用小米官方语法中的透明 `Button` / `Trigger` + `IntentCommand broadcast=true` 直接向应用包内发送事件，不再依赖未确认的 WebView `maml.doAction()` JavaScript 桥接。
+- 扩展共享虚拟形象状态，增加 Agent 阶段、动画动作、表情、说话状态、任务进度、互动来源和事件 ID。
+- 新增 HyperOS 焦点通知/超级岛能力检测：读取焦点通知协议版本、系统岛能力及应用焦点通知授权状态。
+- MAML 背屏触摸仅唤起用户主动交互面板；复杂交互由小米焦点通知/超级岛按钮触发，不再依赖 MAML 卡片直接调用 Agent。
+- 使用小米官方客户端接入字段 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和 `PendingIntent.getBroadcast()`；仅 OS3+ 且 `canShowFocus` 权限检查通过时附加超级岛参数，其余场景降级为普通通知。
+- 通知携带会话/模型快照/唯一交互 ID，Agent 结果更新固定通知 ID；默认 timeout 为 720 分钟、岛 timeout 为 3600 秒，支持用户收起或应用取消。
+- RemoteViews 仅预留官方定义的状态栏 `rvBar` / `rvBarNight`，不将其冒充为超级岛主体布局。模板方案获批和 Xiaomi 17 Pro 实机显示仍待验收。
+
 
 ### 0.9.159
 

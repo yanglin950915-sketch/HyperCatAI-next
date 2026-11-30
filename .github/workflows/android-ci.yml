@@ -30,17 +30,59 @@ jobs:
           assert "__setAgentJson" in Path("rearscreen/web/index.html").read_text(encoding="utf-8"), "MAML JSON state bridge missing"
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
-          assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
+          assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGE_CANDIDATES" in verifier, "native Xiaomi MAML sender candidate verification missing"
+          assert "sentFromPackage" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8"), "receiver must use OS-authenticated sender package"
+          assert "isTrustedSender(context, senderPackage, senderUid)" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8"), "receiver must verify exact package and UID together"
+          assert "fun isTrustedUid(context: Context, uid: Int)" in verifier, "ContentProvider UID verifier missing"
+          assert "textExp=\"@reply\"" in manifest.read_text(encoding="utf-8"), "MAML rear card must visibly render the latest Agent reply"
+          assert "agent_phase" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "Agent phase must be exposed to rear MAML state"
+          assert "RearCallerVerifier.isTrustedUid(appContext, Binder.getCallingUid())" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "provider must authenticate the querying UID"
           assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
           assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
-          for action in ("avatar_touch", "avatar_long_press", "avatar_thinking", "avatar_rest"):
-              assert f'action="{action}"' in manifest.read_text(encoding="utf-8"), f"{action} trigger missing"
+          # Xiaomi's public MAML grammar documents Button.interceptTouch; do not
+          # depend on an undocumented Layer wrapper or Layer-only touch attributes.
+          maml_button = root.find("Button")
+          assert maml_button is not None and maml_button.attrib.get("interceptTouch") == "true", "root MAML Button must own card touch input"
+          assert webview.find("Triggers") is None, "unverified WebView-to-MAML custom trigger bridge must not be used"
+          button_triggers = maml_button.find("Triggers")
+          assert button_triggers is not None and any(t.attrib.get("action") == "down" for t in button_triggers.findall("Trigger")), "MAML press feedback trigger missing"
+          assert any(t.attrib.get("action") == "up" and t.find("IntentCommand") is not None for t in button_triggers.findall("Trigger")), "MAML release must send an Agent broadcast"
           worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
           receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
-          assert "requestModel" not in worker and "chat/completions" in worker, "rear event must call configured Agent chat API"
+          button_xml = ET.tostring(maml_button, encoding="unicode")
+          assert "focus_panel" in button_xml and "avatar_touch" not in button_xml and "avatar_long_press" not in button_xml and 'broadcast="true"' in button_xml, "MAML must only wake the Focus interaction panel"
+          assert "focus_panel" in receiver, "rear receiver must route the MAML entry to the Focus panel"
+          focus_manager = Path("app/src/main/java/com/hypercat/ai/rear/AgentFocusNotificationManager.kt").read_text(encoding="utf-8")
+          focus_action_receiver = Path("app/src/main/java/com/hypercat/ai/rear/FocusNotificationActionReceiver.kt").read_text(encoding="utf-8")
+          assert '"miui.focus.param"' in focus_manager and '"miui.focus.actions"' in focus_manager, "Xiaomi Focus Notification protocol extras missing"
+          assert "PendingIntent.getBroadcast" in focus_manager and "ACTION_INTERACT" in focus_action_receiver, "Focus actions must dispatch through an app-owned broadcast"
+          assert "supportsSuperIsland" in focus_manager and "focusPermissionGranted" in focus_manager, "Super Island capability and permission checks must be recorded separately"
+          assert '"filterWhenNoPermission", false' in focus_manager, "Focus notification must use documented normal-notification fallback when permission is absent"
+          assert '"islandFirstFloat", true' in focus_manager, "user-triggered Focus panel must request initial expanded state"
+          capability = Path("app/src/main/java/com/hypercat/ai/rear/AgentIslandCapability.kt").read_text(encoding="utf-8")
+          assert "protocolVersion >= 2" in capability and "supportsFocusPayload" in focus_manager, "OS2 Focus Notification payload must not be dropped"
+          assert '"ticker"' in focus_manager and '"reopen", "reopen"' in focus_manager, "OS2 ticker and cancel/reopen lifecycle fields missing"
+          dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
+          assert "is_thinking" in dispatcher and "ExistingWorkPolicy.KEEP" in dispatcher, "rear Agent interactions must be serialized while thinking"
+          assert "thinking_interaction_id" in worker and "retainThinkingLockForRetry" in worker, "rear Agent thinking lock must release on completion and survive retry"
+          assert "KEY_CONVERSATION_ID" in worker and "KEY_MODEL_ID" in worker, "focus action context must reach Agent worker"
+          assert "720" in focus_manager and "3600" in focus_manager and "updatable" in focus_manager, "Focus panel lifecycle settings missing"
+          assert '"panel_active"' in focus_manager and 'if (!focusPrefs.getBoolean("panel_active", false)) return' in focus_manager, "Agent updates must not create a panel unless rear touch activated it"
+          assert "setDeleteIntent" in focus_manager and "ACTION_DISMISSED" in focus_action_receiver, "system swipe dismissal must clear the panel-active gate"
+          assert 'if (!thinking) {' in focus_manager and 'builder.addAction(android.R.drawable.ic_dialog_info' in focus_manager and 'if (!thinking) put(JSONObject().put("action", ACTION_INTERACT_KEY))' in focus_manager, "thinking state must remove the interactive action"
+          assert "refreshActivePanel" in worker and "releasedThinkingLock" in worker, "interaction action must be restored only after the thinking lock is released"
+          assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
+          runtime = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentRuntime.kt").read_text(encoding="utf-8")
+          assert "return try" in runtime, "rear Agent planner must return its model result"
+          assert "AgentOrchestrator" in runtime and "orchestrator.submit" in runtime, "rear interaction must enter the unified Agent turn lifecycle"
+          assert "LocalAgentMemoryAdapter" in runtime and "LocalAgentKnowledgeAdapter" in runtime, "rear runtime must reuse local memory and knowledge adapters"
+          assert "agent_local_context_to_model" in runtime, "rear runtime must honor the local-context sharing preference"
+          assert "chat/completions" in runtime, "rear runtime must call the configured compatible model endpoint"
+          avatar_spec = Path("docs/AVATAR_ENGINE_SPEC.md").read_text(encoding="utf-8")
+          assert "尚未接入主聊天的模型工具调用解析" in avatar_spec, "remaining rear tool-execution limitation must stay explicit"
           dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
           assert "enqueueUniqueWork" in dispatcher and "RearAgentInteractionWorker" in dispatcher, "rear event must be queued durably"
           assert "rear_avatar_enabled" in Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8"), "rear projection preference missing"
