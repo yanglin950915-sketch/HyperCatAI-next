@@ -48,6 +48,8 @@ jobs:
           button_triggers = maml_button.find("Triggers")
           assert button_triggers is not None and any(t.attrib.get("action") == "down" for t in button_triggers.findall("Trigger")), "MAML press feedback trigger missing"
           assert any(t.attrib.get("action") == "up" and t.find("IntentCommand") is not None for t in button_triggers.findall("Trigger")), "MAML release must send an Agent broadcast"
+          worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
+          receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
           button_xml = ET.tostring(maml_button, encoding="unicode")
           assert "focus_panel" in button_xml and "avatar_touch" not in button_xml and "avatar_long_press" not in button_xml and 'broadcast="true"' in button_xml, "MAML must only wake the Focus interaction panel"
           assert "focus_panel" in receiver, "rear receiver must route the MAML entry to the Focus panel"
@@ -58,8 +60,6 @@ jobs:
           assert "supportsSuperIsland" in focus_manager and "focusPermissionGranted" in focus_manager, "Super Island must be gated by protocol and permission"
           assert "KEY_CONVERSATION_ID" in worker and "KEY_MODEL_ID" in worker, "focus action context must reach Agent worker"
           assert "720" in focus_manager and "3600" in focus_manager and "updatable" in focus_manager, "Focus panel lifecycle settings missing"
-          worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
-          receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
           assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
           runtime = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentRuntime.kt").read_text(encoding="utf-8")
           assert "return try" in runtime, "rear Agent planner must return its model result"
