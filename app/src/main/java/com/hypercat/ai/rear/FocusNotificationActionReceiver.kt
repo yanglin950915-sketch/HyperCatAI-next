@@ -11,7 +11,10 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
             ACTION_INTERACT -> {
                 val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty().ifBlank { "背屏互动" }
                 val modelId = intent.getStringExtra(EXTRA_MODEL_ID).orEmpty()
-                val accepted = RearAgentInteractionDispatcher.enqueue(context, "avatar_touch", "", sessionId, modelId)
+                val interactionId = intent.getLongExtra(EXTRA_INTERACTION_ID, 0L)
+                val accepted = RearAgentInteractionDispatcher.enqueue(
+                    context, "avatar_touch", "", sessionId, modelId, interactionId
+                )
                 if (accepted) {
                     val state = AvatarStateStore.read(context)
                     AgentFocusNotificationManager.postAgentUpdate(context, state.avatarName, "我收到啦，正在思考……", sessionId)
