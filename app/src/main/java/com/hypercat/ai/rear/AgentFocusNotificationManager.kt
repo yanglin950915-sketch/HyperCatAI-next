@@ -79,7 +79,6 @@ object AgentFocusNotificationManager {
         // Keep param_v2 on OS3-capable devices; filterWhenNoPermission=false lets
         // HyperOS degrade to a normal notification when Focus permission is absent.
         val supportsSuperIsland = capability.supportsSuperIsland
-        val focusReady = supportsSuperIsland && capability.focusPermissionGranted
         context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
             .putInt("protocol_version", capability.protocolVersion)
             .putBoolean("focus_notification_supported", capability.supportsFocusNotification)
