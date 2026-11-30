@@ -52,7 +52,7 @@ class AgentToolEngine(context: Context) {
         register(AgentToolSpec("send_message", "发送消息", "向其他人发送消息或内容", AgentToolRisk.SENSITIVE))
         register(AgentToolSpec("delete_file", "删除文件", "删除用户文件或资料", AgentToolRisk.DESTRUCTIVE))
         register(AgentToolSpec("change_system_setting", "修改系统设置", "修改设备系统设置", AgentToolRisk.SENSITIVE, requiresSystemPermission = true))
-        register(AgentToolSpec("device_action", "手机无障碍操作", "通过无障碍服务执行返回、主页、滑动或点击等操作", AgentToolRisk.SENSITIVE, requiresSystemPermission = true, enabledByDefault = true))
+        register(AgentToolSpec("device_action", "手机无障碍操作", "通过无障碍服务执行返回、主页、通知栏、快捷设置、上下左右滑动和按文字点击；也可打开系统设置页面", AgentToolRisk.SENSITIVE, requiresSystemPermission = true, enabledByDefault = true))
     }
 
     fun register(spec: AgentToolSpec) {
