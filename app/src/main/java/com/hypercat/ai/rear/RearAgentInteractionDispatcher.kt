@@ -41,12 +41,6 @@ object RearAgentInteractionDispatcher {
         if (thinkingPrefs.getBoolean("is_thinking", false) && now - thinkingAt < 15 * 60 * 1000L) {
             return false
         }
-        val interactionId = requestedInteractionId.takeIf { it > 0L } ?: now
-        thinkingPrefs.edit()
-            .putBoolean("is_thinking", true)
-            .putLong("thinking_interaction_id", interactionId)
-            .putLong("thinking_started_at", now)
-            .commit()
         val fingerprint = "$normalizedAction|${userText.trim()}"
         val previousFingerprint = dedupePrefs.getString("last_interaction_fingerprint", null)
         val previousAt = dedupePrefs.getLong("last_interaction_at", 0L)
@@ -54,6 +48,12 @@ object RearAgentInteractionDispatcher {
             if (previousFingerprint == fingerprint && now - previousAt in 0L..1800L) return false
             dedupePrefs.edit().putString("last_interaction_fingerprint", fingerprint).putLong("last_interaction_at", now).commit()
         }
+        val interactionId = requestedInteractionId.takeIf { it > 0L } ?: now
+        thinkingPrefs.edit()
+            .putBoolean("is_thinking", true)
+            .putLong("thinking_interaction_id", interactionId)
+            .putLong("thinking_started_at", now)
+            .commit()
         val current = AvatarStateStore.read(context)
         val immediateMood = when (normalizedAction) {
             "avatar_thinking" -> "thinking"
