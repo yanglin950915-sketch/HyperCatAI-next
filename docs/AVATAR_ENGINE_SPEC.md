@@ -8,8 +8,8 @@
 
 - Android 主屏使用 Jetpack Compose 承载应用内虚拟形象。
 - 应用内渲染器独立位于 `app/src/main/assets/main_live2d/`，由 `Live2DView` 加载；应用模型独立位于 `avatar/`。
-- 小米背屏 MAML 使用 `rearscreen/` 中独立的渲染器、模板和依赖库，部署包模型位于 `web/models/active/`，来源为独立的 `rear_avatar/` 资源树。
-- 两套资源可以采用相同角色 ID，但模型文件目录、渲染页面、WebGL 实例和选择配置完全独立；只通过 Agent 语义状态与互动事件同步。
+- 背屏原生 Activity 与小米背屏 MAML 均使用 `rearscreen/web/live2d/` 的背屏渲染器；MAML 部署包模型位于 `web/models/active/`，来源为独立的 `rear_avatar/` 资源树。
+- 两套资源可以采用相同角色 ID，但模型文件目录、渲染页面、WebGL 实例和选择配置完全独立：主屏加载 `main_live2d/` + `avatar/`，背屏加载 `web/live2d/` + `rear_avatar/`。两边只通过 Agent 语义状态与互动事件同步，不复用对方的模型文件或渲染实例。
 - 默认直接显示完整 Live2D 二次元角色，不再以简笔画或轻量 Canvas 形象作为默认回退。
 - 背屏 MAML 模板位于仓库 `rearscreen/`，由 Gradle 作为 Android assets 打入 APK。
 
