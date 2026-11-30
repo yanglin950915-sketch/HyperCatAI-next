@@ -17,10 +17,17 @@ class HyperCatAccessibilityService : AccessibilityService() {
         "主页", "回到桌面", "返回桌面" -> performGlobalAction(GLOBAL_ACTION_HOME)
         "最近任务", "打开最近任务" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
         "通知栏", "下拉通知栏" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-        "快速设置", "打开快捷设置" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-        "向上滑动", "上滑" -> swipe(true)
-        "向下滑动", "下滑" -> swipe(false)
-        else -> if (command.startsWith("点击")) clickText(command.removePrefix("点击").trim()) else false
+        "快速设置", "打开快速设置", "打开快捷设置" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+        "向上滑动", "上滑" -> swipe(vertical = true, forward = false)
+        "向下滑动", "下滑" -> swipe(vertical = true, forward = true)
+        "向左滑动" -> swipe(vertical = false, forward = false)
+        "向右滑动" -> swipe(vertical = false, forward = true)
+        else -> when {
+            command.startsWith("点击") -> clickText(command.removePrefix("点击").trim())
+            command.startsWith("点按") -> clickText(command.removePrefix("点按").trim())
+            command.startsWith("按下") -> clickText(command.removePrefix("按下").trim())
+            else -> false
+        }
     }
 
     private fun clickText(label: String): Boolean {
@@ -37,12 +44,13 @@ class HyperCatAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun swipe(up: Boolean): Boolean {
+    private fun swipe(vertical: Boolean, forward: Boolean): Boolean {
         val metrics = resources.displayMetrics
-        val x = metrics.widthPixels * 0.5f
-        val startY = if (up) metrics.heightPixels * 0.78f else metrics.heightPixels * 0.25f
-        val endY = if (up) metrics.heightPixels * 0.25f else metrics.heightPixels * 0.78f
-        val path = Path().apply { moveTo(x, startY); lineTo(x, endY) }
+        val startX = if (vertical) metrics.widthPixels * 0.5f else if (forward) metrics.widthPixels * 0.78f else metrics.widthPixels * 0.22f
+        val endX = if (vertical) startX else if (forward) metrics.widthPixels * 0.22f else metrics.widthPixels * 0.78f
+        val startY = if (!vertical) metrics.heightPixels * 0.5f else if (forward) metrics.heightPixels * 0.25f else metrics.heightPixels * 0.78f
+        val endY = if (!vertical) startY else if (forward) metrics.heightPixels * 0.78f else metrics.heightPixels * 0.25f
+        val path = Path().apply { moveTo(startX, startY); lineTo(endX, endY) }
         val gesture = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 380)).build()
         return dispatchGesture(gesture, null, null)
     }
