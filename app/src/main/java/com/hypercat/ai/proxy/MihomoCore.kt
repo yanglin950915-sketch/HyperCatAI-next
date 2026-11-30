@@ -3,7 +3,6 @@ package com.hypercat.ai.proxy
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import io.github.oviron.libmihomo.Clash
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -20,11 +19,10 @@ internal object MihomoCore {
     private const val TAG = "HyperCatMihomo"
 
     fun load(context: Context) {
-        if (!Clash.isLoaded()) {
-            Clash.load(context.applicationInfo.nativeLibraryDir)
+        if (!MihomoNativeBridge.isLoaded()) {
+            MihomoNativeBridge.load(context.applicationInfo.nativeLibraryDir)
         }
-        Clash.assertReady()
-        check(Clash.bridgeABI() == Clash.EXPECTED_BRIDGE_ABI) {
+        check(MihomoNativeBridge.bridgeAbi() == 3) {
             "mihomo JNI bridge ABI 不匹配"
         }
     }
@@ -45,7 +43,7 @@ internal object MihomoCore {
         val setup = JSONObject().put("selected-map", JSONObject()).toString()
         val result = withTimeout(60_000L) {
             suspendCancellableCoroutine<String> { continuation ->
-                Clash.quickSetup(init, setup) { message ->
+                MihomoNativeBridge.quickSetup(init, setup) { message ->
                     if (!continuation.isActive) return@quickSetup
                     val error = message.orEmpty()
                     if (error.isBlank()) continuation.resume("")
@@ -82,7 +80,7 @@ internal object MihomoCore {
                 .put("data", data)
                 .toString()
             try {
-                Clash.invokeAction(payload) { raw ->
+                MihomoNativeBridge.invokeAction(payload) { raw ->
                     if (!continuation.isActive) return@invokeAction
                     try {
                         val response = JSONObject(raw ?: error("mihomo 未返回结果"))
