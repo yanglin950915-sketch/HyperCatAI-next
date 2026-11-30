@@ -42,9 +42,20 @@ class MihomoVpnService : VpnService() {
                 serviceScope.launch { stopProxy() }
             }
             ACTION_START, null -> {
-                startAsForeground()
-                ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在启动 mihomo 内核…")
-                serviceScope.launch { startProxy() }
+                try {
+                    startAsForeground()
+                    ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在启动 mihomo 内核…")
+                    serviceScope.launch { startProxy() }
+                } catch (error: Throwable) {
+                    Log.e(TAG, "Unable to enter foreground before starting VPN", error)
+                    ProxyRuntimeStore.update(
+                        this,
+                        ProxyRuntimeStatus.ERROR,
+                        "启动失败（前台服务阶段）：${error.javaClass.simpleName}: ${error.message ?: "无详细信息"}"
+                    )
+                    stopForegroundCompat()
+                    stopSelf(startId)
+                }
             }
             else -> stopSelf(startId)
         }
@@ -52,12 +63,21 @@ class MihomoVpnService : VpnService() {
     }
 
     private suspend fun startProxy() {
+        var stage = "读取配置"
         try {
             val profile = ProxyProfileStore.profileFile(this)
             require(ProxyProfileStore.hasProfile(this)) { "请先导入 Clash/Mihomo YAML 配置或订阅" }
+
+            stage = "校验 Mihomo 配置"
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在校验 Mihomo 配置…")
             MihomoCore.validate(this, profile)
+
+            stage = "初始化 Mihomo 内核"
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在初始化 Mihomo 内核…")
             MihomoCore.setup(this, profile)
 
+            stage = "建立 Android VPN 隧道"
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在建立 Android VPN 隧道…")
             val builder = Builder()
                 .setSession("HyperCat AI · Agent 代理")
                 .setMtu(1500)
@@ -76,6 +96,8 @@ class MihomoVpnService : VpnService() {
             val descriptor = builder.establish()
                 ?: error("Android 未能建立 VPN 隧道，请检查系统 VPN 授权或其他 VPN 是否正在运行")
             tunDescriptor = descriptor
+            stage = "启动 Mihomo TUN"
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在启动 Mihomo TUN…")
             val fd = descriptor.detachFd()
             MihomoNativeBridge.startTun(
                 fd,
@@ -89,13 +111,14 @@ class MihomoVpnService : VpnService() {
             coreStarted = true
             ProxyRuntimeStore.update(this, ProxyRuntimeStatus.CONNECTED, "代理已启动 · 仅转发 HyperCat AI 流量")
             updateNotification("代理已连接 · 仅 HyperCat AI 流量经过代理")
-        } catch (error: Exception) {
-            Log.e(TAG, "Failed to start mihomo VPN", error)
+        } catch (error: Throwable) {
+            Log.e(TAG, "Failed to start mihomo VPN at stage=$stage", error)
             runCatching { if (MihomoNativeBridge.isLoaded()) MihomoNativeBridge.stopTun() }
             runCatching { tunDescriptor?.close() }
             tunDescriptor = null
             coreStarted = false
-            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.ERROR, error.message ?: "代理启动失败")
+            val detail = "启动失败（$stage）：${error.javaClass.simpleName}: ${error.message ?: "无详细错误信息"}"
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.ERROR, detail)
             stopForegroundCompat()
             stopSelf()
         }
