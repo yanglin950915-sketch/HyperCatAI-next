@@ -101,6 +101,23 @@ val prepareMihomoAar by tasks.registering {
     }
 }
 
+val verifyMihomoNativePayload by tasks.registering {
+    dependsOn(prepareMihomoAar)
+    inputs.file(mihomoAar)
+    doLast {
+        val requiredAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        ZipFile(mihomoAar.get().asFile).use { aar ->
+            for (abi in requiredAbis) {
+                for (library in listOf("libclash.so", "libmihomo-jni.so")) {
+                    check(aar.getEntry("jni/$abi/$library") != null) {
+                        "libmihomo-android AAR is missing jni/$abi/$library"
+                    }
+                }
+            }
+        }
+    }
+}
+
 val builtInAvatarAssets = layout.buildDirectory.dir("generated/builtinAvatarAssets")
 val downloadBuiltInAvatar by tasks.registering {
     val sampleCommit = "b1de66b0b1f1cb881d95fb6158622aeb6a2827bd"
@@ -193,7 +210,7 @@ android {
     // Extract JNI libraries on install so Clash.load(nativeLibraryDir) can find them.
     packaging { jniLibs { useLegacyPackaging = true } }
 }
-tasks.named("preBuild").configure { dependsOn(downloadBuiltInAvatar) }
+tasks.named("preBuild").configure { dependsOn(downloadBuiltInAvatar, verifyMihomoNativePayload) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
