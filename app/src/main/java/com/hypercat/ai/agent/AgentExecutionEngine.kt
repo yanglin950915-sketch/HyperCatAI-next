@@ -34,7 +34,7 @@ object AgentModelToolProtocol {
         val result = JSONArray()
         registry.availableTools().forEach { tool ->
             val properties = when (tool.id) {
-                "device_info" -> JSONObject()
+                "device_info", "agent_config_read" -> JSONObject()
                 "weather_query" -> JSONObject().put("location", stringProperty("城市或地区"))
                 "web_search" -> JSONObject().put("query", stringProperty("需要搜索的关键词或问题"))
                 "knowledge_search", "file_search" -> JSONObject().put("query", stringProperty("本地文件或知识库检索问题"))
