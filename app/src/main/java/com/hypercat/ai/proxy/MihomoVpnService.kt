@@ -122,7 +122,7 @@ class MihomoVpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        if (coreStarted) runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+        if (coreStarted) runCatching { if (MihomoNativeBridge.isLoaded()) MihomoNativeBridge.stopTun() }
         runCatching { tunDescriptor?.close() }
         tunDescriptor = null
         serviceScope.cancel()
