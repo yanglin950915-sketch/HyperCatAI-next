@@ -9,9 +9,12 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         when (intent?.action) {
             ACTION_INTERACT -> {
+                val interactionId = intent.getLongExtra(EXTRA_INTERACTION_ID, 0L)
+                val activeActionId = context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+                    .getLong("active_action_id", 0L)
+                if (interactionId <= 0L || interactionId != activeActionId) return
                 val sessionId = intent.getStringExtra(EXTRA_SESSION_ID).orEmpty().ifBlank { "背屏互动" }
                 val modelId = intent.getStringExtra(EXTRA_MODEL_ID).orEmpty()
-                val interactionId = intent.getLongExtra(EXTRA_INTERACTION_ID, 0L)
                 val accepted = RearAgentInteractionDispatcher.enqueue(
                     context, "avatar_touch", "", sessionId, modelId, interactionId
                 )
@@ -34,7 +37,14 @@ class FocusNotificationActionReceiver : BroadcastReceiver() {
                     ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 if (launch != null) context.startActivity(launch)
             }
-            ACTION_DISMISS -> AgentFocusNotificationManager.cancel(context)
+            ACTION_DISMISS -> {
+                val interactionId = intent.getLongExtra(EXTRA_INTERACTION_ID, 0L)
+                val activeActionId = context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+                    .getLong("active_action_id", 0L)
+                if (interactionId > 0L && interactionId == activeActionId) {
+                    AgentFocusNotificationManager.cancel(context)
+                }
+            }
         }
     }
 
