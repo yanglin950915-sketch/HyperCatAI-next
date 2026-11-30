@@ -28,7 +28,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 - 情绪：`neutral`、`happy`、`sad`、`angry`、`shy`、`thinking`。
 - 表现状态：待机、思考、回复、朗读、聆听、错误。
-- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；它只发出 `focus_panel` 事件唤起交互面板，不直接运行 Agent。小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
+- MAML 卡片由独立 `Layer` 中的全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`Layer` 会被提升到当前界面最上层）；它只发出 `focus_panel` 事件唤起交互面板，不直接运行 Agent。这样避免后置原生 WebView 视图盖住按钮层，导致提示文字和触摸入口不可见。小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
 - 官方 MAML 语法证明的是 MAML 引擎存在按钮与广播语法，不证明 Xiaomi 17 Pro 背屏卡片宿主一定执行该模板，也不证明广播一定能送达第三方 APK。卡片宿主、触摸覆盖范围、广播发送 UID/包名必须在目标机上验证。
 - Android 接收端仅在 Android 14/API 34 及以上读取系统提供的 `sentFromPackage` 与 `sentFromUid`，并要求包名属于已核验白名单且与该 UID 的 PackageManager 结果一致。当前 Theme Manager 包名只是待核验候选，不能当作实机已确认身份；未知发送方会被拒绝并记录 `senderPackage`、UID 和 UID 对应包名。禁止按 Intent extras、Intent 的 package 字段或未经确认的系统 UID 放行。
 - Android 13/API 33 及以下无法使用上述 OS-authenticated sender API，本接收器保持 fail-closed；不以反射、隐藏 API、Root 或伪造系统身份绕过。
@@ -40,7 +40,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 ## 背屏资源打包
 
-- `app/build.gradle.kts` 将 `../rearscreen` 加入 APK assets；用户无需另行下载或手动导入背屏资源 ZIP。
+- `app/build.gradle.kts` 将 `../rearscreen` 加入 APK assets；用户无需另行下载或手动导入背屏资源 ZIP。更新 APK 不会自动替换已经投放的系统卡片；必须在 HyperCat AI 中重新部署目标卡片，并在系统背屏卡片管理中重新应用。
 - 用户开启背屏投放并选择目标卡片后，`RearCardPackageBuilder` 从 APK assets 组装 MAML 部署文件，并将 APK 内置的 Live2D Haru 模型一并打包。
 - `RearProjectionController` 通过 Shizuku 将生成的卡片部署到用户明确选择的主题卡片目录。
 - 运行时生成的 MAML ZIP 是系统主题卡片格式，不是应用安装依赖；构建流水线只发布 APK。
