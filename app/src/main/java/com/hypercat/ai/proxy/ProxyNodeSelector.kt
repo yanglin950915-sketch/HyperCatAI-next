@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -301,14 +302,14 @@ internal fun ProxyNodeSelector(modifier: Modifier = Modifier) {
                                 }
                                 val delay = delays[key]
                                 if (selectedLoading == key || selectedLoading == "test:$key") {
-                                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 6.dp))
+                                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 6.dp).then(Modifier))
                                 } else {
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         if (delay != null) Text(if (delay >= 0) "${delay}ms" else "超时", color = if (delay >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                                         Text(
                                             if (isSelected) "已选" else "测速",
                                             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.clickable(enabled = selectedLoading.isBlank() && !isSelected) {
+                                            modifier = Modifier.clickable(enabled = selectedLoading.isBlank()) {
                                                 scope.launch {
                                                     selectedLoading = "test:$key"
                                                     delays[key] = runCatching { testMihomoProxyDelay(node) }.getOrDefault(-1)
