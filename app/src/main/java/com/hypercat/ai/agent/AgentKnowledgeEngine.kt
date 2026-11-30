@@ -116,7 +116,34 @@ class AgentKnowledgeEngine(context: Context) {
         }.sortedByDescending { it.relevance }.take(limit.coerceIn(1, 20))
     }
 
-    fun remove(documentId: String): Boolean = store.deleteKnowledge(documentId)
+    /** Lists all indexed documents, including documents that do not match a search query. */
+    fun documents(limit: Int = 500): List<AgentKnowledgeDocument> =
+        store.knowledge(limit).mapNotNull { item ->
+            val title = runCatching { AgentLocalVault.decrypt(item.encryptedTitle) }.getOrNull()
+                ?: return@mapNotNull null
+            val content = runCatching { AgentLocalVault.decrypt(item.encryptedBody) }.getOrNull()
+                ?: return@mapNotNull null
+            AgentKnowledgeDocument(item.id, title, content, item.source,
+                AgentKnowledgeSourceType.entries.firstOrNull { it.key == item.sourceType } ?: AgentKnowledgeSourceType.IMPORTED_TEXT,
+                item.updatedAt)
+        }
+
+    fun remove(documentId: String): Boolean {
+        val removed = store.deleteKnowledge(documentId)
+        if (removed) embeddingPrefs.edit().also { editor ->
+            embeddingPrefs.all.keys.filter { it.startsWith("vectors_${documentId}_") }.forEach(editor::remove)
+        }.apply()
+        return removed
+    }
+
+    fun clearAll(): Int {
+        val count = store.knowledge(500).size
+        store.clearKnowledge()
+        embeddingPrefs.edit().also { editor ->
+            embeddingPrefs.all.keys.filter { it.startsWith("vectors_") }.forEach(editor::remove)
+        }.apply()
+        return count
+    }
 
     private fun chunkText(body: String): List<String> {
         val size = 900
