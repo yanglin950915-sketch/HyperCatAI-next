@@ -151,6 +151,7 @@ object AgentDeviceTools {
             value.contains("打开网络设置") || value.contains("打开 wifi 设置") || value.contains("打开无线网络设置") || lower in setOf("open_wifi_settings", "wifi_settings") -> "打开网络设置"
             value.contains("打开蓝牙设置") || lower in setOf("open_bluetooth_settings", "bluetooth_settings") -> "打开蓝牙设置"
             value.startsWith("点击") || value.startsWith("点按") || value.startsWith("按下") || lower.startsWith("tap:") -> value
+            (value.startsWith("打开") || value.startsWith("启动")) && value.length > 2 -> "打开应用:" + value.substring(2).trim()
             else -> null
         }
     }
@@ -158,9 +159,38 @@ object AgentDeviceTools {
     fun verifyDeviceAction(command: String, output: String): Boolean {
         val normalized = normalizedDeviceCommand(command) ?: return false
         if (normalized == "打开设置" || normalized == "打开网络设置" || normalized == "打开蓝牙设置") return output.startsWith("已打开")
+        if (normalized.startsWith("打开应用:")) return output.startsWith("已打开应用：")
         return output.startsWith("已执行手机操作：") && HyperCatAccessibilityService.verifyLastAction(normalized)
     }
 
+    private fun openInstalledApp(context: Context, requestedName: String): String {
+        val query = requestedName.trim()
+        if (query.isBlank()) return "请提供要打开的应用名称。"
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val matches = runCatching { context.packageManager.queryIntentActivities(launcher, 0) }
+            .getOrDefault(emptyList())
+            .mapNotNull { info ->
+                val label = info.loadLabel(context.packageManager)?.toString()?.trim().orEmpty()
+                if (label.isBlank()) null else label to info.activityInfo.packageName
+            }
+        val exact = matches.filter { it.first.equals(query, ignoreCase = true) }
+        val candidates = if (exact.isNotEmpty()) exact else matches.filter {
+            it.first.contains(query, ignoreCase = true) || query.contains(it.first, ignoreCase = true)
+        }
+        val unique = candidates.distinctBy { it.second }
+        if (unique.isEmpty()) return "没有找到名称为“$query”的已安装应用。请确认应用已安装，或提供更准确的应用名称。"
+        if (unique.size > 1) return "找到多个名称相近的应用：${unique.take(5).joinToString("、") { it.first }}。请指定完整应用名称。"
+        val app = unique.first()
+        return try {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(app.second)
+                ?: return "应用“${app.first}”没有可启动的主界面。"
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launchIntent)
+            "已打开应用：${app.first}"
+        } catch (_: Exception) {
+            "启动应用“${app.first}”失败，请检查系统是否限制了应用启动。"
+        }
+    }
     fun handleSystemAction(context: Context, text: String): String? {
         val value = text.trim()
         val alarm = Regex("(?:设置|添加|帮我)?(?:一个)?(?:闹钟|提醒我)(?:在|到|为)?\\s*(上午|下午|晚上)?\\s*(\\d{1,2})(?:[:：点时](\\d{1,2})分?)?").find(value)
@@ -201,6 +231,7 @@ object AgentDeviceTools {
 
         val deviceCommand = normalizedDeviceCommand(value)
         if (deviceCommand != null) {
+            if (deviceCommand.startsWith("打开应用:")) return openInstalledApp(context, deviceCommand.removePrefix("打开应用:"))
             val settingsAction = when (deviceCommand) {
                 "打开设置" -> android.provider.Settings.ACTION_SETTINGS
                 "打开网络设置" -> android.provider.Settings.ACTION_WIFI_SETTINGS
