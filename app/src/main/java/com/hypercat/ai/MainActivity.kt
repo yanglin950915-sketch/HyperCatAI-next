@@ -5895,6 +5895,7 @@ private fun SettingsPage(
                 SettingsAction("◈", "模型与服务", "推理模型、语音识别、语音合成与视觉模型") { selectedSettingsCategory = "模型与服务" }
                 SettingsAction("☀", "天气服务", "国内天气源优先与备用服务") { selectedSettingsCategory = "天气服务" }
                 SettingsAction("⌕", "国内服务适配", "网页搜索来源与国内网络备用策略") { selectedSettingsCategory = "国内服务适配" }
+                SettingsAction("◉", "Clash 代理", "内置 Mihomo 内核，管理订阅、VPN 隧道和 Agent 网络代理") { selectedSettingsCategory = "Clash 代理" }
                 SettingsAction("✧", "扩展能力", "插件、技能与 MCP 服务") { selectedSettingsCategory = "扩展能力" }
             }
             SettingsSectionHeader("个性化", "调整交互与使用体验")
@@ -5914,6 +5915,7 @@ private fun SettingsPage(
                     "模型与服务" -> "管理 Agent 的推理、语音和视觉能力"
                     "天气服务" -> "选择数据来源，并配置对应服务"
                     "国内服务适配" -> "国内服务优先，国际服务与本地能力作为备用"
+                    "Clash 代理" -> "导入订阅或 YAML 配置，让 Agent 网络请求通过 Mihomo 代理"
                     "外观与主题" -> "让 HyperCat 拥有自己的视觉个性"
                     "安全与权限" -> "明确每项能力的授权范围"
                     "Agent 偏好与数据" -> "管理回复方式与长期资料"
@@ -6150,6 +6152,11 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(22.dp))
+        }
+        if (selectedSettingsCategory == "Clash 代理") {
+            SettingsSectionHeader("Clash 代理", "将 Clash/Mihomo 内核集成到 HyperCat AI，一个应用完成配置与连接。")
+            com.hypercat.ai.proxy.MihomoProxySettingsPage(modifier = Modifier)
+            Spacer(Modifier.height(18.dp))
         }
         if (selectedSettingsCategory == "国内服务适配") {
         SettingsSectionHeader("国内网络适配", "统一搜索接口，支持国内 API 多源优先和自动故障切换。")
