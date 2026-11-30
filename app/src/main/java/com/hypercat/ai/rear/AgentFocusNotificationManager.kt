@@ -56,17 +56,10 @@ object AgentFocusNotificationManager {
         builder.addAction(openAction).addAction(dismissAction)
 
         val notification = builder.build()
-        if (capability.supportsFocusNotification && capability.focusPermissionGranted) {
-            notification.extras.putString(
-                "miui.focus.param",
-                AgentFocusNotificationTemplate.create(avatarName.ifBlank { "HyperCat AI" }, reply, capability.protocolVersion)
-            )
-            val actions = Bundle().apply {
-                putParcelable(AgentFocusNotificationTemplate.ACTION_OPEN, openAction)
-                putParcelable(AgentFocusNotificationTemplate.ACTION_DISMISS, dismissAction)
-            }
-            notification.extras.putBundle("miui.focus.actions", actions)
-        }
+        // Keep the Android notification fallback active. Xiaomi focus-notification
+        // extras are intentionally not emitted until the exact approved param_v2
+        // template and action schema are verified against Xiaomi's current template library.
+        // A protocol-version or permission check alone does not make an arbitrary payload valid.
         manager.notify(NOTIFICATION_ID, notification)
     }
 
