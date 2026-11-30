@@ -215,6 +215,7 @@ internal fun ProxyNodeSelector(modifier: Modifier = Modifier) {
         scope.launch {
             loading = true
             message = ""
+            subscriptionUsage = ProxyProfileStore.subscriptionUsage(context)
             runCatching { loadMihomoProxyGroups() }
                 .onSuccess {
                     groups = it
