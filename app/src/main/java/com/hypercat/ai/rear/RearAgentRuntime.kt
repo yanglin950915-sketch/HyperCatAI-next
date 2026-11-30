@@ -74,7 +74,7 @@ internal object RearAgentRuntime {
             },
             memories = LocalAgentMemoryAdapter(memoryEngine),
             knowledge = LocalAgentKnowledgeAdapter(knowledgeEngine),
-            skills = skills,
+            skills = if (allowLocalContext) skills else RuleBasedAgentSkillRegistry(),
             planner = object : AgentPlannerPort {
                 override suspend fun plan(input: AgentPlanningInput): AgentPlanningResult {
                     val memoryBlock = input.memories.joinToString("\n") {
