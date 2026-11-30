@@ -125,7 +125,26 @@ object AvatarStateStore {
         update(context, current.avatarName, current.avatarId, current.mood, current.reply, enabled, current.userText, current.backgroundColor, current.updatedAt)
     }
 
+    @Volatile private var transientStateRestored = false
+
+    /** Clear non-resumable TTS playback state once per process; durable Agent work remains intact. */
+    @Synchronized
+    private fun restoreTransientState(context: Context) {
+        if (transientStateRestored) return
+        transientStateRestored = true
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_SPEAKING, false)) return
+        val phase = prefs.getString(KEY_AGENT_PHASE, "idle").orEmpty()
+        val action = prefs.getString(KEY_ANIMATION_ACTION, "idle").orEmpty()
+        prefs.edit()
+            .putBoolean(KEY_SPEAKING, false)
+            .putString(KEY_AGENT_PHASE, if (phase == "speaking") "completed" else phase)
+            .putString(KEY_ANIMATION_ACTION, if (action == "speaking") "reply" else action)
+            .commit()
+    }
+
     fun read(context: Context): AvatarState {
+        restoreTransientState(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val result = AvatarState(
