@@ -51,7 +51,9 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 - 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。OS2/OS3 协议版本支持时均附加 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`；OS2 参数携带状态栏 ticker，OS3 且岛能力可用时才增加 `param_island`、大岛/小岛字段。`filterWhenNoPermission=false` 用于权限未开通时退化为普通通知。`canShowFocus` 结果与协议版本分别记录，不能把代码携带参数等同于小米已授权或保证上岛。焦点通知权限仍需按小米流程邮件申请并由平台配置。
 - OS2 支持焦点通知模板，OS3 在系统岛能力可用时支持超级岛字段；应用权限关闭时依官方 `filterWhenNoPermission=false` 退化普通通知。通知参数包含 `updatable=true` 和 `reopen="reopen"`，用于持续更新及同 ID cancel 后重新展示。模板方案审批和目标机展示仍须实机验收。
 - 通知按钮携带 sessionId、modelId 快照和唯一 interactionId；接收器通过应用内部不可变 PendingIntent 调用统一背屏 Dispatcher。Dispatcher 以持久化思考锁和唯一 WorkManager KEEP 队列拒绝并发重复触发；Worker 完成后释放锁，网络重试期间保留锁。Worker 仍以应用当前模型配置为准，不允许通知参数覆盖 endpoint 或密钥。
-- 通知 ID 固定，Agent 思考/回复更新同一条通知；用户可点击收起，应用也可主动 cancel。官方默认 timeout 为 720 分钟、岛 timeout 为 3600 秒，不能承诺无限期常驻。
+- 通知 ID 固定，Agent 思考/回复只更新已经由用户触摸唤起的活动面板；后台 Agent 事件不得首次创建面板。面板状态以 `panel_active` 持久化，用户点击收起或从通知栏侧划清除时同步关闭，之后即使 Worker 完成也不得重新弹出；下次必须由新的背屏 `focus_panel` 触摸重新打开。
+- 思考期间通知文案显示“Agent 正在思考”，并暂时移除“和我互动”Action（包括 Android Notification Action 与小米 actions/hintInfo）；Worker 终态释放思考锁后，仅在面板仍活动时刷新一次通知以恢复交互 Action。网络重试期间保留锁，不提前恢复按钮。该状态联动不代表已等待 TTS 播报完成。
+- 通知设置 Android `setTimeoutAfter(720min)` 并同步小米协议 timeout；通知超时仍是系统生命周期约束，不承诺无限期常驻。侧划清除通过 `deleteIntent` 关闭面板状态；系统超时是否触发该回调需在目标机验证。岛 timeout 为 3600 秒。
 - `RemoteViews` 不用于伪造超级岛主体；小米文档仅明确 `miui.focus.rvBar` / `rvBarNight` 用于自定义状态栏 RemoteViews。
 
 ## 四段链路审计（当前实现与缺口）
