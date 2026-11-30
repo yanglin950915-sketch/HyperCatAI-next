@@ -120,7 +120,19 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                Text(runtime.detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    runtime.detail,
+                    fontSize = 12.sp,
+                    color = if (runtime.status == ProxyRuntimeStatus.ERROR) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (runtime.status == ProxyRuntimeStatus.ERROR) {
+                    Text(
+                        "请记录以上完整错误信息；本版本会标明失败发生在哪个启动阶段。",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (isWorking) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
@@ -144,6 +156,21 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
 
         if (isConnected) {
             ProxyNodeSelector()
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("代理节点选择", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "节点选择入口已放在这里。请先成功启动代理；连接后会自动读取配置中的代理组和节点，可手动切换并测试延迟。",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
 
         Text("配置管理", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
