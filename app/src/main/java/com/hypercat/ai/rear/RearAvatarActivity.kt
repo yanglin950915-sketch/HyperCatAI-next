@@ -167,7 +167,7 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     Live2DView(
                         model = live2dModel,
                         modifier = Modifier.fillMaxSize().zIndex(0f),
-                        mood = avatar.mood,
+                        mood = avatar.expression.takeIf { it in setOf("happy", "thinking", "curious", "sleepy", "sad", "surprised", "angry", "shy") } ?: avatar.mood,
                         speaking = live2dSpeaking,
                         musicPlaying = deviceState.music,
                         halfBody = false,
