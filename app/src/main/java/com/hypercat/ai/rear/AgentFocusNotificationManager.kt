@@ -146,7 +146,7 @@ object AgentFocusNotificationManager {
         ).build())
         builder.addAction(Notification.Action.Builder(
             Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
-        ).build()
+        ).build())
 
         if (supportsFocusPayload) {
             val imageKey = "miui.focus.pic_imageText"
