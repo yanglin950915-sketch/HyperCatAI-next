@@ -65,7 +65,7 @@ object RearAgentInteractionDispatcher {
                 RearAgentInteractionWorker.KEY_USER_TEXT to userText.take(1000),
                 RearAgentInteractionWorker.KEY_INTERACTION_ID to interactionId
             )).build()
-        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
         return true
     }
 }
