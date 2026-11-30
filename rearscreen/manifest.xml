@@ -9,6 +9,10 @@
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
+    <!-- MAML owns touch recognition. WebView JavaScript is not used as an undocumented MAML action bridge. -->
+    <Var name="rearTouchStartX" expression="0"/>
+    <Var name="rearTouchStartY" expression="0"/>
+    <Var name="rearTouchStartAt" expression="0"/>
     <Var name="refreshTick" expression="#second">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
@@ -88,6 +92,38 @@
             </Trigger>
         </Triggers>
     </WebView>
+
+
+    <!--
+      Official MAML Button touch path:
+      WebView JS cannot reliably invoke MAML Trigger actions. This transparent
+      full-panel Button sits above the renderer and sends an explicit,
+      package-scoped broadcast directly to HyperCat AI.
+    -->
+    <Button x="0" y="0" w="#view_width" h="#view_height" interceptTouch="true">
+        <Triggers>
+            <Trigger action="down">
+                <VariableCommand name="rearTouchStartX" expression="#touch_x"/>
+                <VariableCommand name="rearTouchStartY" expression="#touch_y"/>
+                <VariableCommand name="rearTouchStartAt" expression="#time_sys"/>
+            </Trigger>
+            <Trigger action="up" condition="#time_sys-#rearTouchStartAt }= 520 ** abs(#touch_x-#rearTouchStartX){24 ** abs(#touch_y-#rearTouchStartY){24">
+                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'avatar_long_press'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="up" condition="#time_sys-#rearTouchStartAt { 520 ** abs(#touch_x-#rearTouchStartX){24 ** abs(#touch_y-#rearTouchStartY){24">
+                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'avatar_touch'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="up" condition="abs(#touch_x-#rearTouchStartX)}=24 || abs(#touch_y-#rearTouchStartY)}=24">
+                <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'avatar_drag'"/>
+                </IntentCommand>
+            </Trigger>
+        </Triggers>
+    </Button>
 
     <ExternalCommands>
         <Trigger action="init">
