@@ -36,15 +36,15 @@
                 <VariableCommand name="touchFeedback" expression="'已按下'" type="string"/>
             </Trigger>
             <Trigger action="up" condition="#time_sys-#touch_begin_time }= 520">
-                <VariableCommand name="touchFeedback" expression="'长按已识别，正在联系 Agent'" type="string"/>
+                <VariableCommand name="touchFeedback" expression="'长按已识别，正在打开交互面板'" type="string"/>
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_long_press'"/>
+                    <Extra name="action" type="string" expression="'focus_panel'"/>
                 </IntentCommand>
             </Trigger>
             <Trigger action="up" condition="#time_sys-#touch_begin_time { 520">
-                <VariableCommand name="touchFeedback" expression="'点击已识别，正在联系 Agent'" type="string"/>
+                <VariableCommand name="touchFeedback" expression="'点击已识别，正在打开交互面板'" type="string"/>
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
-                    <Extra name="action" type="string" expression="'avatar_touch'"/>
+                    <Extra name="action" type="string" expression="'focus_panel'"/>
                 </IntentCommand>
             </Trigger>
         </Triggers>
