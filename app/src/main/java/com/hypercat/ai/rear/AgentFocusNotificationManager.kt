@@ -20,8 +20,8 @@ import org.json.JSONObject
 
 /**
  * Xiaomi HyperOS client-side Focus Notification / Super Island integration.
- * Uses Xiaomi's documented param_v2 + miui.focus.actions structure. The island
- * payload is attached only when OS3+ and the app Focus permission are detected.
+ * Uses Xiaomi's documented param_v2 + miui.focus.actions structure. OS capability
+ * and app authorization are recorded separately; no-permission fallback is explicit.
  */
 object AgentFocusNotificationManager {
     private const val CHANNEL_ID = "hypercat_agent_focus"
@@ -74,6 +74,20 @@ object AgentFocusNotificationManager {
             ).build())
         }
 
+        val capability = AgentIslandCapability.detect(context)
+        // OS capability and app authorization are separate in Xiaomi's official guide.
+        // Keep param_v2 on OS3-capable devices; filterWhenNoPermission=false lets
+        // HyperOS degrade to a normal notification when Focus permission is absent.
+        val supportsSuperIsland = capability.supportsSuperIsland
+        val focusReady = supportsSuperIsland && capability.focusPermissionGranted
+        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
+            .putInt("protocol_version", capability.protocolVersion)
+            .putBoolean("supports_island", capability.supportsIsland)
+            .putBoolean("focus_permission_granted", capability.focusPermissionGranted)
+            .putBoolean("super_island_payload_attached", supportsSuperIsland)
+            .putLong("last_notification_at", System.currentTimeMillis())
+            .apply()
+        Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, payload=$supportsSuperIsland")
         val visibleContent = if (focusReady) content else "$content（当前系统条件或焦点通知权限未满足，暂显示普通通知）"
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
@@ -90,20 +104,6 @@ object AgentFocusNotificationManager {
                 Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
             ).build())
 
-        val capability = AgentIslandCapability.detect(context)
-        // OS capability and app authorization are separate in Xiaomi's official guide.
-        // Keep param_v2 on OS3-capable devices; filterWhenNoPermission=false lets
-        // HyperOS degrade to a normal notification when Focus permission is absent.
-        val supportsSuperIsland = capability.supportsSuperIsland
-        val focusReady = supportsSuperIsland && capability.focusPermissionGranted
-        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
-            .putInt("protocol_version", capability.protocolVersion)
-            .putBoolean("supports_island", capability.supportsIsland)
-            .putBoolean("focus_permission_granted", capability.focusPermissionGranted)
-            .putBoolean("super_island_payload_attached", supportsSuperIsland)
-            .putLong("last_notification_at", System.currentTimeMillis())
-            .apply()
-        Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, payload=$supportsSuperIsland")
         if (supportsSuperIsland) {
             val imageKey = "miui.focus.pic_imageText"
             val imageIcon = Icon.createWithResource(
