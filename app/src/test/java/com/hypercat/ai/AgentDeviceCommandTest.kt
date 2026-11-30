@@ -14,6 +14,7 @@ class AgentDeviceCommandTest {
         assertEquals("向左滑动", AgentDeviceTools.normalizedDeviceCommand("左滑"))
         assertEquals("向右滑动", AgentDeviceTools.normalizedDeviceCommand("swipe_right"))
         assertEquals("打开设置", AgentDeviceTools.normalizedDeviceCommand("open_settings"))
+        assertEquals("打开应用:微信", AgentDeviceTools.normalizedDeviceCommand("打开微信"))
         assertEquals("向下滑动", AgentDeviceTools.normalizedDeviceCommand("向下滚动"))
     }
 
