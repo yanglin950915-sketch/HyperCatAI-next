@@ -45,11 +45,14 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 - `RearProjectionController` 通过 Shizuku 将生成的卡片部署到用户明确选择的主题卡片目录。
 - 运行时生成的 MAML ZIP 是系统主题卡片格式，不是应用安装依赖；构建流水线只发布 APK。
 
-## 互动闭环与验收边界
+## 四段链路审计（当前实现与缺口）
 
-目标链路为：MAML Button 收到触摸 → MAML 发出广播 → Android 接收器验证系统发送方 → Agent 调度器入队 → Agent 返回结果 → Provider 更新状态 → MAML WebView 更新 Live2D。
+1. **MAML 触摸识别**：官方 MAML Button 的 down/up 事件与全局触摸时间变量用于轻触/长按判定；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。MAML 卡片显示本地按压提示。
+2. **卡片向应用传递事件**：IntentCommand 发显式包限定广播；Android Receiver 仅在 API 34+ 使用系统提供的发送包名/UID 校验。ContentProvider 的读取端另用 Binder 调用 UID 校验。Theme Manager 包名仍是候选，必须通过目标机诊断记录确认，不能预设可信。
+3. **应用唤起 Agent**：Receiver → Dispatcher → WorkManager → Worker 已具备持久队列、网络约束、去重和过期结果抑制。但当前 Worker 自行请求 OpenAI 兼容 chat/completions，只复用 endpoint/model/api_key 与最近对话文本；它**尚未复用主聊天的完整 Agent 请求管线**，包括主聊天的工具调用、审批执行、记忆/知识库注入、Skill 提示和统一 turn 生命周期。因此当前只能称为“背屏基础模型回复”，不能称为完整 Agent 调度闭环。这是待修的架构缺口。
+4. **Agent 结果回传背屏**：Worker 将回复与表情/阶段写入 AvatarStateStore；Provider 输出 JSON；MAML Binder 每秒刷新一次，解析 reply/mood 并传给 Live2D renderer。卡片现在增加回复文本覆盖层；因此显示结果预计有最多约一秒的刷新延迟。实际显示仍需目标机验证。
 
-其中每一段必须分别验证。APK 编译成功或静态 CI 通过，不等于背屏触摸到 Agent 的闭环已验收。
+上述代码路径各有静态依据，但宿主触摸、真实广播身份、Provider 查询权限与卡片最终显示均需目标机逐段验收。APK 编译成功或静态 CI 通过，不等于闭环已验收。
 
 - 无模型时首次安装即可显示内置虚拟形象，不出现空白黑屏或要求导入背屏 ZIP。
 - 应用内虚拟形象和背屏虚拟形象可独立选择角色；Agent 状态同步不应导致模型资源或角色选择串用。
