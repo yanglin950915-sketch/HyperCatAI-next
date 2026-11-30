@@ -35,7 +35,18 @@ object RearAgentInteractionDispatcher {
         // A single physical gesture may arrive through both the card bridge and native receiver.
         // Debounce identical repeats so one touch creates only one Agent turn.
         val dedupePrefs = context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE)
+        val thinkingPrefs = context.getSharedPreferences("hypercat_rear_interaction", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
+        val thinkingAt = thinkingPrefs.getLong("thinking_started_at", 0L)
+        if (thinkingPrefs.getBoolean("is_thinking", false) && now - thinkingAt < 15 * 60 * 1000L) {
+            return false
+        }
+        val interactionId = requestedInteractionId.takeIf { it > 0L } ?: now
+        thinkingPrefs.edit()
+            .putBoolean("is_thinking", true)
+            .putLong("thinking_interaction_id", interactionId)
+            .putLong("thinking_started_at", now)
+            .commit()
         val fingerprint = "$normalizedAction|${userText.trim()}"
         val previousFingerprint = dedupePrefs.getString("last_interaction_fingerprint", null)
         val previousAt = dedupePrefs.getLong("last_interaction_at", 0L)
@@ -59,7 +70,6 @@ object RearAgentInteractionDispatcher {
             "avatar_drag" -> "咦？你在带动虚拟形象吗？"
             else -> "收到你的虚拟形象互动啦！"
         }
-        val interactionId = requestedInteractionId.takeIf { it > 0L } ?: now
         val eventId = "rear-$interactionId"
         RearInteractionEventBus.publish(RearInteractionEvent(eventId, normalizedAction, "rear"))
         AvatarStateStore.update(
@@ -80,7 +90,7 @@ object RearAgentInteractionDispatcher {
                 RearAgentInteractionWorker.KEY_CONVERSATION_ID to conversationId,
                 RearAgentInteractionWorker.KEY_MODEL_ID to modelId
             )).build()
-        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
         return true
     }
 }
