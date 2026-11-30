@@ -142,6 +142,10 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
             }
         }
 
+        if (isConnected) {
+            ProxyNodeSelector()
+        }
+
         Text("配置管理", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(
             value = subscriptionUrl,
