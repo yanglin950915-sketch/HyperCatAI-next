@@ -30,14 +30,20 @@ jobs:
           assert "__setAgentJson" in Path("rearscreen/web/index.html").read_text(encoding="utf-8"), "MAML JSON state bridge missing"
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
-          assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
+          assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGE_CANDIDATES" in verifier, "native Xiaomi MAML sender candidate verification missing"
           assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
           assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
-          for action in ("avatar_touch", "avatar_long_press", "avatar_thinking", "avatar_rest"):
-              assert f'action="{action}"' in manifest.read_text(encoding="utf-8"), f"{action} trigger missing"
+          maml_button = root.find("Button")
+          assert maml_button is not None and maml_button.attrib.get("interceptTouch") == "true", "MAML must own card touch input"
+          assert webview.find("Triggers") is None, "unverified WebView-to-MAML custom trigger bridge must not be used"
+          button_triggers = maml_button.find("Triggers")
+          assert button_triggers is not None and any(t.attrib.get("action") == "down" for t in button_triggers.findall("Trigger")), "MAML press feedback trigger missing"
+          assert any(t.attrib.get("action") == "up" and t.find("IntentCommand") is not None for t in button_triggers.findall("Trigger")), "MAML release must send an Agent broadcast"
+          button_xml = ET.tostring(maml_button, encoding="unicode")
+          assert "avatar_touch" in button_xml and "avatar_long_press" in button_xml and 'broadcast="true"' in button_xml, "MAML tap/long-press Agent actions missing"
           worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
           receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
           assert "requestModel" not in worker and "chat/completions" in worker, "rear event must call configured Agent chat API"
