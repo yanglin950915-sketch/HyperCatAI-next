@@ -4,28 +4,53 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 
 /** Converts a verified native MAML rear-screen gesture into a durable Agent interaction. */
 class RearAvatarInteractionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in setOf(ACTION_AVATAR_INTERACTION, ACTION_PET_INTERACTION, ACTION_MEDIA_CONTROL)) return
-
-        // getSentFromUid is available from Android 14 (API 34). Fail closed on
-        // older releases rather than accepting spoofable exported broadcasts.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
-        val senderUid = sentFromUid
-        if (!RearCallerVerifier.isTrustedUid(context, senderUid)) return
-
-        val action = intent.getStringExtra(EXTRA_ACTION).orEmpty()
-        if (action in MEDIA_ACTIONS) {
-            com.hypercat.ai.avatar.AvatarDeviceStateStore.handleMediaAction(context, action)
+        val actionName = intent.getStringExtra(EXTRA_ACTION).orEmpty()
+        if (intent.action !in setOf(ACTION_AVATAR_INTERACTION, ACTION_PET_INTERACTION, ACTION_MEDIA_CONTROL)) {
+            record(context, "ignored_action", "unexpected=${intent.action}")
             return
         }
-        if (action !in SUPPORTED_ACTIONS) return
-        RearAgentInteractionDispatcher.enqueue(context, action)
+        // Android 14+ exposes the OS-authenticated broadcast sender UID. Older releases
+        // cannot safely authenticate this exported MAML broadcast and remain fail-closed.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            record(context, "rejected_unsupported_api", "api=${Build.VERSION.SDK_INT}; action=$actionName")
+            return
+        }
+        val senderUid = sentFromUid
+        val packages = RearCallerVerifier.packagesForUid(context, senderUid)
+        if (!RearCallerVerifier.isTrustedUid(context, senderUid)) {
+            record(context, "rejected_untrusted_sender", "uid=$senderUid packages=${packages.joinToString()}; action=$actionName")
+            return
+        }
+        if (actionName in MEDIA_ACTIONS) {
+            com.hypercat.ai.avatar.AvatarDeviceStateStore.handleMediaAction(context, actionName)
+            record(context, "media_action_accepted", actionName)
+            return
+        }
+        if (actionName !in SUPPORTED_ACTIONS) {
+            record(context, "rejected_unknown_gesture", actionName)
+            return
+        }
+        val accepted = RearAgentInteractionDispatcher.enqueue(context, actionName)
+        record(context, if (accepted) "gesture_enqueued" else "gesture_deduplicated_or_rejected",
+            "action=$actionName uid=$senderUid packages=${packages.joinToString()}")
+    }
+
+    private fun record(context: Context, status: String, detail: String) {
+        Log.i(TAG, "$status: $detail")
+        context.getSharedPreferences("hypercat_rear_diagnostics", Context.MODE_PRIVATE).edit()
+            .putString("last_event", status)
+            .putString("last_detail", detail.take(500))
+            .putLong("last_event_at", System.currentTimeMillis())
+            .apply()
     }
 
     companion object {
+        private const val TAG = "HyperCatRearTouch"
         const val ACTION_AVATAR_INTERACTION = "com.hypercat.ai.rear.AVATAR_INTERACTION"
         const val ACTION_MEDIA_CONTROL = "com.hypercat.ai.rear.MEDIA_CONTROL"
         private val MEDIA_ACTIONS = setOf("media_toggle", "media_next", "media_previous", "music_settings")
