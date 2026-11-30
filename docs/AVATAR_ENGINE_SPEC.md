@@ -48,9 +48,9 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 ## 焦点通知交互面板
 
 - MAML 的新入口只在用户触摸后发送显式目标 `focus_panel` 广播，应用收到后显示交互通知；该显示型入口不再依赖未确认的主题宿主包名。应用启动、待机和 Agent 回复不会首次自动弹出交互面板。
-- 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。按小米官方客户端接入指南，OS3 且系统岛能力可用时加入 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`；`filterWhenNoPermission=false` 用于权限未开通时退化为普通通知。`canShowFocus` 结果与协议版本分别记录，不能把代码携带参数等同于小米已授权或保证上岛。焦点通知权限仍需按小米流程邮件申请并由平台配置。
-- 仅当设备协议版本为 OS3+ 且 `canShowFocus` 返回 true 时附加超级岛 `param_v2`；未满足时使用普通 Android 通知降级。参数采用小米公开开发指南中的样例结构；模板方案审批和目标机展示仍须实机验收。
-- 通知按钮携带 sessionId、modelId 快照和唯一 interactionId；接收器通过应用内部不可变 PendingIntent 调用统一背屏 Dispatcher。Worker 仍以应用当前模型配置为准，不允许通知参数覆盖 endpoint 或密钥。
+- 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。OS2/OS3 协议版本支持时均附加 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`；OS2 参数携带状态栏 ticker，OS3 且岛能力可用时才增加 `param_island`、大岛/小岛字段。`filterWhenNoPermission=false` 用于权限未开通时退化为普通通知。`canShowFocus` 结果与协议版本分别记录，不能把代码携带参数等同于小米已授权或保证上岛。焦点通知权限仍需按小米流程邮件申请并由平台配置。
+- OS2 支持焦点通知模板，OS3 在系统岛能力可用时支持超级岛字段；应用权限关闭时依官方 `filterWhenNoPermission=false` 退化普通通知。通知参数包含 `updatable=true` 和 `reopen="reopen"`，用于持续更新及同 ID cancel 后重新展示。模板方案审批和目标机展示仍须实机验收。
+- 通知按钮携带 sessionId、modelId 快照和唯一 interactionId；接收器通过应用内部不可变 PendingIntent 调用统一背屏 Dispatcher。Dispatcher 以持久化思考锁和唯一 WorkManager KEEP 队列拒绝并发重复触发；Worker 完成后释放锁，网络重试期间保留锁。Worker 仍以应用当前模型配置为准，不允许通知参数覆盖 endpoint 或密钥。
 - 通知 ID 固定，Agent 思考/回复更新同一条通知；用户可点击收起，应用也可主动 cancel。官方默认 timeout 为 720 分钟、岛 timeout 为 3600 秒，不能承诺无限期常驻。
 - `RemoteViews` 不用于伪造超级岛主体；小米文档仅明确 `miui.focus.rvBar` / `rvBarNight` 用于自定义状态栏 RemoteViews。
 
