@@ -1,4 +1,5 @@
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.net.URL
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -65,7 +66,7 @@ val prepareMihomoAar by tasks.registering {
     dependsOn(downloadMihomo)
     doLast {
         fun stripModuleMetadata(bytes: ByteArray): ByteArray {
-            val buffer = java.io.ByteArrayOutputStream()
+            val buffer = ByteArrayOutputStream()
             ZipInputStream(bytes.inputStream()).use { input ->
                 ZipOutputStream(buffer).use { output ->
                     while (true) {
