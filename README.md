@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.167（开发中）** |
-| versionCode | **186** |
+| 最新版本 | **0.9.168（开发中）** |
+| versionCode | **187** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
