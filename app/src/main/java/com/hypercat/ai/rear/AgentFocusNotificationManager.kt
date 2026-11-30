@@ -89,7 +89,7 @@ object AgentFocusNotificationManager {
             .putBoolean("focus_payload_attached", supportsFocusPayload)
             .putLong("last_notification_at", System.currentTimeMillis())
             .apply()
-        Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, payload=$supportsSuperIsland")
+        Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, focusPayload=$supportsFocusPayload, superIslandPayload=$supportsSuperIsland")
         val fallbackReason = when {
             !capability.supportsFocusNotification -> "当前系统协议版本不支持 OS2/OS3 焦点通知"
             !capability.focusPermissionGranted -> "应用尚未获得小米焦点通知权限"
