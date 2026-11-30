@@ -28,7 +28,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 - 情绪：`neutral`、`happy`、`sad`、`angry`、`shy`、`thinking`。
 - 表现状态：待机、思考、回复、朗读、聆听、错误。
-- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。本项目仅用 `down` / `up` 发出轻触/长按事件。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
+- MAML 卡片由全屏透明 MAML `Button` / `Trigger` 独占触摸输入（`interceptTouch=true`）；它只发出 `focus_panel` 事件唤起交互面板，不直接运行 Agent。小米官方语法列出 `down` / `up` / `move` / `double` 按钮事件，并展示 `IntentCommand broadcast="true"`。由于按钮截获触摸，MAML 卡片里的 Live2D WebView 只负责绘制和状态显示，不宣称它同时接收手指触摸。
 - 官方 MAML 语法证明的是 MAML 引擎存在按钮与广播语法，不证明 Xiaomi 17 Pro 背屏卡片宿主一定执行该模板，也不证明广播一定能送达第三方 APK。卡片宿主、触摸覆盖范围、广播发送 UID/包名必须在目标机上验证。
 - Android 接收端仅在 Android 14/API 34 及以上读取系统提供的 `sentFromPackage` 与 `sentFromUid`，并要求包名属于已核验白名单且与该 UID 的 PackageManager 结果一致。当前 Theme Manager 包名只是待核验候选，不能当作实机已确认身份；未知发送方会被拒绝并记录 `senderPackage`、UID 和 UID 对应包名。禁止按 Intent extras、Intent 的 package 字段或未经确认的系统 UID 放行。
 - Android 13/API 33 及以下无法使用上述 OS-authenticated sender API，本接收器保持 fail-closed；不以反射、隐藏 API、Root 或伪造系统身份绕过。
@@ -45,12 +45,21 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 - `RearProjectionController` 通过 Shizuku 将生成的卡片部署到用户明确选择的主题卡片目录。
 - 运行时生成的 MAML ZIP 是系统主题卡片格式，不是应用安装依赖；构建流水线只发布 APK。
 
+## 焦点通知交互面板
+
+- MAML 的新入口只在用户触摸后发送 `focus_panel`，应用收到并验证发送方后才显示交互通知；应用启动、待机和 Agent 回复不会首次自动弹出交互面板。
+- 焦点通知使用 Android 本地 `NotificationManager.notify()`，不是 MIPush。按小米官方客户端接入指南，通知加入 `miui.focus.param`、`miui.focus.actions`、`miui.focus.pics` 和显式 `PendingIntent.getBroadcast()`。
+- 仅当设备协议版本为 OS3+ 且 `canShowFocus` 返回 true 时附加超级岛 `param_v2`；未满足时使用普通 Android 通知降级。参数采用小米公开开发指南中的样例结构；模板方案审批和目标机展示仍须实机验收。
+- 通知按钮携带 sessionId、modelId 快照和唯一 interactionId；接收器通过应用内部不可变 PendingIntent 调用统一背屏 Dispatcher。Worker 仍以应用当前模型配置为准，不允许通知参数覆盖 endpoint 或密钥。
+- 通知 ID 固定，Agent 思考/回复更新同一条通知；用户可点击收起，应用也可主动 cancel。官方默认 timeout 为 720 分钟、岛 timeout 为 3600 秒，不能承诺无限期常驻。
+- `RemoteViews` 不用于伪造超级岛主体；小米文档仅明确 `miui.focus.rvBar` / `rvBarNight` 用于自定义状态栏 RemoteViews。
+
 ## 四段链路审计（当前实现与缺口）
 
-1. **MAML 触摸识别**：官方 MAML Button 的 down/up 事件与全局触摸时间变量用于轻触/长按判定；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。MAML 卡片显示本地按压提示。
-2. **卡片向应用传递事件**：IntentCommand 发显式包限定广播；Android Receiver 仅在 API 34+ 使用系统提供的发送包名/UID 校验。ContentProvider 的读取端另用 Binder 调用 UID 校验。Theme Manager 包名仍是候选，必须通过目标机诊断记录确认，不能预设可信。
-3. **应用唤起 Agent**：Receiver → Dispatcher → WorkManager → Worker 已具备持久队列、网络约束、去重和过期结果抑制。Worker 现改为调用 `RearAgentRuntime`，通过项目统一的 `AgentOrchestrator.submit()` 建立加密 turn journal，并复用 `LocalAgentMemoryAdapter`、`LocalAgentKnowledgeAdapter`、导入 Skill 匹配器及主聊天相同的本地上下文共享开关。当前背屏 planner 仍只返回 `DirectAnswer`，**尚未接入主聊天的模型工具调用解析、工具执行器和逐项审批 UI**；因此背屏触摸/语音互动可以使用统一 Agent turn 生命周期和已授权的本地上下文，但不能宣称已具备完整手机操作或多步骤工具执行能力。
-4. **Agent 结果回传背屏**：Worker 将回复与表情/阶段写入 AvatarStateStore；Provider 输出 JSON；MAML Binder 每秒刷新一次，解析 reply/mood 并传给 Live2D renderer。卡片现在增加回复文本覆盖层；因此显示结果预计有最多约一秒的刷新延迟。实际显示仍需目标机验证。
+1. **MAML 触摸识别**：官方 MAML Button 的 down/up 事件与全局触摸时间变量用于轻触/长按判定；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。新卡片触摸只负责唤起交互面板。
+2. **卡片向应用传递事件**：IntentCommand 发显式包限定广播；Android Receiver 仅在 API 34+ 使用系统提供的发送包名/UID 校验。Theme Manager 包名仍是候选，必须通过目标机诊断记录确认，不能预设可信。ContentProvider 的读取端另用 Binder 调用 UID 校验。
+3. **应用唤起 Agent**：用户点击超级岛/通知里的“和我互动”后，应用内部 PendingIntent 广播携带会话 ID、模型标识快照和唯一交互 ID，再进入 Receiver → Dispatcher → WorkManager → Worker。Worker 调用 `RearAgentRuntime` 与 `AgentOrchestrator.submit()`。当前背屏 planner 仍只返回 `DirectAnswer`，**尚未接入主聊天的模型工具调用解析、工具执行器和逐项审批 UI**，不能宣称已具备完整手机操作能力。
+4. **Agent 结果回传背屏**：Worker 将回复与表情/阶段写入 AvatarStateStore，并更新同一通知 ID；MAML Provider/Binder 的待机状态同步保留，但不再承担复杂交互回调。通知更新及 MAML 刷新均须实机验证。
 
 上述代码路径各有静态依据，但宿主触摸、真实广播身份、Provider 查询权限与卡片最终显示均需目标机逐段验收。APK 编译成功或静态 CI 通过，不等于闭环已验收。
 
