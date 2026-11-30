@@ -251,6 +251,13 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 "mood" -> state.mood
                 "reply" -> state.reply
                 "backgroundColor" -> state.backgroundColor
+                "agentPhase" -> state.agentPhase
+                "animationAction" -> state.animationAction
+                "expression" -> state.expression
+                "speaking" -> state.speaking.toString()
+                "taskProgress" -> state.taskProgress.toString()
+                "interactionSource" -> state.interactionSource
+                "eventId" -> state.eventId
                 "enabled" -> state.enabled.toString()
                 "updatedAt" -> state.updatedAt.toString()
                 "safeTopRatio" -> activity.rearSafeTopRatio.toString()
