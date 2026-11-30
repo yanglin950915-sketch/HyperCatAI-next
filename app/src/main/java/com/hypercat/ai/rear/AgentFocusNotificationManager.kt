@@ -79,18 +79,19 @@ object AgentFocusNotificationManager {
         // Keep param_v2 on OS3-capable devices; filterWhenNoPermission=false lets
         // HyperOS degrade to a normal notification when Focus permission is absent.
         val supportsSuperIsland = capability.supportsSuperIsland
+        val supportsFocusPayload = capability.supportsFocusNotification
         context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
             .putInt("protocol_version", capability.protocolVersion)
             .putBoolean("focus_notification_supported", capability.supportsFocusNotification)
             .putBoolean("supports_island", capability.supportsIsland)
             .putBoolean("focus_permission_granted", capability.focusPermissionGranted)
             .putBoolean("super_island_payload_attached", supportsSuperIsland)
+            .putBoolean("focus_payload_attached", supportsFocusPayload)
             .putLong("last_notification_at", System.currentTimeMillis())
             .apply()
         Log.i("HyperCatFocus", "notify: protocol=${capability.protocolVersion}, island=${capability.supportsIsland}, permission=${capability.focusPermissionGranted}, payload=$supportsSuperIsland")
         val fallbackReason = when {
-            !capability.supportsFocusNotification -> "当前系统不支持焦点通知"
-            !capability.supportsSuperIsland -> "当前系统不满足超级岛能力条件"
+            !capability.supportsFocusNotification -> "当前系统协议版本不支持 OS2/OS3 焦点通知"
             !capability.focusPermissionGranted -> "应用尚未获得小米焦点通知权限"
             else -> null
         }
@@ -110,7 +111,7 @@ object AgentFocusNotificationManager {
                 Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
             ).build())
 
-        if (supportsSuperIsland) {
+        if (supportsFocusPayload) {
             val imageKey = "miui.focus.pic_imageText"
             val imageIcon = Icon.createWithResource(
                 context, context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
@@ -122,37 +123,16 @@ object AgentFocusNotificationManager {
         }
 
         val notification = builder.build()
-        if (supportsSuperIsland) {
+        if (supportsFocusPayload) {
             val summary = content.take(36).ifBlank { "点按按钮开始互动" }
-            val params = JSONObject().put("param_v2", JSONObject()
+            val paramV2 = JSONObject()
                 .put("protocol", 1)
                 .put("business", "assistant")
-                .put("islandFirstFloat", true)
-                .put("enableFloat", true)
                 .put("filterWhenNoPermission", false)
                 .put("updatable", true)
+                .put("reopen", "reopen")
                 .put("timeout", 720)
-                .put("param_island", JSONObject()
-                    .put("islandProperty", 2)
-                    .put("islandTimeout", 3600)
-                    .put("dismissIsland", false)
-                    .put("bigIslandArea", JSONObject()
-                        .put("imageTextInfoLeft", JSONObject()
-                            .put("type", 1)
-                            .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
-                            .put("textInfo", JSONObject()
-                                .put("frontTitle", "HyperCat AI")
-                                .put("title", "虚拟形象")
-                                .put("content", summary)
-                                .put("useHighLight", false)
-                            )
-                        )
-                        .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
-                    )
-                    .put("smallIslandArea", JSONObject()
-                        .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
-                    )
-                )
+                .put("ticker", "HyperCat AI：点按背屏开始互动")
                 .put("baseInfo", JSONObject()
                     .put("title", title.take(32))
                     .put("content", content.take(80))
@@ -168,8 +148,33 @@ object AgentFocusNotificationManager {
                     .put(JSONObject().put("action", ACTION_INTERACT_KEY))
                     .put(JSONObject().put("action", ACTION_DISMISS_KEY))
                 )
-            )
-            notification.extras.putString("miui.focus.param", params.toString())
+            if (supportsSuperIsland) {
+                paramV2
+                    .put("islandFirstFloat", true)
+                    .put("enableFloat", true)
+                    .put("param_island", JSONObject()
+                        .put("islandProperty", 2)
+                        .put("islandTimeout", 3600)
+                        .put("dismissIsland", false)
+                        .put("bigIslandArea", JSONObject()
+                            .put("imageTextInfoLeft", JSONObject()
+                                .put("type", 1)
+                                .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                                .put("textInfo", JSONObject()
+                                    .put("frontTitle", "HyperCat AI")
+                                    .put("title", "虚拟形象")
+                                    .put("content", summary)
+                                    .put("useHighLight", false)
+                                )
+                            )
+                            .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                        )
+                        .put("smallIslandArea", JSONObject()
+                            .put("picInfo", JSONObject().put("type", 1).put("pic", "miui.focus.pic_imageText"))
+                        )
+                    )
+            }
+            notification.extras.putString("miui.focus.param", JSONObject().put("param_v2", paramV2).toString())
         }
         // Reuse one notification ID so Agent state/replies update the same panel.
         // Xiaomi documents 720 minutes for notification timeout and 3600 seconds for island timeout.
