@@ -12,6 +12,7 @@ import org.json.JSONObject
 class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         var retainThinkingLockForRetry = false
+        var releasedThinkingLock = false
         val result = withContext(Dispatchers.IO) {
         val action = inputData.getString(KEY_ACTION).orEmpty()
         val userText = inputData.getString(KEY_USER_TEXT).orEmpty().trim()
@@ -114,7 +115,12 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             val lockPrefs = applicationContext.getSharedPreferences("hypercat_rear_interaction", Context.MODE_PRIVATE)
             if (lockPrefs.getLong("thinking_interaction_id", 0L) == inputData.getLong(KEY_INTERACTION_ID, 0L)) {
                 lockPrefs.edit().putBoolean("is_thinking", false).putLong("thinking_interaction_id", 0L).apply()
+                releasedThinkingLock = true
             }
+        }
+        // Re-render the open panel after the thinking lock is released so its action is enabled again.
+        if (releasedThinkingLock && !retainThinkingLockForRetry) {
+            AgentFocusNotificationManager.refreshActivePanel(applicationContext)
         }
         return result
     }
