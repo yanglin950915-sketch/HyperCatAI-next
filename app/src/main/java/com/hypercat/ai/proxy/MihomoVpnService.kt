@@ -14,7 +14,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.hypercat.ai.MainActivity
 import com.hypercat.ai.R
-import io.github.oviron.libmihomo.Clash
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,14 +77,9 @@ class MihomoVpnService : VpnService() {
                 ?: error("Android 未能建立 VPN 隧道，请检查系统 VPN 授权或其他 VPN 是否正在运行")
             tunDescriptor = descriptor
             val fd = descriptor.detachFd()
-            Clash.startTUN(
+            MihomoNativeBridge.startTun(
                 fd,
-                { socketFd ->
-                    if (!protect(socketFd)) {
-                        Log.w(TAG, "Unable to protect mihomo outbound socket fd=$socketFd")
-                    }
-                },
-                { _, _, _, _ -> "" },
+                this,
                 "HyperCat AI",
                 "system",
                 "172.19.0.1/30,fdfe:dcba:9876::1/126",
@@ -97,7 +91,7 @@ class MihomoVpnService : VpnService() {
             updateNotification("代理已连接 · 仅 HyperCat AI 流量经过代理")
         } catch (error: Exception) {
             Log.e(TAG, "Failed to start mihomo VPN", error)
-            runCatching { if (Clash.isLoaded()) Clash.stopTun() }
+            runCatching { if (MihomoNativeBridge.isLoaded()) MihomoNativeBridge.stopTun() }
             runCatching { tunDescriptor?.close() }
             tunDescriptor = null
             coreStarted = false
@@ -110,7 +104,7 @@ class MihomoVpnService : VpnService() {
     private suspend fun stopProxy() {
         withContext(Dispatchers.IO) {
             runCatching {
-                if (Clash.isLoaded() && coreStarted) Clash.stopTun()
+                if (MihomoNativeBridge.isLoaded() && coreStarted) MihomoNativeBridge.stopTun()
             }.onFailure { Log.w(TAG, "Error stopping mihomo", it) }
             runCatching { tunDescriptor?.close() }
             tunDescriptor = null
