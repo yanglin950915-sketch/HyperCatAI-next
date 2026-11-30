@@ -95,8 +95,8 @@ private fun parseTrafficValue(json: String, vararg keys: String): Long {
 }
 
 private suspend fun readMihomoTraffic(): MihomoTrafficSnapshot = withContext(Dispatchers.IO) {
-    val current = MihomoNativeBridge.getTraffic(true)
-    val total = MihomoNativeBridge.getTotalTraffic(true)
+    val current = MihomoNativeBridge.getTraffic()
+    val total = MihomoNativeBridge.getTotalTraffic()
     MihomoTrafficSnapshot(
         parseTrafficValue(current, "up", "upload", "uploadRate"),
         parseTrafficValue(current, "down", "download", "downloadRate"),
