@@ -2289,7 +2289,7 @@ private fun HyperCatApp() {
                         SettingsPage(
                             modifier = drawerModifier,
                             savedNotes = savedNotes,
-                            onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
+                            onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply(); scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.remember(AgentMemoryDraft(AgentMemoryType.FACT, note, "user_saved", 1.0f, true)) } } },
                             onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
@@ -2378,7 +2378,7 @@ private fun HyperCatApp() {
                 Page.SETTINGS -> SettingsPage(
                     modifier = Modifier.padding(padding),
                             savedNotes = savedNotes,
-                            onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
+                            onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply(); scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.remember(AgentMemoryDraft(AgentMemoryType.FACT, note, "user_saved", 1.0f, true)) } } },
                             onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
