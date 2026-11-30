@@ -677,7 +677,7 @@
     }
     if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
-    var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
+    var expressions = {normal:'normal',happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised',angry:'angry',shy:'shy'};
     if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
   }
   function dispatchDeviceAction(action) {
@@ -708,7 +708,18 @@
     try {
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
-        applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
+        // Provider JSON is snake_case; normalize it to the renderer event contract.
+        applyAgentEvent({
+          agentPhase: data.agent_phase || data.agentPhase || 'idle',
+          animationAction: data.animation_action || data.animationAction || 'idle',
+          expression: data.expression || data.mood || 'normal',
+          mood: data.mood || 'normal',
+          speaking: data.speaking === true || data.speaking === 'true',
+          avatarName: data.avatar_name || data.avatarName || '',
+          avatarId: data.avatar_id || data.avatarId || '',
+          reply: data.reply || '',
+          backgroundColor: data.background_color || data.backgroundColor || ''
+        });
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }
