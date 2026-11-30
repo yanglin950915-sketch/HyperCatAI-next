@@ -54,7 +54,7 @@ jobs:
           receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
           assert "chat/completions" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must call the configured model and guard stale turns"
           avatar_spec = Path("docs/AVATAR_ENGINE_SPEC.md").read_text(encoding="utf-8")
-          assert "尚未复用主聊天完整的 Agent 请求管线" in avatar_spec, "rear Agent integration limitation must remain explicit until unified runtime is implemented"
+          assert "尚未复用主聊天的完整 Agent 请求管线" in avatar_spec, "rear Agent integration limitation must remain explicit until unified runtime is implemented"
           dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
           assert "enqueueUniqueWork" in dispatcher and "RearAgentInteractionWorker" in dispatcher, "rear event must be queued durably"
           assert "rear_avatar_enabled" in Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8"), "rear projection preference missing"
