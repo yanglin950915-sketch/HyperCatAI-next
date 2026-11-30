@@ -6,9 +6,10 @@
 
 ## 当前实现
 
-- Android 主屏使用 Jetpack Compose 承载虚拟形象界面。
-- Live2D 由 `Live2DView` 在 WebView 中加载 APK 内置的 PixiJS、Cubism 4 渲染脚本和用户模型。
-- 默认 Live2D 模型资源随 APK 内置；主屏和背屏读取同一份内置模型状态。
+- Android 主屏使用 Jetpack Compose 承载应用内虚拟形象。
+- 应用内渲染器独立位于 `app/src/main/assets/main_live2d/`，由 `Live2DView` 加载；应用模型独立位于 `avatar/`。
+- 小米背屏 MAML 使用 `rearscreen/` 中独立的渲染器、模板和依赖库，部署包模型位于 `web/models/active/`，来源为独立的 `rear_avatar/` 资源树。
+- 两套资源可以采用相同角色 ID，但模型文件目录、渲染页面、WebGL 实例和选择配置完全独立；只通过 Agent 语义状态与互动事件同步。
 - 默认直接显示完整 Live2D 二次元角色，不再以简笔画或轻量 Canvas 形象作为默认回退。
 - 背屏 MAML 模板位于仓库 `rearscreen/`，由 Gradle 作为 Android assets 打入 APK。
 
@@ -17,8 +18,8 @@
 - 默认角色采用 Live2D 官方原创角色 Haru 样例。
 - 构建任务从固定 commit 的 `Live2D/CubismWebSamples` 获取 `Samples/Resources/Haru`，包括模型入口、MOC3、高清纹理、物理、表情、动作和音频资源。
 - 构建产物将模型写入 APK assets 的 `avatar/default/`；首次安装无需网络下载或导入模型 ZIP。
-- `Live2DModelStore` 始终返回 APK 内置模型；主屏 WebGL Host 和背屏 MAML 部署共用该入口。
-- 背屏部署器从 APK assets 读取模型目录并打入本机生成的 MAML 部署包。
+- `Live2DModelStore.current()` 只读取应用内 `avatar_id`，`currentRear()` 只读取背屏 `rear_avatar_id`；背屏未配置时使用自己的默认角色，不继承应用内选择。
+- 构建任务分别生成 `avatar/` 与 `rear_avatar/` 两套物理资源树；背屏部署器只从 `rear_avatar/` 读取模型并打入 MAML 部署包。
 - 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-haru-sample-NOTICE.txt`。
 
 
@@ -52,7 +53,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 ## 验收标准
 
 - 无模型时首次安装即可显示内置虚拟形象，不出现空白黑屏或要求导入背屏 ZIP。
-- 主屏预览和背屏默认使用同一内置 Live2D 角色。
+- 应用内虚拟形象和背屏虚拟形象可独立选择角色；Agent 状态同步不应导致模型资源或角色选择串用。
 - 轻触、长按、拖动均能回传 Agent，并显示对应反馈。
 - Agent 思考、回复、朗读和错误状态能同步到形象。
 - 资源部署失败时明确报告失败，不将“ZIP 已生成”误报为“背屏显示成功”。
