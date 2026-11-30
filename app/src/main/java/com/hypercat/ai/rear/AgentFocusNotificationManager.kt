@@ -38,7 +38,7 @@ object AgentFocusNotificationManager {
         val sessionId = prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
         val modelId = prefs.getString("model", "").orEmpty()
         val shown = publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
-        if (!shown) focusPrefs.edit().putBoolean("panel_active", false).commit()
+        if (!shown) focusPrefs.edit().putBoolean("panel_active", false).putLong("active_action_id", 0L).commit()
         return shown
     }
 
@@ -60,7 +60,8 @@ object AgentFocusNotificationManager {
         val focusPrefs = app.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
         if (!focusPrefs.getBoolean("panel_active", false)) return
         val state = AvatarStateStore.read(app)
-        postAgentUpdate(app, state.avatarName, state.reply)
+        val sessionId = focusPrefs.getString("active_session_id", null)
+        postAgentUpdate(app, state.avatarName, state.reply, sessionId)
     }
 
     @Synchronized
@@ -91,7 +92,11 @@ object AgentFocusNotificationManager {
         }
 
         val interactionId = System.currentTimeMillis() * 1000L + (System.nanoTime() % 1000L)
-        focusPrefs.edit().putLong("active_action_id", interactionId).commit()
+        focusPrefs.edit()
+            .putLong("active_action_id", interactionId)
+            .putString("active_session_id", sessionId)
+            .putString("active_model_id", modelId)
+            .commit()
         val interactIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_INTERACT, sessionId, modelId, interactionId, 1602)
         val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, sessionId, modelId, interactionId, 1603)
         val actions = Bundle().apply {
