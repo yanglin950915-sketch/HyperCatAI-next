@@ -78,6 +78,8 @@ class MihomoVpnService : VpnService() {
 
             stage = "建立 Android VPN 隧道"
             ProxyRuntimeStore.update(this, ProxyRuntimeStatus.STARTING, "正在建立 Android VPN 隧道…")
+            val trafficMode = ProxyTrafficScopeStore.mode(this)
+            val selectedPackages = ProxyTrafficScopeStore.selectedPackages(this)
             val builder = Builder()
                 .setSession("HyperCat AI · Agent 代理")
                 .setMtu(1500)
@@ -85,8 +87,22 @@ class MihomoVpnService : VpnService() {
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer("1.1.1.1")
                 .addDnsServer("8.8.8.8")
-                // Only route HyperCat AI's own traffic; other apps keep their normal network.
-                .addAllowedApplication(packageName)
+
+            // Android supports either an allow-list or a deny-list, never both.
+            // Selected mode keeps HyperCat AI included for its model/API requests.
+            when (trafficMode) {
+                ProxyTrafficMode.HYPERCAT_ONLY -> builder.addAllowedApplication(packageName)
+                ProxyTrafficMode.SELECTED_APPS -> {
+                    builder.addAllowedApplication(packageName)
+                    selectedPackages.forEach { appPackage ->
+                        if (appPackage != packageName) {
+                            runCatching { builder.addAllowedApplication(appPackage) }
+                                .onFailure { Log.w(TAG, "Skipping unavailable app package=$appPackage", it) }
+                        }
+                    }
+                }
+                ProxyTrafficMode.ALL_APPS -> Unit // No app filter: Android routes all app traffic.
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 builder.addAddress("fdfe:dcba:9876::1", 126)
@@ -109,8 +125,13 @@ class MihomoVpnService : VpnService() {
                 1500
             )
             coreStarted = true
-            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.CONNECTED, "代理已启动 · 仅转发 HyperCat AI 流量")
-            updateNotification("代理已连接 · 仅 HyperCat AI 流量经过代理")
+            val scopeLabel = when (trafficMode) {
+                ProxyTrafficMode.HYPERCAT_ONLY -> "仅 HyperCat AI"
+                ProxyTrafficMode.SELECTED_APPS -> "HyperCat AI + ${selectedPackages.size} 个指定应用"
+                ProxyTrafficMode.ALL_APPS -> "全部应用"
+            }
+            ProxyRuntimeStore.update(this, ProxyRuntimeStatus.CONNECTED, "代理已启动 · 流量范围：$scopeLabel")
+            updateNotification("代理已连接 · $scopeLabel 经过代理")
         } catch (error: Throwable) {
             Log.e(TAG, "Failed to start mihomo VPN at stage=$stage", error)
             runCatching { if (MihomoNativeBridge.isLoaded()) MihomoNativeBridge.stopTun() }
