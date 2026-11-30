@@ -129,14 +129,14 @@ object AgentDeviceTools {
 
     fun normalizedDeviceCommand(text: String): String? {
         val value = text.trim()
-            .replace(Regex("^[，,。.!！?？\\s]*(?:请问|麻烦|请帮我|帮我|请|麻烦帮我)"), "")
+            .replace(Regex("^[，,。.!！?？\\s]*(?:请问|麻烦帮我|请帮我|帮我|麻烦|请)+"), "")
             .replace(Regex("[，。！？、,.!?；;]+$"), "")
             .trim()
         val lower = value.lowercase(Locale.ROOT)
         return when {
             value.contains("返回上一页") || value == "返回" || value == "后退" || value.contains("返回上一级") ||
                 value.contains("关闭当前页面") || value.contains("退出当前页面") -> "返回"
-            value.contains("回到桌面") || value.contains("返回桌面") || value == "主页" || value.contains("返回主屏") ||
+            value.contains("回到桌面") || value.contains("返回桌面") || value == "主页" || value.contains("返回主屏") || value.contains("回到主屏幕") ||
                 lower in setOf("home", "go_home") -> "回到桌面"
             value.contains("最近任务") || value.contains("多任务界面") || lower in setOf("recents", "recent_apps") -> "最近任务"
             value.contains("下拉通知栏") || value.contains("打开通知栏") || value.contains("通知中心") ||
@@ -147,7 +147,7 @@ object AgentDeviceTools {
             value.contains("向下滑动") || value.contains("向下滚动") || value == "下滑" || lower in setOf("swipe_down", "scroll_down") -> "向下滑动"
             value.contains("向左滑动") || value.contains("左滑") || lower == "swipe_left" -> "向左滑动"
             value.contains("向右滑动") || value.contains("右滑") || lower == "swipe_right" -> "向右滑动"
-            value.contains("打开系统设置") || value == "打开设置" || value == "系统设置" || lower in setOf("open_settings", "settings") -> "打开设置"
+            (value.contains("打开") && value.contains("设置")) || value == "系统设置" || lower in setOf("open_settings", "settings") -> "打开设置"
             value.contains("打开网络设置") || value.contains("打开 wifi 设置") || value.contains("打开无线网络设置") || lower in setOf("open_wifi_settings", "wifi_settings") -> "打开网络设置"
             value.contains("打开蓝牙设置") || lower in setOf("open_bluetooth_settings", "bluetooth_settings") -> "打开蓝牙设置"
             value.startsWith("点击") || value.startsWith("点按") || value.startsWith("按下") || lower.startsWith("tap:") -> value
