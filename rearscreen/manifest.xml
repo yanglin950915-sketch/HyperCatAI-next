@@ -9,20 +9,15 @@
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
-    <!-- MAML Button is the sole input owner for the deployed card. -->
     <Var name="refreshTick" expression="#second">
-        <Trigger>
-            <BinderCommand name="avatarBinder" command="refresh"/>
-        </Trigger>
+        <Trigger><BinderCommand name="avatarBinder" command="refresh"/></Trigger>
     </Var>
-
     <VariableBinders>
         <ContentProviderBinder name="avatarBinder" uriExp="@avatarUri" columns="result">
             <Variable name="resultJson" column="result" type="string"/>
             <Trigger><FunctionCommand target="parseAvatar"/></Trigger>
         </ContentProviderBinder>
     </VariableBinders>
-
     <Function name="parseAvatar">
         <VariableCommand name="avatarName" expression="jsonGetString(strToJson(@resultJson), 'avatar_name')" type="string"/>
         <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
@@ -33,22 +28,12 @@
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
         <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
     </Function>
-
-    <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
-    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html">
-    </WebView>
-
-
-    <!--
-      MAML official Button interaction. Use documented global touch_begin_* variables;
-      do not calculate custom touch timestamps or depend on the WebView JS bridge.
-      A visible pressed overlay confirms that MAML itself received the gesture.
-    -->
+    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html"/>
     <Var name="touchFeedback" type="string" expression="'触摸虚拟形象'"/>
     <Button x="0" y="0" w="#view_width" h="#view_height" interceptTouch="true">
         <Triggers>
             <Trigger action="down">
-                <VariableCommand name="touchFeedback" expression="'已按下' " type="string"/>
+                <VariableCommand name="touchFeedback" expression="'已按下'" type="string"/>
             </Trigger>
             <Trigger action="up" condition="#time_sys-#touch_begin_time }= 520">
                 <VariableCommand name="touchFeedback" expression="'长按已识别，正在联系 Agent'" type="string"/>
@@ -64,16 +49,17 @@
             </Trigger>
         </Triggers>
         <Normal>
-            <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center"
-                  color="#FFFFFF" size="24" alpha="190" textExp="@touchFeedback"/>
+            <Rectangle x="36" y="#view_height-118" w="#view_width-72" h="66" fillColor="#080B12" alpha="190" cornerRadius="16"/>
+            <Text x="52" y="#view_height-114" w="#view_width-104" h="58" align="center" alignV="center" color="#FFFFFF" size="25" textExp="@reply"/>
+            <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center" color="#FFFFFF" size="24" alpha="190" textExp="@touchFeedback"/>
         </Normal>
         <Pressed>
             <Rectangle x="0" y="0" w="#view_width" h="#view_height" fillColor="#FFFFFF" alpha="28"/>
-            <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center"
-                  color="#FFFFFF" size="24" alpha="230" text="正在接收触摸"/>
+            <Rectangle x="36" y="#view_height-118" w="#view_width-72" h="66" fillColor="#080B12" alpha="210" cornerRadius="16"/>
+            <Text x="52" y="#view_height-114" w="#view_width-104" h="58" align="center" alignV="center" color="#FFFFFF" size="25" textExp="@reply"/>
+            <Text x="0" y="#view_height-42" w="#view_width" h="36" align="center" alignV="center" color="#FFFFFF" size="24" alpha="230" text="正在接收触摸"/>
         </Pressed>
     </Button>
-
     <ExternalCommands>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
