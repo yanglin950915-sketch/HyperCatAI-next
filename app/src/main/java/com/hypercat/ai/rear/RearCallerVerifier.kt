@@ -20,6 +20,12 @@ internal object RearCallerVerifier {
     fun packagesForUid(context: Context, uid: Int): List<String> =
         if (uid >= 0) context.packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
 
+    /** Provider callers expose a UID rather than a BroadcastReceiver sender package. */
+    fun isTrustedUid(context: Context, uid: Int): Boolean {
+        if (uid < 0) return false
+        return packagesForUid(context, uid).any { it in TRUSTED_PACKAGE_CANDIDATES }
+    }
+
     fun isTrustedSender(context: Context, packageName: String?, uid: Int): Boolean {
         if (packageName.isNullOrBlank() || packageName !in TRUSTED_PACKAGE_CANDIDATES) return false
         return packageName in packagesForUid(context, uid)
