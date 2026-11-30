@@ -49,7 +49,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 
 1. **MAML 触摸识别**：官方 MAML Button 的 down/up 事件与全局触摸时间变量用于轻触/长按判定；全屏 Button 截获触摸，因此 WebView 不会同时接收指针事件。MAML 卡片显示本地按压提示。
 2. **卡片向应用传递事件**：IntentCommand 发显式包限定广播；Android Receiver 仅在 API 34+ 使用系统提供的发送包名/UID 校验。ContentProvider 的读取端另用 Binder 调用 UID 校验。Theme Manager 包名仍是候选，必须通过目标机诊断记录确认，不能预设可信。
-3. **应用唤起 Agent**：Receiver → Dispatcher → WorkManager → Worker 已具备持久队列、网络约束、去重和过期结果抑制。但当前 Worker 自行请求 OpenAI 兼容 chat/completions，只复用 endpoint/model/api_key 与最近对话文本；它**尚未复用主聊天的完整 Agent 请求管线**，包括主聊天的工具调用、审批执行、记忆/知识库注入、Skill 提示和统一 turn 生命周期。因此当前只能称为“背屏基础模型回复”，不能称为完整 Agent 调度闭环。这是待修的架构缺口。
+3. **应用唤起 Agent**：Receiver → Dispatcher → WorkManager → Worker 已具备持久队列、网络约束、去重和过期结果抑制。Worker 现改为调用 `RearAgentRuntime`，通过项目统一的 `AgentOrchestrator.submit()` 建立加密 turn journal，并复用 `LocalAgentMemoryAdapter`、`LocalAgentKnowledgeAdapter`、导入 Skill 匹配器及主聊天相同的本地上下文共享开关。当前背屏 planner 仍只返回 `DirectAnswer`，**尚未接入主聊天的模型工具调用解析、工具执行器和逐项审批 UI**；因此背屏触摸/语音互动可以使用统一 Agent turn 生命周期和已授权的本地上下文，但不能宣称已具备完整手机操作或多步骤工具执行能力。
 4. **Agent 结果回传背屏**：Worker 将回复与表情/阶段写入 AvatarStateStore；Provider 输出 JSON；MAML Binder 每秒刷新一次，解析 reply/mood 并传给 Live2D renderer。卡片现在增加回复文本覆盖层；因此显示结果预计有最多约一秒的刷新延迟。实际显示仍需目标机验证。
 
 上述代码路径各有静态依据，但宿主触摸、真实广播身份、Provider 查询权限与卡片最终显示均需目标机逐段验收。APK 编译成功或静态 CI 通过，不等于闭环已验收。
