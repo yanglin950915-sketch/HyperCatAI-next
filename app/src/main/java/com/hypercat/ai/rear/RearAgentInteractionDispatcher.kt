@@ -90,7 +90,33 @@ object RearAgentInteractionDispatcher {
                 RearAgentInteractionWorker.KEY_CONVERSATION_ID to conversationId,
                 RearAgentInteractionWorker.KEY_MODEL_ID to modelId
             )).build()
-        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        // Persisting the thinking lock before enqueue avoids a fast worker racing the lock,
+        // but WorkManager initialization/enqueue can still fail (for example during app startup).
+        // Roll the lock and avatar state back in that case; otherwise the UI stays "thinking"
+        // until the 15-minute stale-lock recovery even though no worker exists.
+        val enqueueFailure = runCatching {
+            WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        }.exceptionOrNull()
+        if (enqueueFailure != null) {
+            if (thinkingPrefs.getLong("thinking_interaction_id", 0L) == interactionId) {
+                thinkingPrefs.edit()
+                    .putBoolean("is_thinking", false)
+                    .putLong("thinking_interaction_id", 0L)
+                    .apply()
+            }
+            if (dedupePrefs.getLong("active_interaction_id", 0L) == interactionId) {
+                val failed = AvatarStateStore.read(context)
+                val message = "Agent 任务未能启动，请重新触摸虚拟形象。"
+                AvatarStateStore.update(
+                    context, failed.avatarName, failed.avatarId, "sad", message,
+                    agentPhase = "failed", animationAction = "idle", expression = "sad",
+                    speaking = false, taskProgress = 0, interactionSource = "rear", eventId = eventId
+                )
+                AgentFocusNotificationManager.refreshActivePanel(context)
+            }
+            android.util.Log.e("HyperCatRearTouch", "Unable to enqueue rear Agent work", enqueueFailure)
+            return false
+        }
         return true
     }
 }
