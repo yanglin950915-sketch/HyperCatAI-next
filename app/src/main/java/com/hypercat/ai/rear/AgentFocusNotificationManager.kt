@@ -29,23 +29,53 @@ object AgentFocusNotificationManager {
     private const val ACTION_INTERACT_KEY = "miui.focus.action_interact"
     private const val ACTION_DISMISS_KEY = "miui.focus.action_dismiss"
 
+    @Synchronized
     fun showInteractionPanel(context: Context): Boolean {
         val app = context.applicationContext
+        val focusPrefs = app.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+        focusPrefs.edit().putBoolean("panel_active", true).commit()
         val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val sessionId = prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
         val modelId = prefs.getString("model", "").orEmpty()
-        return publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
+        val shown = publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
+        if (!shown) focusPrefs.edit().putBoolean("panel_active", false).commit()
+        return shown
     }
 
+    @Synchronized
     fun postAgentUpdate(context: Context, avatarName: String, reply: String, sessionId: String? = null) {
         val app = context.applicationContext
+        val focusPrefs = app.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+        // Background Agent events may update an explicitly opened panel, but may never open it.
+        if (!focusPrefs.getBoolean("panel_active", false)) return
         val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val resolvedSession = sessionId?.takeIf { it.isNotBlank() }
             ?: prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
         publish(app, avatarName.ifBlank { "HyperCat AI" }, reply, resolvedSession, prefs.getString("model", "").orEmpty())
     }
 
+    @Synchronized
+    fun refreshActivePanel(context: Context) {
+        val app = context.applicationContext
+        val focusPrefs = app.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+        if (!focusPrefs.getBoolean("panel_active", false)) return
+        val state = AvatarStateStore.read(app)
+        postAgentUpdate(app, state.avatarName, state.reply)
+    }
+
+    @Synchronized
+    fun cancel(context: Context) {
+        val prefs = context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("panel_active", false).putLong("active_action_id", 0L).commit()
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+    }
+
+    @Synchronized
     private fun publish(context: Context, title: String, content: String, sessionId: String, modelId: String): Boolean {
+        val focusPrefs = context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+        if (!focusPrefs.getBoolean("panel_active", false)) return false
+        val thinking = context.getSharedPreferences("hypercat_rear_interaction", Context.MODE_PRIVATE)
+            .getBoolean("is_thinking", false)
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
@@ -61,12 +91,11 @@ object AgentFocusNotificationManager {
         }
 
         val interactionId = System.currentTimeMillis() * 1000L + (System.nanoTime() % 1000L)
-        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
-            .edit().putLong("active_action_id", interactionId).commit()
+        focusPrefs.edit().putLong("active_action_id", interactionId).commit()
         val interactIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_INTERACT, sessionId, modelId, interactionId, 1602)
         val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, sessionId, modelId, interactionId, 1603)
         val actions = Bundle().apply {
-            putParcelable(ACTION_INTERACT_KEY, Notification.Action.Builder(
+            if (!thinking) putParcelable(ACTION_INTERACT_KEY, Notification.Action.Builder(
                 Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
             ).build())
             putParcelable(ACTION_DISMISS_KEY, Notification.Action.Builder(
@@ -95,7 +124,8 @@ object AgentFocusNotificationManager {
             !capability.focusPermissionGranted -> "应用尚未获得小米焦点通知权限"
             else -> null
         }
-        val visibleContent = fallbackReason?.let { "$content（$it，当前显示普通通知）" } ?: content
+        val panelContent = if (thinking) "Agent 正在思考，请稍候……" else content
+        val visibleContent = fallbackReason?.let { "$panelContent（$it，当前显示普通通知）" } ?: panelContent
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
             .setContentTitle(title.take(60))
@@ -103,13 +133,15 @@ object AgentFocusNotificationManager {
             .setStyle(Notification.BigTextStyle().bigText(visibleContent.take(400)))
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(true)
+            .setTimeoutAfter(720L * 60L * 1000L)
+            .setDeleteIntent(deletePendingIntent(context))
             .setContentIntent(openAgentPendingIntent(context))
-            .addAction(Notification.Action.Builder(
-                Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
-            ).build())
-            .addAction(Notification.Action.Builder(
-                Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
-            ).build())
+        if (!thinking) builder.addAction(Notification.Action.Builder(
+            Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
+        ).build())
+        builder.addAction(Notification.Action.Builder(
+            Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
+        ).build()
 
         if (supportsFocusPayload) {
             val imageKey = "miui.focus.pic_imageText"
@@ -139,15 +171,16 @@ object AgentFocusNotificationManager {
                     .put("colorTitle", "#FFFFFF")
                     .put("type", 2)
                 )
-                .put("hintInfo", JSONObject()
+                .put("actions", JSONArray().apply {
+                    if (!thinking) put(JSONObject().put("action", ACTION_INTERACT_KEY))
+                    put(JSONObject().put("action", ACTION_DISMISS_KEY))
+                })
+            if (!thinking) {
+                paramV2.put("hintInfo", JSONObject()
                     .put("type", 1)
                     .put("title", "点按和我互动")
-                    .put("actionInfo", JSONObject().put("action", ACTION_INTERACT_KEY))
-                )
-                .put("actions", JSONArray()
-                    .put(JSONObject().put("action", ACTION_INTERACT_KEY))
-                    .put(JSONObject().put("action", ACTION_DISMISS_KEY))
-                )
+                    .put("actionInfo", JSONObject().put("action", ACTION_INTERACT_KEY)))
+            }
             if (supportsSuperIsland) {
                 paramV2
                     .put("islandFirstFloat", true)
@@ -182,10 +215,13 @@ object AgentFocusNotificationManager {
         return true
     }
 
-    fun cancel(context: Context) {
-        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
-            .edit().putLong("active_action_id", 0L).commit()
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+    private fun deletePendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, FocusNotificationActionReceiver::class.java).apply {
+            action = FocusNotificationActionReceiver.ACTION_DISMISSED
+            data = Uri.parse("hypercat://focus/dismissed")
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        }
+        return PendingIntent.getBroadcast(context, 1604, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun openAgentPendingIntent(context: Context): PendingIntent {
