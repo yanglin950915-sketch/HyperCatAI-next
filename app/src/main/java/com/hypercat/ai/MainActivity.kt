@@ -1742,7 +1742,7 @@ private fun HyperCatApp() {
         // main screen's transient Compose-only avatarMood value.
         val sharedExpression = when {
             isThinking -> "thinking"
-            avatarMood == "thinking" -> "happy"
+            avatarMood == "thinking" -> "thinking"
             avatarMood in setOf("happy", "curious", "sleepy", "sad", "surprised", "angry", "shy") -> avatarMood
             else -> "normal"
         }
@@ -5469,6 +5469,10 @@ private fun AvatarSettingsPage(
     var nameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
     val selected = characters[selectedIndex]
+    val rearCharacters = Live2DModelStore.rearCharacters
+    var selectedRearIndex by rememberSaveable {
+        mutableIntStateOf(rearCharacters.indexOfFirst { it.id == Live2DModelStore.currentRear(context).id }.coerceAtLeast(0))
+    }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -5582,29 +5586,7 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, selected.first)
                     onAvatarIdChange(selected.first)
                     onAvatarNameChange(nameDraft.trim().ifBlank { selected.second })
-                    if (rearAvatarEnabled) {
-                        Live2DModelStore.selectRear(context, selected.first)
-                        AvatarStateStore.update(context, nameDraft.trim().ifBlank { selected.second }, selected.first, avatarMood, avatarInteractionReply)
-                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                        val cardId = prefs.getString("rear_deployed_card_id", null)
-                        if (cardId.isNullOrBlank()) {
-                            Toast.makeText(context, "主屏形象已保存。请先重新开启背屏投放并选择一次目标卡片，之后将自动替换该卡片。", Toast.LENGTH_LONG).show()
-                        } else {
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                runCatching {
-                                    val card = withContext(Dispatchers.IO) {
-                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                            ?: error("找不到上次投放的背屏卡片，请重新开启背屏投放")
-                                    }
-                                    RearProjectionController.deploy(context, card)
-                                }.onSuccess { message ->
-                                    Toast.makeText(context, "背屏卡片已更新，请到手机系统设置重新应用。", Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "背屏卡片自动更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    }
+
                 }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text("保存虚拟形象")
                 }
@@ -5641,6 +5623,31 @@ private fun AvatarSettingsPage(
                         Text(if (rearAvatarEnabled) "已开启" else "关闭状态 · 不影响主屏虚拟形象", color = Muted, fontSize = 11.sp)
                     }
                     HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
+                }
+                Text("背屏独立虚拟形象", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                Text("与应用内角色分别选择、分别加载；修改后重新投放卡片生效", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp))
+                rearCharacters.chunked(2).forEach { rowModels ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowModels.forEach { rearModel ->
+                            val isSelected = rearCharacters[selectedRearIndex].id == rearModel.id
+                            Surface(
+                                color = if (isSelected) Cyan.copy(alpha = 0.12f) else Panel2,
+                                shape = RoundedCornerShape(12.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Cyan else GlassBorder),
+                                modifier = Modifier.weight(1f).clickable {
+                                    Live2DModelStore.selectRear(context, rearModel.id)
+                                    selectedRearIndex = rearCharacters.indexOfFirst { it.id == rearModel.id }.coerceAtLeast(0)
+                                    Toast.makeText(context, "背屏角色已单独保存；请重新投放卡片以更新资源", Toast.LENGTH_SHORT).show()
+                                }
+                            ) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                    Text(rearModel.displayName, color = if (isSelected) Cyan else MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (isSelected) "当前背屏角色" else "选择此角色", color = Muted, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        if (rowModels.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
                 AvatarColorEditor(
                     title = "背屏虚拟形象背景颜色",
