@@ -593,11 +593,7 @@ private fun createAgentPlanRunner(
     ),
     postconditionVerifiers = mapOf(
         "create_reminder" to { args, output -> AgentBuiltInTools.verify(context, "create_reminder", args, output) },
-        "device_action" to { args, output ->
-            output.startsWith("已执行手机操作：") &&
-                AgentDeviceTools.normalizedDeviceCommand(args.optString("command"))
-                    ?.let(HyperCatAccessibilityService::verifyLastAction) == true
-        }
+        "device_action" to { args, output -> AgentDeviceTools.verifyDeviceAction(args.optString("command"), output) }
     )
 )
 
