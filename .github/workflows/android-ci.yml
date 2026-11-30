@@ -61,8 +61,8 @@ jobs:
           worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
           receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
           assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
-          assert "return try" in runtime, "rear Agent planner must return its model result"
           runtime = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentRuntime.kt").read_text(encoding="utf-8")
+          assert "return try" in runtime, "rear Agent planner must return its model result"
           assert "AgentOrchestrator" in runtime and "orchestrator.submit" in runtime, "rear interaction must enter the unified Agent turn lifecycle"
           assert "LocalAgentMemoryAdapter" in runtime and "LocalAgentKnowledgeAdapter" in runtime, "rear runtime must reuse local memory and knowledge adapters"
           assert "agent_local_context_to_model" in runtime, "rear runtime must honor the local-context sharing preference"
