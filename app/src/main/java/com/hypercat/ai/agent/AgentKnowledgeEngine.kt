@@ -123,7 +123,7 @@ class AgentKnowledgeEngine(context: Context) {
                 ?: return@mapNotNull null
             val content = runCatching { AgentLocalVault.decrypt(item.encryptedBody) }.getOrNull()
                 ?: return@mapNotNull null
-            AgentKnowledgeDocument(item.id, title, content, item.source,
+            AgentKnowledgeDocument(item.id, title, content.take(600), item.source,
                 AgentKnowledgeSourceType.entries.firstOrNull { it.key == item.sourceType } ?: AgentKnowledgeSourceType.IMPORTED_TEXT,
                 item.updatedAt)
         }
