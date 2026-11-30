@@ -28,12 +28,12 @@ object AgentFocusNotificationManager {
     private const val ACTION_INTERACT_KEY = "miui.focus.action_interact"
     private const val ACTION_DISMISS_KEY = "miui.focus.action_dismiss"
 
-    fun showInteractionPanel(context: Context) {
+    fun showInteractionPanel(context: Context): Boolean {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
         val sessionId = prefs.getString("current_session_title", "").orEmpty().ifBlank { "背屏互动" }
         val modelId = prefs.getString("model", "").orEmpty()
-        publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
+        return publish(app, "准备好和你互动啦", "点按「和我互动」即可唤起 Agent。", sessionId, modelId)
     }
 
     fun postAgentUpdate(context: Context, avatarName: String, reply: String, sessionId: String? = null) {
@@ -44,11 +44,11 @@ object AgentFocusNotificationManager {
         publish(app, avatarName.ifBlank { "HyperCat AI" }, reply, resolvedSession, prefs.getString("model", "").orEmpty())
     }
 
-    private fun publish(context: Context, title: String, content: String, sessionId: String, modelId: String) {
+    private fun publish(context: Context, title: String, content: String, sessionId: String, modelId: String): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        ) return false
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -153,6 +153,7 @@ object AgentFocusNotificationManager {
         // Reuse one notification ID so Agent state/replies update the same panel.
         // Xiaomi documents 720 minutes for notification timeout and 3600 seconds for island timeout.
         manager.notify(NOTIFICATION_ID, notification)
+        return true
     }
 
     fun cancel(context: Context) {
