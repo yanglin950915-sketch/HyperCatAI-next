@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.165** |
-| versionCode | **176** |
+| 最新版本 | **0.9.167（开发中）** |
+| versionCode | **186** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -57,6 +57,14 @@
 - 闹钟、日历等操作通过 Android 系统界面交由用户确认。
 - 可选接入 Android 无障碍服务以支持相应的手机操作；必须由用户在系统设置中主动启用。
 - 位置、麦克风、摄像头等权限按功能需要申请，未获授权时不会执行对应操作。
+
+### Clash / Mihomo 应用代理
+
+- 内置 Mihomo VPN 内核，支持 Clash/Mihomo YAML 订阅、代理组和节点选择。
+- 流量范围支持「仅 HyperCat AI」「全部应用」「指定应用」三种模式。
+- 指定应用模式通过 Android 已安装应用启动器列表选择应用，并始终保留 HyperCat AI 自身的模型/API 流量。
+- 修改流量范围后需保存并重新启动 VPN 隧道；具体路由范围由 Android `VpnService.Builder` 的应用允许列表控制。
+- 应用范围功能已加入开发分支，仍需通过 CI 构建及目标手机实测确认。
 
 ### 国内网页搜索服务
 
