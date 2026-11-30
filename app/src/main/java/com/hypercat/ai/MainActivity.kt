@@ -1736,14 +1736,36 @@ private fun HyperCatApp() {
         if (isThinking) avatarMood = "thinking"
     }
 
-    LaunchedEffect(avatarName, avatarId, avatarMood, avatarReply) {
-        // This effect only mirrors local presentation state. It must never manufacture
-        // an interaction event or carry a previous interaction's userText marker forward.
-        // Genuine user/rear-screen interactions are written by RearAgentInteractionWorker.
+    LaunchedEffect(avatarName, avatarId, avatarMood, avatarReply, isThinking) {
+        // Mirror the actual Agent lifecycle into the shared rear-avatar state.
+        // The rear Live2D host consumes expression/agentPhase rather than the
+        // main screen's transient Compose-only avatarMood value.
+        val sharedExpression = when {
+            isThinking -> "thinking"
+            avatarMood == "thinking" -> "happy"
+            avatarMood in setOf("happy", "curious", "sleepy", "sad", "surprised", "angry", "shy") -> avatarMood
+            else -> "normal"
+        }
+        val sharedPhase = when {
+            isThinking -> "thinking"
+            avatarReply.isNotBlank() -> "completed"
+            else -> "idle"
+        }
+        val sharedAction = when (sharedExpression) {
+            "thinking" -> "thinking"
+            "sleepy" -> "sleepy"
+            "curious" -> "curious"
+            "sad" -> "error"
+            "happy", "surprised", "angry", "shy" -> "reply"
+            else -> "idle"
+        }
         AvatarStateStore.update(
             context, avatarName, avatarId, avatarMood, avatarReply,
             userText = "",
-            updatedAt = rearAvatarState.updatedAt
+            updatedAt = rearAvatarState.updatedAt,
+            agentPhase = sharedPhase,
+            animationAction = sharedAction,
+            expression = sharedExpression
         )
     }
 
