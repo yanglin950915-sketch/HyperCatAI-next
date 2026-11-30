@@ -34,6 +34,8 @@ jobs:
           assert "sentFromPackage" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8"), "receiver must use OS-authenticated sender package"
           assert "isTrustedSender(context, senderPackage, senderUid)" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8"), "receiver must verify exact package and UID together"
           assert "fun isTrustedUid(context: Context, uid: Int)" in verifier, "ContentProvider UID verifier missing"
+          assert "textExp=\"@reply\"" in manifest.read_text(encoding="utf-8"), "MAML rear card must visibly render the latest Agent reply"
+          assert "agent_phase" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "Agent phase must be exposed to rear MAML state"
           assert "RearCallerVerifier.isTrustedUid(appContext, Binder.getCallingUid())" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "provider must authenticate the querying UID"
           assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
           assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
