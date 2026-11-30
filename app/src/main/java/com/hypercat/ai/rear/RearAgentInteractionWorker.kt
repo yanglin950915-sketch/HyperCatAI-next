@@ -25,15 +25,31 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
         val endpoint = prefs.getString("endpoint", "").orEmpty().trim()
         val model = prefs.getString("model", "").orEmpty().trim()
         val apiKey = prefs.getString("api_key", "").orEmpty()
+        val requestedModel = inputData.getString(KEY_MODEL_ID).orEmpty()
+        if (requestedModel.isNotBlank() && model.isNotBlank() && requestedModel != model) {
+            if (isLatestInteraction()) {
+                val current = AvatarStateStore.read(applicationContext)
+                val message = "模型配置已更改，请重新唤起背屏交互面板。"
+                AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, "curious", message,
+                    agentPhase = "configuration_changed", expression = "curious", interactionSource = "rear",
+                    eventId = "rear-$interactionId")
+                AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, message,
+                    inputData.getString(KEY_CONVERSATION_ID))
+            }
+            return@withContext Result.success()
+        }
         if (endpoint.isBlank() || model.isBlank()) {
             if (isLatestInteraction()) {
                 val current = AvatarStateStore.read(applicationContext)
+                val message = "请先在主屏配置 Agent 模型，我就能回答你啦。"
                 AvatarStateStore.update(
                     applicationContext, current.avatarName, current.avatarId, "sad",
-                    "请先在主屏配置 Agent 模型，我就能回答你啦。", userText = eventPrompt.orEmpty(),
+                    message, userText = eventPrompt.orEmpty(),
                     agentPhase = "configuration_required", animationAction = "idle",
                     expression = "sad", interactionSource = "rear", eventId = "rear-$interactionId"
                 )
+                AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, message,
+                    inputData.getString(KEY_CONVERSATION_ID))
             }
             return@withContext Result.success()
         }
@@ -84,6 +100,8 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
                 speaking = false, taskProgress = 0, interactionSource = "rear",
                 eventId = "rear-$interactionId"
             )
+            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName,
+                "刚才没能连接到 Agent，请稍后再试。", inputData.getString(KEY_CONVERSATION_ID))
             Result.success()
         }
     }
@@ -116,5 +134,6 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
         const val KEY_USER_TEXT = "rear_interaction_user_text"
         const val KEY_INTERACTION_ID = "rear_interaction_id"
         const val KEY_CONVERSATION_ID = "rear_conversation_id"
+        const val KEY_MODEL_ID = "rear_model_id"
     }
 }
