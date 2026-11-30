@@ -26,6 +26,7 @@ class HyperCatAccessibilityService : AccessibilityService() {
             command.startsWith("点击") -> clickText(command.removePrefix("点击").trim())
             command.startsWith("点按") -> clickText(command.removePrefix("点按").trim())
             command.startsWith("按下") -> clickText(command.removePrefix("按下").trim())
+            command.startsWith("tap:", ignoreCase = true) -> clickText(command.substringAfter(":").trim())
             else -> false
         }
     }
