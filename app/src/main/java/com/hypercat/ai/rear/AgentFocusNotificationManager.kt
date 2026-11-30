@@ -156,6 +156,8 @@ object AgentFocusNotificationManager {
     }
 
     fun cancel(context: Context) {
+        context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE)
+            .edit().putLong("active_action_id", 0L).commit()
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
     }
 
