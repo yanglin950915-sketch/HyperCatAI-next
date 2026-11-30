@@ -579,6 +579,7 @@ private fun createAgentPlanRunner(
         "weather_query" to { args -> AgentBuiltInTools.execute(context, "weather_query", args) },
         "web_search" to { args -> AgentBuiltInTools.execute(context, "web_search", args) },
         "knowledge_search" to { args -> AgentBuiltInTools.execute(context, "knowledge_search", args) },
+        "agent_config_read" to { args -> AgentBuiltInTools.execute(context, "agent_config_read", args) },
         "file_search" to { args -> AgentBuiltInTools.execute(context, "file_search", args) },
         "create_reminder" to { args -> AgentBuiltInTools.execute(context, "create_reminder", args) },
         "device_action" to { args ->
@@ -2288,7 +2289,7 @@ private fun HyperCatApp() {
                             modifier = drawerModifier,
                             savedNotes = savedNotes,
                             onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
-                            onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
+                            onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                              avatarName = avatarName,
@@ -5675,6 +5676,7 @@ private fun SettingsPage(
     var knowledgeStatus by rememberSaveable { mutableStateOf("支持导入 TXT、Markdown、JSON 和 CSV 文本资料") }
     var embeddingModelStatus by rememberSaveable { mutableStateOf("尚未安装多语言 Embedding 模型；当前使用关键词与 n-gram 备用检索") }
     var knowledgeHits by remember { mutableStateOf(emptyList<AgentKnowledgeHit>()) }
+    var knowledgeDocuments by remember { mutableStateOf(emptyList<AgentKnowledgeDocument>()) }
     var memoryDraft by rememberSaveable { mutableStateOf("") }
     var showTaskDialog by rememberSaveable { mutableStateOf(false) }
     var showSecurityDetail by rememberSaveable { mutableStateOf(false) }
@@ -5692,6 +5694,11 @@ private fun SettingsPage(
     val localKnowledgeEngine = remember { AgentKnowledgeEngine(context) }
     val knowledgeDocumentParser = remember { AgentDocumentParser(context) }
     val knowledgeImportScope = rememberCoroutineScope()
+    fun refreshKnowledgeDocuments() {
+        knowledgeImportScope.launch {
+            knowledgeDocuments = withContext(Dispatchers.IO) { runCatching { localKnowledgeEngine.documents() }.getOrDefault(emptyList()) }
+        }
+    }
     var profileName by rememberSaveable { mutableStateOf("") }
     var profileRealtimeEndpoint by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_endpoint", "") ?: "") }
     var profileRealtimeProtocol by rememberSaveable { mutableStateOf(context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).getString("active_realtime_protocol", "none") ?: "none") }
@@ -5786,6 +5793,7 @@ private fun SettingsPage(
                     withContext(Dispatchers.Main.immediate) {
                         knowledgeStatus = "已加密保存：${parsed.title}（${parsed.text.length} 字符，${parsed.pageOrSectionCount} 页/节）"
                         knowledgeHits = emptyList()
+                        refreshKnowledgeDocuments()
                     }
                 }.onFailure { error ->
                     withContext(Dispatchers.Main.immediate) {
@@ -6310,7 +6318,7 @@ private fun SettingsPage(
             }
             Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
             SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
-            SettingsAction("▣", "本地知识库", "导入资料并在后续对话中按问题检索") { knowledgeQuery = ""; knowledgeHits = emptyList(); showKnowledgeDialog = true }
+            SettingsAction("▣", "本地知识库", "导入、检索、浏览和删除本地资料") { knowledgeQuery = ""; knowledgeHits = emptyList(); refreshKnowledgeDocuments(); showKnowledgeDialog = true }
             SettingsAction("⚙", "Android 系统权限", "管理位置、麦克风、相机、通知等系统权限") {
                 runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
@@ -6381,6 +6389,37 @@ private fun SettingsPage(
                     ))
                 }, modifier = Modifier.fillMaxWidth()) { Text("从手机文件导入资料") }
                 Text(knowledgeStatus, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("已导入资料 · ${knowledgeDocuments.size}", color = MainText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    HyperCatTextButton(onClick = { refreshKnowledgeDocuments() }) { Text("刷新") }
+                    if (knowledgeDocuments.isNotEmpty()) HyperCatTextButton(onClick = {
+                        knowledgeImportScope.launch {
+                            val removed = withContext(Dispatchers.IO) { localKnowledgeEngine.clearAll() }
+                            knowledgeDocuments = emptyList()
+                            knowledgeHits = emptyList()
+                            knowledgeStatus = "已清空知识库，共删除 $removed 份资料"
+                        }
+                    }) { Text("清空全部", color = Color(0xFFE07878)) }
+                }
+                if (knowledgeDocuments.isEmpty()) {
+                    Text("暂无已导入资料。导入后可在这里直接管理和删除，不必先搜索。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 6.dp))
+                } else knowledgeDocuments.forEach { document ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(document.title, color = MainText, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+                            Text("${document.sourceType.name} · ${document.content.length} 字符", color = Muted, fontSize = 9.sp)
+                        }
+                        HyperCatTextButton(onClick = {
+                            val removed = localKnowledgeEngine.remove(document.id)
+                            if (removed) {
+                                knowledgeDocuments = knowledgeDocuments.filterNot { it.id == document.id }
+                                knowledgeHits = knowledgeHits.filterNot { it.documentId == document.id }
+                                knowledgeStatus = "已删除资料：${document.title}"
+                            } else knowledgeStatus = "删除失败：资料可能已不存在，请刷新列表"
+                        }) { Text("删除", color = Color(0xFFE07878)) }
+                    }
+                    Divider(color = GlassBorder.copy(alpha = .35f))
+                }
                 Divider(color = GlassBorder)
                 OutlinedTextField(
                     value = knowledgeQuery,
@@ -6410,6 +6449,7 @@ private fun SettingsPage(
                             HyperCatTextButton(onClick = {
                                 localKnowledgeEngine.remove(hit.documentId)
                                 knowledgeHits = knowledgeHits.filterNot { it.documentId == hit.documentId }
+                                knowledgeDocuments = knowledgeDocuments.filterNot { it.id == hit.documentId }
                                 knowledgeStatus = "已从本地知识库删除：${hit.title}"
                             }) { Text("删除", color = Color(0xFFE07878)) }
                         }
