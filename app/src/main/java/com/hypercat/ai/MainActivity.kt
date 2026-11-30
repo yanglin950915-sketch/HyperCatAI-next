@@ -1862,6 +1862,8 @@ private fun HyperCatApp() {
                     onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "小橘" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
                     modelProfiles = modelProfiles.toList(), ttsProfiles = ttsProfiles.toList(), activeModel = model.ifBlank { "未选择模型" },
                     onSelectModel = { p -> provider=p.provider; endpoint=p.endpoint; model=p.model; apiKey=p.apiKey; saved=true; chatPrefs.edit().putString("provider",provider).putString("endpoint",endpoint).putString("model",model).putString("api_key",apiKey).putString("active_realtime_protocol",p.realtimeProtocol).putString("active_realtime_endpoint",p.realtimeEndpoint).apply() },
+                    onAddModelProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0, p); val a = org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name", x.name).put("provider", x.provider).put("endpoint", x.endpoint).put("model", x.model).put("apiKey", x.apiKey).put("realtimeProtocol", x.realtimeProtocol).put("realtimeEndpoint", x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles", a.toString()).apply() },
+                    onDeleteModelProfile = { p -> modelProfiles.removeAll { it.name == p.name }; val a = org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name", x.name).put("provider", x.provider).put("endpoint", x.endpoint).put("model", x.model).put("apiKey", x.apiKey).put("realtimeProtocol", x.realtimeProtocol).put("realtimeEndpoint", x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles", a.toString()).apply() },
                     savedNotes = savedNotes, onSaveNote = { note ->
                         savedNotes = (listOf(note) + savedNotes).distinct().take(100)
                         chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply()
@@ -2864,7 +2866,7 @@ private fun buildSelectableMarkdown(source: String, textColor: Color): android.t
 @Composable
 private fun ChatPage(
     ttsReady: Boolean, onTtsReady: (Boolean) -> Unit, systemTtsFallbackEnabled: Boolean,
-    modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, avatarInteractionReply: String, avatarInteractionReplyId: Long, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
+    modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, avatarInteractionReply: String, avatarInteractionReplyId: Long, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, onAddModelProfile: (ModelProfile) -> Unit, onDeleteModelProfile: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
     openSettings: () -> Unit, configured: Boolean, avatarName: String, avatarId: String,
@@ -3120,6 +3122,9 @@ private fun ChatPage(
     var recentQuery by remember { mutableStateOf("") }
     var recentSort by remember { mutableStateOf("最新") }
     var showModelPicker by remember { mutableStateOf(false) }
+    var modelPickerRenameTarget by remember { mutableStateOf<ModelProfile?>(null) }
+    var modelPickerRenameDraft by rememberSaveable { mutableStateOf("") }
+    var modelPickerDeleteTarget by remember { mutableStateOf<ModelProfile?>(null) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> selectedFiles = (selectedFiles + uris).distinct() }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> selectedFiles = (selectedFiles + uris).distinct() }
     var showComposerActions by remember { mutableStateOf(false) }
@@ -5003,7 +5008,59 @@ private fun ChatPage(
         text = { Text("确定清空当前页面的全部消息吗？此操作不会删除最近对话记录。", color = Muted) },
         confirmButton = { HyperCatTextButton(onClick = { dismissKeyboard(); (messages as? androidx.compose.runtime.snapshots.SnapshotStateList<ChatLine>)?.clear(); selectedMessageIndices = emptySet(); onClearCurrentSession(); showClear = false }) { Text("清空消息", color = Color(0xFFE57373)) } },
         dismissButton = { HyperCatTextButton(onClick = { showClear = false }) { Text("取消") } })
-    if (showModelPicker) HyperCatDialog(onDismissRequest={showModelPicker=false},title={Text("切换模型")},text={if(modelProfiles.isEmpty()) Text("请先在设置中添加推理模型",color=Muted) else Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) { modelProfiles.forEach { p -> Text("${p.name} · ${p.model}",color=MainText,modifier=Modifier.fillMaxWidth().clickable { dismissKeyboard(); onSelectModel(p);showModelPicker=false }.padding(vertical=10.dp)) } }},confirmButton={HyperCatTextButton(onClick={dismissKeyboard();showModelPicker=false;openSettings()}) { Text("管理模型") }})
+    if (showModelPicker) HyperCatDialog(
+        onDismissRequest = { showModelPicker = false },
+        title = { Text("切换模型") },
+        text = {
+            if (modelProfiles.isEmpty()) Text("请先在设置中添加推理模型", color = Muted)
+            else Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                modelProfiles.forEach { p ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable { dismissKeyboard(); onSelectModel(p); showModelPicker = false }.padding(vertical = 8.dp)) {
+                            Text(p.name, color = MainText, fontSize = 13.sp)
+                            Text(p.model, color = Muted, fontSize = 10.sp)
+                            if (p.model == activeModel) Text("当前使用", color = Color(0xFF65C99A), fontSize = 10.sp)
+                        }
+                        HyperCatTextButton(onClick = { modelPickerRenameTarget = p; modelPickerRenameDraft = p.name }) { Text("改名", color = Cyan, fontSize = 11.sp) }
+                        HyperCatTextButton(onClick = { modelPickerDeleteTarget = p }) { Text("删除", color = Color(0xFFE57373), fontSize = 11.sp) }
+                    }
+                    Divider(color = GlassBorder.copy(alpha = .4f))
+                }
+            }
+        },
+        confirmButton = { HyperCatTextButton(onClick = { dismissKeyboard(); showModelPicker = false; openSettings() }) { Text("完整管理") } }
+    )
+    modelPickerRenameTarget?.let { target ->
+        HyperCatDialog(
+            onDismissRequest = { modelPickerRenameTarget = null },
+            title = { Text("修改模型名称") },
+            text = { OutlinedTextField(value = modelPickerRenameDraft, onValueChange = { modelPickerRenameDraft = it.take(32) }, singleLine = true, label = { Text("显示名称") }) },
+            confirmButton = { HyperCatTextButton(onClick = {
+                val newName = modelPickerRenameDraft.trim()
+                if (newName.isNotBlank() && modelProfiles.none { it.name == newName && it.name != target.name }) {
+                    val updated = target.copy(name = newName)
+                    onDeleteModelProfile(target)
+                    onAddModelProfile(updated)
+                    if (target.model == activeModel) onSelectModel(updated)
+                    modelPickerRenameTarget = null
+                }
+            }) { Text("保存") } },
+            dismissButton = { HyperCatTextButton(onClick = { modelPickerRenameTarget = null }) { Text("取消") } }
+        )
+    }
+    modelPickerDeleteTarget?.let { target ->
+        HyperCatDialog(
+            onDismissRequest = { modelPickerDeleteTarget = null },
+            title = { Text("删除模型") },
+            text = { Text("确定删除「${target.name}」吗？此操作无法撤销。", color = Muted) },
+            confirmButton = { HyperCatTextButton(onClick = {
+                onDeleteModelProfile(target)
+                if (target.model == activeModel) modelProfiles.firstOrNull { it.name != target.name }?.let(onSelectModel)
+                modelPickerDeleteTarget = null
+            }) { Text("确认删除", color = Color(0xFFE57373)) } },
+            dismissButton = { HyperCatTextButton(onClick = { modelPickerDeleteTarget = null }) { Text("取消") } }
+        )
+    }
     if (showCallInfo) Dialog(
         onDismissRequest = {
             endCall()
