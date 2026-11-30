@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -22,6 +25,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +63,9 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
     var hasProfile by remember { mutableStateOf(ProxyProfileStore.hasProfile(context)) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var trafficMode by remember { mutableStateOf(ProxyTrafficScopeStore.mode(context)) }
+    var selectedPackages by remember { mutableStateOf(ProxyTrafficScopeStore.selectedPackages(context)) }
+    val installedApps = remember(context) { ProxyTrafficScopeStore.launchableApps(context) }
 
     val vpnConsentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -218,11 +231,80 @@ fun MihomoProxySettingsPage(modifier: Modifier = Modifier) {
 
         Text("流量范围", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "启用后只将 HyperCat AI 自身的网络流量送入 VPN 隧道，手机其他应用保持原网络。模型 API、Agent 网页搜索、网页读取及应用内 WebSocket 请求会随系统网络路由经过 Mihomo。",
+            "选择哪些应用的网络流量经过 Mihomo。更改后请保存；如果代理正在运行，需要断开并重新启动才能应用新范围。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             lineHeight = 16.sp
         )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { trafficMode = ProxyTrafficMode.HYPERCAT_ONLY }) {
+                RadioButton(selected = trafficMode == ProxyTrafficMode.HYPERCAT_ONLY, onClick = { trafficMode = ProxyTrafficMode.HYPERCAT_ONLY })
+                Column {
+                    Text("仅 HyperCat AI", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text("只有模型请求、Agent 搜索和应用内网络走代理。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { trafficMode = ProxyTrafficMode.ALL_APPS }) {
+                RadioButton(selected = trafficMode == ProxyTrafficMode.ALL_APPS, onClick = { trafficMode = ProxyTrafficMode.ALL_APPS })
+                Column {
+                    Text("全部应用", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text("手机应用流量均经过 VPN/Mihomo。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { trafficMode = ProxyTrafficMode.SELECTED_APPS }) {
+                RadioButton(selected = trafficMode == ProxyTrafficMode.SELECTED_APPS, onClick = { trafficMode = ProxyTrafficMode.SELECTED_APPS })
+                Column {
+                    Text("指定应用", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text("HyperCat AI 始终包含在内，另外勾选需要代理的应用。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (trafficMode == ProxyTrafficMode.SELECTED_APPS) {
+            Text("选择需要代理的应用（${selectedPackages.size}）", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                installedApps.forEach { app ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selectedPackages = if (selectedPackages.contains(app.packageName)) selectedPackages - app.packageName
+                            else selectedPackages + app.packageName
+                        }.padding(vertical = 4.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val iconBitmap = remember(app.packageName) { app.icon.toBitmap(48, 48).asImageBitmap() }
+                        Image(bitmap = iconBitmap, contentDescription = app.label, modifier = Modifier.size(36.dp), contentScale = ContentScale.Fit)
+                        Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(app.label, fontSize = 12.sp, maxLines = 1)
+                            Text(app.packageName, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                        Checkbox(
+                            checked = selectedPackages.contains(app.packageName),
+                            onCheckedChange = { checked ->
+                                selectedPackages = if (checked) selectedPackages + app.packageName else selectedPackages - app.packageName
+                            }
+                        )
+                    }
+                }
+            }
+            if (installedApps.isEmpty()) {
+                Text("没有找到可启动的已安装应用。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Button(
+            onClick = {
+                ProxyTrafficScopeStore.save(context, trafficMode, selectedPackages)
+                message = if (isConnected) {
+                    MihomoVpnService.stop(context)
+                    "流量范围已保存。代理正在断开，请断开完成后重新启动代理，新范围才会生效。"
+                } else {
+                    "流量范围已保存，下次启动代理时生效。"
+                }
+            },
+            enabled = !busy && !isWorking,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("保存流量范围") }
         Text(
             "首次启动会弹出 Android 系统 VPN 授权窗口。代理运行期间，系统状态栏会显示 VPN 图标及持续通知。请仅导入可信服务商的订阅或配置文件。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
