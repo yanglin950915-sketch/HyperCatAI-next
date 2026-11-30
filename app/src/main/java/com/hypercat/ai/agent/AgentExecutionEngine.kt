@@ -42,7 +42,7 @@ object AgentModelToolProtocol {
                     .put("title", stringProperty("提醒标题"))
                     .put("note", stringProperty("提醒说明，可选"))
                     .put("delay_minutes", JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 525600))
-                "device_action" -> JSONObject().put("command", stringProperty("明确的手机动作，例如返回、回到桌面、下拉通知栏、打开快速设置"))
+                "device_action" -> JSONObject().put("command", stringProperty("手机动作或自然语言指令，例如返回、回到桌面、打开通知栏/快速设置/系统设置、上下左右滑动、点击或点按屏幕文字"))
                 else -> return@forEach
             }
             val required = when (tool.id) {
