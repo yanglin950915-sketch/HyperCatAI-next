@@ -72,7 +72,7 @@ jobs:
           assert "720" in focus_manager and "3600" in focus_manager and "updatable" in focus_manager, "Focus panel lifecycle settings missing"
           assert '"panel_active"' in focus_manager and 'if (!focusPrefs.getBoolean("panel_active", false)) return' in focus_manager, "Agent updates must not create a panel unless rear touch activated it"
           assert "setDeleteIntent" in focus_manager and "ACTION_DISMISSED" in focus_action_receiver, "system swipe dismissal must clear the panel-active gate"
-          assert 'if (!thinking) builder.addAction' in focus_manager and 'if (!thinking) put(JSONObject().put("action", ACTION_INTERACT_KEY))' in focus_manager, "thinking state must remove the interactive action"
+          assert 'if (!thinking) {' in focus_manager and 'builder.addAction(android.R.drawable.ic_dialog_info' in focus_manager and 'if (!thinking) put(JSONObject().put("action", ACTION_INTERACT_KEY))' in focus_manager, "thinking state must remove the interactive action"
           assert "refreshActivePanel" in worker and "releasedThinkingLock" in worker, "interaction action must be restored only after the thinking lock is released"
           assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
           runtime = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentRuntime.kt").read_text(encoding="utf-8")
