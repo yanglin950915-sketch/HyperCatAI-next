@@ -182,8 +182,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 185
-        versionName = "0.9.166"
+        versionCode = 186
+        versionName = "0.9.167"
     }
     signingConfigs {
         create("stable") {
