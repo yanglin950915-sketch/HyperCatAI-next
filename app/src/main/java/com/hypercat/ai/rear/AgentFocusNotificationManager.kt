@@ -76,8 +76,8 @@ object AgentFocusNotificationManager {
 
         val capability = AgentIslandCapability.detect(context)
         // OS capability and app authorization are separate in Xiaomi's official guide.
-        // Keep param_v2 on OS3-capable devices; filterWhenNoPermission=false lets
-        // HyperOS degrade to a normal notification when Focus permission is absent.
+        // Attach the OS2/OS3 Focus payload when its protocol is supported; add island-only
+        // fields only on OS3. filterWhenNoPermission=false requests normal-notification fallback.
         val supportsSuperIsland = capability.supportsSuperIsland
         val supportsFocusPayload = capability.supportsFocusNotification
         context.getSharedPreferences("hypercat_focus_notification", Context.MODE_PRIVATE).edit()
