@@ -32,7 +32,7 @@ data class AgentIslandCapability(
 
         private fun readSystemProperty(key: String, fallback: Boolean): Boolean = runCatching {
             val properties = Class.forName("android.os.SystemProperties")
-            val getter = properties.getDeclaredMethod("getBoolean", String::class.java, Boolean::class.javaPrimitiveType)
+            val getter = properties.getDeclaredMethod("getBoolean", String::class.java, java.lang.Boolean.TYPE)
             getter.invoke(null, key, fallback) as? Boolean ?: fallback
         }.getOrDefault(fallback)
     }
