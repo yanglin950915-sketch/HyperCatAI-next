@@ -6314,6 +6314,15 @@ private fun SettingsPage(
                 HyperCatSwitch(checked = autoReadReplies, onCheckedChange = onAutoReadReplies)
             }
             Divider(color = GlassBorder.copy(alpha = .7f), thickness = 0.6.dp)
+            SettingsAction("◉", "Agent 焦点通知", "管理 Android 通知权限；小米焦点通知需另行申请授权，超级岛模板仍在适配中") {
+                runCatching {
+                    val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure {
+                    runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            }
             SettingsAction("▤", "长期记忆管理", "查看、添加、删除或清空已保存的记忆（${savedNotes.size} 条）") { memoryDraft = ""; showMemoryDialog = true }
             SettingsAction("▣", "本地知识库", "导入、检索、浏览和删除本地资料") { knowledgeQuery = ""; knowledgeHits = emptyList(); refreshKnowledgeDocuments(); showKnowledgeDialog = true }
             SettingsAction("⚙", "Android 系统权限", "管理位置、麦克风、相机、通知等系统权限") {
