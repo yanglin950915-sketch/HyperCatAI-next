@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.159** |
-| versionCode | **176** |
+| 最新版本 | **0.9.160** |
+| versionCode | **179** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -160,6 +160,15 @@ Windows 环境使用：
 GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表示对应自动化检查通过，不替代目标设备上的安装、权限、语音和背屏实测。正式 APK 和对应版本说明统一以 [GitHub Releases](https://github.com/yanglin950915-sketch/HyperCatAI-next/releases) 页面为准。
 
 ## 版本记录
+
+### 0.9.160（开发中）
+
+- 建立背屏互动进程内事件总线，低延迟触摸事件与 WorkManager 持久化 Agent 任务分层处理。
+- 扩展共享虚拟形象状态，增加 Agent 阶段、动画动作、表情、说话状态、任务进度、互动来源和事件 ID。
+- 新增 HyperOS 焦点通知/超级岛能力检测：读取焦点通知协议版本、系统岛能力及应用焦点通知授权状态。
+- Agent 背屏回复完成后推送状态通知；支持普通 Android 通知降级，并在具备焦点通知权限时附加小米官方 `miui.focus.param` 和 Action 数据。
+- 超级岛具体大小岛模板仍需按小米模板库字段接入并在 Xiaomi 17 Pro 实机验证；CI 通过不代表已获得小米焦点通知授权或背屏上岛。
+
 
 ### 0.9.159
 
