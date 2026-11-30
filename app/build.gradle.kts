@@ -1,6 +1,9 @@
 import java.io.File
 import java.net.URL
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
 import java.security.MessageDigest
 
 plugins {
@@ -21,13 +24,14 @@ val signingKeyPassword = providers.environmentVariable("HYPERCAT_KEY_PASSWORD").
 
 val mihomoVersion = "0.3.1"
 val mihomoSha256 = "cd3dfb461d2ae46666260b38048b77a272aa58cae33db22a374b57308bab69ef"
+val mihomoRawAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.raw.aar")
 val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.aar")
 val downloadMihomo by tasks.registering {
     inputs.property("mihomoVersion", mihomoVersion)
     inputs.property("mihomoSha256", mihomoSha256)
-    outputs.file(mihomoAar)
+    outputs.file(mihomoRawAar)
     doLast {
-        val target = mihomoAar.get().asFile
+        val target = mihomoRawAar.get().asFile
         if (!target.isFile || MessageDigest.getInstance("SHA-256").digest(target.readBytes())
                 .joinToString("") { "%02x".format(it) } != mihomoSha256) {
             target.delete()
@@ -45,6 +49,54 @@ val downloadMihomo by tasks.registering {
         check(actual == mihomoSha256) {
             "libmihomo-android AAR SHA-256 mismatch: expected $mihomoSha256, got $actual"
         }
+    }
+}
+
+
+/*
+ * Kotlin 2.0 cannot read Kotlin 2.2 module metadata shipped in this AAR.
+ * The app calls the library exclusively through MihomoNativeBridge.java.
+ * Remove only compiler module-index files; keep JVM classes and native
+ * binaries unchanged.
+ */
+val prepareMihomoAar by tasks.registering {
+    inputs.file(mihomoRawAar)
+    outputs.file(mihomoAar)
+    dependsOn(downloadMihomo)
+    doLast {
+        fun stripModuleMetadata(bytes: ByteArray): ByteArray {
+            val buffer = java.io.ByteArrayOutputStream()
+            ZipInputStream(bytes.inputStream()).use { input ->
+                ZipOutputStream(buffer).use { output ->
+                    while (true) {
+                        val entry = input.nextEntry ?: break
+                        if (entry.name.endsWith(".kotlin_module")) continue
+                        output.putNextEntry(ZipEntry(entry.name))
+                        input.copyTo(output)
+                        output.closeEntry()
+                    }
+                }
+            }
+            return buffer.toByteArray()
+        }
+        val source = mihomoRawAar.get().asFile
+        val target = mihomoAar.get().asFile
+        target.parentFile.mkdirs()
+        ZipFile(source).use { aar ->
+            ZipOutputStream(target.outputStream().buffered()).use { output ->
+                val entries = aar.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.name.endsWith(".kotlin_module")) continue
+                    val bytes = aar.getInputStream(entry).use { it.readBytes() }
+                    val content = if (entry.name == "classes.jar") stripModuleMetadata(bytes) else bytes
+                    output.putNextEntry(ZipEntry(entry.name))
+                    output.write(content)
+                    output.closeEntry()
+                }
+            }
+        }
+        check(target.length() > 0L) { "Prepared mihomo AAR is empty" }
     }
 }
 
@@ -157,7 +209,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation(files(mihomoAar).builtBy(downloadMihomo))
+    implementation(files(mihomoAar).builtBy(prepareMihomoAar))
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.mediapipe:tasks-text:1.1.1")
