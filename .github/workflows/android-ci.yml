@@ -42,8 +42,11 @@ jobs:
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
-          maml_button = root.find("Button")
+          touch_layer = root.find("Layer")
+          assert touch_layer is not None and touch_layer.attrib.get("name") == "rearTouchLayer", "touch feedback layer must be promoted above the native WebView"
+          maml_button = touch_layer.find("Button")
           assert maml_button is not None and maml_button.attrib.get("interceptTouch") == "true", "MAML must own card touch input"
+          assert touch_layer.attrib.get("touchable") == "true" and touch_layer.attrib.get("interceptTouch") == "true", "top MAML layer must receive rear touch input"
           assert webview.find("Triggers") is None, "unverified WebView-to-MAML custom trigger bridge must not be used"
           button_triggers = maml_button.find("Triggers")
           assert button_triggers is not None and any(t.attrib.get("action") == "down" for t in button_triggers.findall("Trigger")), "MAML press feedback trigger missing"
