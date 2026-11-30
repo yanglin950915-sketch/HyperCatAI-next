@@ -141,12 +141,13 @@ object AgentFocusNotificationManager {
             .setTimeoutAfter(720L * 60L * 1000L)
             .setDeleteIntent(deletePendingIntent(context))
             .setContentIntent(openAgentPendingIntent(context))
-        if (!thinking) builder.addAction(Notification.Action.Builder(
-            Icon.createWithResource(context, android.R.drawable.ic_dialog_info), "和我互动", interactIntent
-        ).build())
-        builder.addAction(Notification.Action.Builder(
-            Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "收起", dismissIntent
-        ).build())
+        // Use Notification.Builder's stable three-argument overload for Android's
+        // standard notification actions. Xiaomi's Focus action Bundle above still carries
+        // the Notification.Action objects required by its documented protocol.
+        if (!thinking) {
+            builder.addAction(android.R.drawable.ic_dialog_info, "和我互动", interactIntent)
+        }
+        builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "收起", dismissIntent)
 
         if (supportsFocusPayload) {
             val imageKey = "miui.focus.pic_imageText"
