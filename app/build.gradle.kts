@@ -1,6 +1,7 @@
 import java.io.File
 import java.net.URL
 import java.util.zip.ZipFile
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -17,6 +18,35 @@ val signingKeyAlias = providers.environmentVariable("HYPERCAT_KEY_ALIAS").orNull
 val signingKeyPassword = providers.environmentVariable("HYPERCAT_KEY_PASSWORD").orNull
     ?: error("Missing HYPERCAT_KEY_PASSWORD.")
 
+
+val mihomoVersion = "0.3.1"
+val mihomoSha256 = "cd3dfb461d2ae46666260b38048b77a272aa58cae33db22a374b57308bab69ef"
+val mihomoAar = layout.buildDirectory.file("libs/libmihomo-android-v$mihomoVersion.aar")
+val downloadMihomo by tasks.registering {
+    inputs.property("mihomoVersion", mihomoVersion)
+    inputs.property("mihomoSha256", mihomoSha256)
+    outputs.file(mihomoAar)
+    doLast {
+        val target = mihomoAar.get().asFile
+        if (!target.isFile || MessageDigest.getInstance("SHA-256").digest(target.readBytes())
+                .joinToString("") { "%02x".format(it) } != mihomoSha256) {
+            target.delete()
+            target.parentFile.mkdirs()
+            val url = URL("https://github.com/oviron/libmihomo-android/releases/download/v$mihomoVersion/libmihomo-android-v$mihomoVersion.aar")
+            url.openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 180_000
+            }.getInputStream().use { input ->
+                target.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+        }
+        val actual = MessageDigest.getInstance("SHA-256").digest(target.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(actual == mihomoSha256) {
+            "libmihomo-android AAR SHA-256 mismatch: expected $mihomoSha256, got $actual"
+        }
+    }
+}
 
 val builtInAvatarAssets = layout.buildDirectory.dir("generated/builtinAvatarAssets")
 val downloadBuiltInAvatar by tasks.registering {
@@ -127,6 +157,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(files(mihomoAar).builtBy(downloadMihomo))
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.mediapipe:tasks-text:1.1.1")
