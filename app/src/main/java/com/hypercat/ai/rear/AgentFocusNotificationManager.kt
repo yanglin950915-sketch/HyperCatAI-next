@@ -59,7 +59,7 @@ object AgentFocusNotificationManager {
             )
         }
 
-        val interactionId = java.util.UUID.randomUUID().toString()
+        val interactionId = System.currentTimeMillis() * 1000L + (System.nanoTime() % 1000L)
         val interactIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_INTERACT, sessionId, modelId, interactionId, 1602)
         val dismissIntent = actionPendingIntent(context, FocusNotificationActionReceiver.ACTION_DISMISS, sessionId, modelId, interactionId, 1603)
         val actions = Bundle().apply {
@@ -164,7 +164,7 @@ object AgentFocusNotificationManager {
     }
 
     private fun actionPendingIntent(
-        context: Context, action: String, sessionId: String, modelId: String, interactionId: String, requestCode: Int
+        context: Context, action: String, sessionId: String, modelId: String, interactionId: Long, requestCode: Int
     ): PendingIntent {
         val intent = Intent(context, FocusNotificationActionReceiver::class.java).apply {
             this.action = action
