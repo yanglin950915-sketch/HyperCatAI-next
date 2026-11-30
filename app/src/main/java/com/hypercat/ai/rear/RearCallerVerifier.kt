@@ -3,12 +3,13 @@ package com.hypercat.ai.rear
 import android.content.Context
 
 /**
- * Restricts exported MAML broadcasts to Theme Manager package candidates.
+ * Verifies the OS-authenticated origin of an exported MAML broadcast.
  *
- * Xiaomi's public MAML grammar documents IntentCommand broadcasts, but does not
- * document which process UID hosts a rear-screen card on every HyperOS build.
- * Never infer that SystemUI or UID 1000 is the sender. Confirm the actual sender
- * package on the target device before expanding this allowlist.
+ * The public Xiaomi MAML grammar documents broadcast emission but does not
+ * identify the host process used by every rear-display card implementation.
+ * These package names are candidates only, not a claim that the device uses
+ * either one. Add a package only after its sender identity is observed on the
+ * target device and independently confirmed.
  */
 internal object RearCallerVerifier {
     private val TRUSTED_PACKAGE_CANDIDATES = setOf(
@@ -19,6 +20,8 @@ internal object RearCallerVerifier {
     fun packagesForUid(context: Context, uid: Int): List<String> =
         if (uid >= 0) context.packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
 
-    fun isTrustedUid(context: Context, uid: Int): Boolean =
-        packagesForUid(context, uid).any { it in TRUSTED_PACKAGE_CANDIDATES }
+    fun isTrustedSender(context: Context, packageName: String?, uid: Int): Boolean {
+        if (packageName.isNullOrBlank() || packageName !in TRUSTED_PACKAGE_CANDIDATES) return false
+        return packageName in packagesForUid(context, uid)
+    }
 }
