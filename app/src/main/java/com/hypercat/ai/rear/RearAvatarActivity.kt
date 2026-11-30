@@ -361,8 +361,8 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             this, current.avatarName, current.avatarId, current.mood, current.reply,
             enabled = current.enabled, userText = current.userText,
             backgroundColor = current.backgroundColor, updatedAt = current.updatedAt,
-            agentPhase = if (speaking) "speaking" else current.agentPhase,
-            animationAction = if (speaking) "speaking" else current.animationAction,
+            agentPhase = if (speaking) "speaking" else if (current.agentPhase == "speaking") "completed" else current.agentPhase,
+            animationAction = if (speaking) "speaking" else if (current.animationAction == "speaking") "reply" else current.animationAction,
             expression = current.expression, speaking = speaking,
             taskProgress = current.taskProgress, interactionSource = current.interactionSource,
             eventId = current.eventId
