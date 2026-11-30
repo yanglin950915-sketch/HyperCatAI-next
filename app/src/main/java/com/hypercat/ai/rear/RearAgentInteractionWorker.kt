@@ -38,9 +38,10 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             return@withContext Result.success()
         }
         try {
+            val requestedSession = inputData.getString(KEY_CONVERSATION_ID).orEmpty().trim()
             val activeSession = prefs.getString("current_session_title", "").orEmpty().trim().takeIf { it.isNotBlank() }
             val recent = prefs.getString("recent_chat_titles", "").orEmpty().split("||").firstOrNull { it.isNotBlank() }
-            val title = activeSession ?: recent ?: "背屏互动"
+            val title = requestedSession.ifBlank { activeSession ?: recent ?: "背屏互动" }
             val sessionKey = "chat_session_$title"
             val history = runCatching { JSONArray(prefs.getString(sessionKey, "[]") ?: "[]") }.getOrElse { JSONArray() }
             // Route through the shared AgentOrchestrator, local memory/knowledge adapters,
@@ -70,7 +71,7 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
                 speaking = false, taskProgress = 100, interactionSource = "rear",
                 eventId = "rear-$interactionId"
             )
-            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, finalReply)
+            AgentFocusNotificationManager.postAgentUpdate(applicationContext, current.avatarName, finalReply, title)
             Result.success()
         } catch (error: Exception) {
             if (runAttemptCount < 2) return@withContext Result.retry()
@@ -114,5 +115,6 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
         const val KEY_ACTION = "rear_interaction_action"
         const val KEY_USER_TEXT = "rear_interaction_user_text"
         const val KEY_INTERACTION_ID = "rear_interaction_id"
+        const val KEY_CONVERSATION_ID = "rear_conversation_id"
     }
 }
