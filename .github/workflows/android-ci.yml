@@ -42,11 +42,10 @@ jobs:
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
-          touch_layer = root.find("Layer")
-          assert touch_layer is not None and touch_layer.attrib.get("name") == "rearTouchLayer", "touch feedback layer must be promoted above the native WebView"
-          maml_button = touch_layer.find("Button")
-          assert maml_button is not None and maml_button.attrib.get("interceptTouch") == "true", "MAML must own card touch input"
-          assert touch_layer.attrib.get("touchable") == "true" and touch_layer.attrib.get("interceptTouch") == "true", "top MAML layer must receive rear touch input"
+          # Xiaomi's public MAML grammar documents Button.interceptTouch; do not
+          # depend on an undocumented Layer wrapper or Layer-only touch attributes.
+          maml_button = root.find("Button")
+          assert maml_button is not None and maml_button.attrib.get("interceptTouch") == "true", "root MAML Button must own card touch input"
           assert webview.find("Triggers") is None, "unverified WebView-to-MAML custom trigger bridge must not be used"
           button_triggers = maml_button.find("Triggers")
           assert button_triggers is not None and any(t.attrib.get("action") == "down" for t in button_triggers.findall("Trigger")), "MAML press feedback trigger missing"
@@ -60,7 +59,9 @@ jobs:
           focus_action_receiver = Path("app/src/main/java/com/hypercat/ai/rear/FocusNotificationActionReceiver.kt").read_text(encoding="utf-8")
           assert '"miui.focus.param"' in focus_manager and '"miui.focus.actions"' in focus_manager, "Xiaomi Focus Notification protocol extras missing"
           assert "PendingIntent.getBroadcast" in focus_manager and "ACTION_INTERACT" in focus_action_receiver, "Focus actions must dispatch through an app-owned broadcast"
-          assert "supportsSuperIsland" in focus_manager and "focusPermissionGranted" in focus_manager, "Super Island must be gated by protocol and permission"
+          assert "supportsSuperIsland" in focus_manager and "focusPermissionGranted" in focus_manager, "Super Island capability and permission checks must be recorded separately"
+          assert '"filterWhenNoPermission", false' in focus_manager, "Focus notification must use documented normal-notification fallback when permission is absent"
+          assert '"islandFirstFloat", true' in focus_manager, "user-triggered Focus panel must request initial expanded state"
           assert "KEY_CONVERSATION_ID" in worker and "KEY_MODEL_ID" in worker, "focus action context must reach Agent worker"
           assert "720" in focus_manager and "3600" in focus_manager and "updatable" in focus_manager, "Focus panel lifecycle settings missing"
           assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
