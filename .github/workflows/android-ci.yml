@@ -52,9 +52,14 @@ jobs:
           assert "avatar_touch" in button_xml and "avatar_long_press" in button_xml and 'broadcast="true"' in button_xml, "MAML tap/long-press Agent actions missing"
           worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
           receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
-          assert "chat/completions" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must call the configured model and guard stale turns"
+          assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
+          runtime = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentRuntime.kt").read_text(encoding="utf-8")
+          assert "AgentOrchestrator" in runtime and "orchestrator.submit" in runtime, "rear interaction must enter the unified Agent turn lifecycle"
+          assert "LocalAgentMemoryAdapter" in runtime and "LocalAgentKnowledgeAdapter" in runtime, "rear runtime must reuse local memory and knowledge adapters"
+          assert "agent_local_context_to_model" in runtime, "rear runtime must honor the local-context sharing preference"
+          assert "chat/completions" in runtime, "rear runtime must call the configured compatible model endpoint"
           avatar_spec = Path("docs/AVATAR_ENGINE_SPEC.md").read_text(encoding="utf-8")
-          assert "尚未复用主聊天的完整 Agent 请求管线" in avatar_spec, "rear Agent integration limitation must remain explicit until unified runtime is implemented"
+          assert "尚未接入主聊天的模型工具调用解析" in avatar_spec, "remaining rear tool-execution limitation must stay explicit"
           dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
           assert "enqueueUniqueWork" in dispatcher and "RearAgentInteractionWorker" in dispatcher, "rear event must be queued durably"
           assert "rear_avatar_enabled" in Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8"), "rear projection preference missing"
