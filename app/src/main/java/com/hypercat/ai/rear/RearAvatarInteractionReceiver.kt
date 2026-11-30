@@ -9,7 +9,7 @@ import android.util.Log
 /** Converts a verified native MAML rear-screen gesture into a durable Agent interaction. */
 class RearAvatarInteractionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val actionName = intent.getStringExtra(EXTRA_ACTION).orEmpty()
+        val action = intent.getStringExtra(EXTRA_ACTION).orEmpty()
         if (intent.action !in setOf(ACTION_AVATAR_INTERACTION, ACTION_PET_INTERACTION, ACTION_MEDIA_CONTROL)) {
             record(context, "ignored_action", "unexpected=${intent.action}")
             return
@@ -17,27 +17,27 @@ class RearAvatarInteractionReceiver : BroadcastReceiver() {
         // Android 14+ exposes the OS-authenticated broadcast sender UID. Older releases
         // cannot safely authenticate this exported MAML broadcast and remain fail-closed.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            record(context, "rejected_unsupported_api", "api=${Build.VERSION.SDK_INT}; action=$actionName")
+            record(context, "rejected_unsupported_api", "api=${Build.VERSION.SDK_INT}; action=$action")
             return
         }
         val senderUid = sentFromUid
         val packages = RearCallerVerifier.packagesForUid(context, senderUid)
         if (!RearCallerVerifier.isTrustedUid(context, senderUid)) {
-            record(context, "rejected_untrusted_sender", "uid=$senderUid packages=${packages.joinToString()}; action=$actionName")
+            record(context, "rejected_untrusted_sender", "uid=$senderUid packages=${packages.joinToString()}; action=$action")
             return
         }
-        if (actionName in MEDIA_ACTIONS) {
-            com.hypercat.ai.avatar.AvatarDeviceStateStore.handleMediaAction(context, actionName)
-            record(context, "media_action_accepted", actionName)
+        if (action in MEDIA_ACTIONS) {
+            com.hypercat.ai.avatar.AvatarDeviceStateStore.handleMediaAction(context, action)
+            record(context, "media_action_accepted", action)
             return
         }
-        if (actionName !in SUPPORTED_ACTIONS) {
-            record(context, "rejected_unknown_gesture", actionName)
+        if (action !in SUPPORTED_ACTIONS) {
+            record(context, "rejected_unknown_gesture", action)
             return
         }
-        val accepted = RearAgentInteractionDispatcher.enqueue(context, actionName)
+        val accepted = RearAgentInteractionDispatcher.enqueue(context, action)
         record(context, if (accepted) "gesture_enqueued" else "gesture_deduplicated_or_rejected",
-            "action=$actionName uid=$senderUid packages=${packages.joinToString()}")
+            "action=$action uid=$senderUid packages=${packages.joinToString()}")
     }
 
     private fun record(context: Context, status: String, detail: String) {
