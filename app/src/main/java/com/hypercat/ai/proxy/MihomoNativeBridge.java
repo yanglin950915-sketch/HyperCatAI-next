@@ -79,12 +79,12 @@ public final class MihomoNativeBridge {
         }, device, stack, address, dns, mtu);
     }
 
-    public static String getTraffic(boolean onlyStatisticsProxy) {
-        return Clash.INSTANCE.getTraffic(onlyStatisticsProxy);
+    public static String getTraffic() {
+        return Clash.INSTANCE.getTraffic();
     }
 
-    public static String getTotalTraffic(boolean onlyStatisticsProxy) {
-        return Clash.INSTANCE.getTotalTraffic(onlyStatisticsProxy);
+    public static String getTotalTraffic() {
+        return Clash.INSTANCE.getTotalTraffic();
     }
 
     public static void stopTun() {
