@@ -7,8 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** Routes rear touch and recognized speech into the configured Agent model. */
 class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
@@ -49,7 +47,7 @@ class RearAgentInteractionWorker(appContext: Context, params: WorkerParameters) 
             // Skill matcher and encrypted turn journal instead of issuing a parallel raw HTTP chat.
             val reply = RearAgentRuntime.submit(applicationContext, title, eventPrompt, sessionKey)
             val finalReply = if (action == "avatar_voice") reply else stripInteractionStageDirections(reply)
-            // APPEND_OR_REPLACE may leave an already-running worker alive; stale gestures must not mutate chat history.
+            // A worker may already be inside a blocking model request when REPLACE cancels it; stale turns must not mutate chat history.
             if (!isLatestInteraction()) return@withContext Result.success()
             history.put(JSONObject().put("text", if (action == "avatar_voice") userText else eventPrompt).put("fromUser", true).put("attachments", JSONArray()))
             history.put(JSONObject().put("text", finalReply).put("fromUser", false).put("attachments", JSONArray()))
