@@ -20,7 +20,13 @@ internal object MihomoCore {
 
     fun load(context: Context) {
         if (!MihomoNativeBridge.isLoaded()) {
-            MihomoNativeBridge.load(context.applicationInfo.nativeLibraryDir)
+            val nativeDir = File(context.applicationInfo.nativeLibraryDir)
+            val requiredLibraries = listOf("libclash.so", "libmihomo-jni.so")
+            val missingLibraries = requiredLibraries.filterNot { File(nativeDir, it).isFile }
+            check(missingLibraries.isEmpty()) {
+                "Mihomo 原生库未正确安装：${missingLibraries.joinToString()}；目录=${nativeDir.absolutePath}。请确认 APK 已启用 JNI 库解压。"
+            }
+            MihomoNativeBridge.load(nativeDir.absolutePath)
         }
         check(MihomoNativeBridge.bridgeAbi() == 3) {
             "mihomo JNI bridge ABI 不匹配"
