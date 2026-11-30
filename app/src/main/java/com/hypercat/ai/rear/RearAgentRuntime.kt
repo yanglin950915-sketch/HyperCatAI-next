@@ -104,7 +104,7 @@ internal object RearAgentRuntime {
                         .put(JSONObject().put("role", "system").put("content", system))
                         .put(JSONObject().put("role", "user").put("content", userText))
                     val connection = URL(apiUrl).openConnection() as HttpURLConnection
-                    val body = try {
+                    return try {
                         connection.requestMethod = "POST"
                         connection.connectTimeout = 15000
                         connection.readTimeout = 90000
