@@ -62,6 +62,12 @@ jobs:
           assert "supportsSuperIsland" in focus_manager and "focusPermissionGranted" in focus_manager, "Super Island capability and permission checks must be recorded separately"
           assert '"filterWhenNoPermission", false' in focus_manager, "Focus notification must use documented normal-notification fallback when permission is absent"
           assert '"islandFirstFloat", true' in focus_manager, "user-triggered Focus panel must request initial expanded state"
+          capability = Path("app/src/main/java/com/hypercat/ai/rear/AgentIslandCapability.kt").read_text(encoding="utf-8")
+          assert "protocolVersion >= 2" in capability and "supportsFocusPayload" in focus_manager, "OS2 Focus Notification payload must not be dropped"
+          assert '"ticker"' in focus_manager and '"reopen", "reopen"' in focus_manager, "OS2 ticker and cancel/reopen lifecycle fields missing"
+          dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
+          assert "is_thinking" in dispatcher and "ExistingWorkPolicy.KEEP" in dispatcher, "rear Agent interactions must be serialized while thinking"
+          assert "thinking_interaction_id" in worker and "retainThinkingLockForRetry" in worker, "rear Agent thinking lock must release on completion and survive retry"
           assert "KEY_CONVERSATION_ID" in worker and "KEY_MODEL_ID" in worker, "focus action context must reach Agent worker"
           assert "720" in focus_manager and "3600" in focus_manager and "updatable" in focus_manager, "Focus panel lifecycle settings missing"
           assert "RearAgentRuntime.submit" in worker and "KEY_INTERACTION_ID" in worker, "rear worker must use the Agent runtime and guard stale turns"
