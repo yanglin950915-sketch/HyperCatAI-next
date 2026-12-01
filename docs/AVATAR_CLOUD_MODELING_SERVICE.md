@@ -1,5 +1,8 @@
 # HyperCat AI Cloud Avatar Modeling Service
 
+> **Status: deferred.** The current product direction prioritizes the built-in local wardrobe/dress-up system. This cloud GPU architecture is retained only as a future optional advanced feature; no provider is deployed, no image upload is enabled, and no paid resource is created by this document.
+
+
 ## Decision
 
 Use a separately deployed cloud modeling service. The Android APK must not contain GPU runtimes, provider secrets, RunPod credentials, or model weights.
