@@ -5656,7 +5656,38 @@ private fun AvatarSettingsPage(
             }
         }
         if (selectedAvatarCategory == "AI 创建") {
-            AvatarWorkshopPage(Modifier.fillMaxWidth().height(680.dp))
+            AvatarWorkshopPage(
+                modifier = Modifier.fillMaxWidth().height(680.dp),
+                onSelectModel = { model ->
+                    Live2DModelStore.select(context, model.id)
+                    onAvatarIdChange(model.id)
+                    onAvatarNameChange(model.displayName)
+                    AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply)
+                    if (rearAvatarEnabled) {
+                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
+                        val cardId = prefs.getString("rear_deployed_card_id", null)
+                        if (cardId.isNullOrBlank()) {
+                            Toast.makeText(context, "主屏角色已切换；背屏首次投放后会使用该角色。", Toast.LENGTH_LONG).show()
+                        } else {
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                runCatching {
+                                    val card = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
+                                            ?: error("找不到上次投放的背屏卡片，请重新选择")
+                                    }
+                                    RearProjectionController.deploy(context, card)
+                                }.onSuccess {
+                                    Toast.makeText(context, "角色已切换，背屏卡片已重新生成，请到系统设置重新应用。", Toast.LENGTH_LONG).show()
+                                }.onFailure { error ->
+                                    Toast.makeText(context, "主屏角色已切换，背屏更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    } else {
+                        Toast.makeText(context, "已将 " + model.displayName + " 设为当前虚拟形象。", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
