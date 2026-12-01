@@ -687,7 +687,7 @@
     if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
     rearSpectrumValues = Array.isArray(d.music_spectrum) ? d.music_spectrum.slice(0,32).map(function(v){return Math.max(0,Math.min(1,Number(v)||0));}) : rearSpectrumValues;
     var setText = function(id, text) { var el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
-    setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
+    setText('status-weather', (d.weather_city ? d.weather_city + ' ' : '') + (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
     if (!rearCardConfig) {
@@ -803,6 +803,25 @@
     if (fontColor) rearCardConfig.fontColor = validHex(fontColor, CARD_DEFAULTS.fontColor);
     if (spectrumEnabled !== undefined) rearCardConfig.spectrumEnabled = Number(spectrumEnabled) !== 0;
     if (spectrumColor) rearCardConfig.spectrumColor = validHex(spectrumColor, CARD_DEFAULTS.spectrumColor);
+    applyDeviceState(initialDeviceState);
+  };
+  // Native MAML binders update the rear card directly; they do not depend on
+  // HyperCat AI being foregrounded or on its background service running.
+  window.__setWeather = function(description, temperature, city) {
+    initialDeviceState.weather = String(description || '天气暂不可用');
+    initialDeviceState.temperature = String(temperature || '');
+    initialDeviceState.weather_city = String(city || '');
+    applyDeviceState(initialDeviceState);
+  };
+  window.__setBattery = function(level, plugged) {
+    var n = Number(level);
+    if (isFinite(n) && n >= 0) initialDeviceState.battery = Math.max(0, Math.min(100, n));
+    initialDeviceState.charging = Number(plugged) > 0;
+    applyDeviceState(initialDeviceState);
+  };
+  window.__setSteps = function(count) {
+    var n = Number(count);
+    if (isFinite(n) && n >= 0) initialDeviceState.steps = Math.floor(n);
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
