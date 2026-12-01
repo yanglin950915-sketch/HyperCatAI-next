@@ -12,6 +12,14 @@
     <Var name="showSteps" type="string" expression="'true'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
+    <Var name="_rearShowWeather" type="number" expression="eval(@rearShowWeather)"/>
+    <Var name="_rearShowBattery" type="number" expression="eval(@rearShowBattery)"/>
+    <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
+    <Var name="_rearBackgroundColor" type="number" expression="eval(@rearBackgroundColor)"/>
+    <Var name="rearBackgroundHex" type="string" expression="ifelse(#_rearBackgroundColor==0,'#080B12',ifelse(#_rearBackgroundColor==1,'#000000',ifelse(#_rearBackgroundColor==2,'#14243D',ifelse(#_rearBackgroundColor==3,'#30213F',ifelse(#_rearBackgroundColor==4,'#18352F','#3A3028')))))"/>
+    <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10+#_rearBackgroundColor" threshold="1">
+        <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
+    </Var>
     <Var name="refreshTick" expression="#second">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
@@ -25,15 +33,23 @@
         </ContentProviderBinder>
     </VariableBinders>
 
+    <Function name="ApplyRearCardConfig">
+        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
+        <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
+        <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="100"/>
+    </Function>
+
     <Function name="parseAvatar">
         <VariableCommand name="avatarName" expression="jsonGetString(strToJson(@resultJson), 'avatar_name')" type="string"/>
         <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
         <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
         <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
-        <VariableCommand name="backgroundColor" expression="jsonGetString(strToJson(@resultJson), 'background_color')" type="string"/>
-        <VariableCommand name="showWeather" expression="jsonGetString(strToJson(@resultJson), 'show_weather')" type="string"/>
-        <VariableCommand name="showBattery" expression="jsonGetString(strToJson(@resultJson), 'show_battery')" type="string"/>
-        <VariableCommand name="showSteps" expression="jsonGetString(strToJson(@resultJson), 'show_steps')" type="string"/>
+        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
+        <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
+        <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
         <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
