@@ -51,6 +51,7 @@ class RearAvatarProvider : ContentProvider() {
             .put("lyrics", device.lyrics)
             .put("current_lyric", device.currentLyric)
             .put("music_beat", device.musicBeat.toDouble())
+            .put("music_spectrum", org.json.JSONArray(device.musicSpectrum))
             .toString()
     }
 
