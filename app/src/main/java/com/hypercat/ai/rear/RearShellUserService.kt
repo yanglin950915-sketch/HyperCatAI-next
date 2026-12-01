@@ -77,7 +77,7 @@ class RearShellUserService : IRearShellService.Stub() {
         if (!backup.exists()) copyAtomically(target, backup)
         else require(isMamlPackage(backup)) { "已有备份无法校验；为避免覆盖，已停止部署。" }
         copyAtomically(source, target)
-        result(true, "DEPLOYED", "已替换所选系统背屏卡片并完成原始备份。请打开系统「妙香背屏」，找到这张卡片并重新应用。")
+        result(true, "DEPLOYED", "已替换所选系统背屏卡片并完成原始备份。请打开系统「妙享背屏」，找到这张卡片并重新应用。")
     } catch (error: Exception) { result(false, "DEPLOY_FAILED", error.message ?: "部署失败") }
 
     @Synchronized override fun restoreCarrier(cardId: String, backupPath: String): String = try {
