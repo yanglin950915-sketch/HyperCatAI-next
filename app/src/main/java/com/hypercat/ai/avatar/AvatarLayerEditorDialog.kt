@@ -143,7 +143,15 @@ fun AvatarLayerEditorDialog(
                 LazyColumn(Modifier.heightIn(max = 140.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(layers, key = { it.id }) { layer ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(layer.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(layer.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                            TextButton(onClick = {
+                                AvatarWorkshopStore.moveLayer(context, project.id, layer.id, -1)
+                                layers = AvatarWorkshopStore.listLayers(context, project.id)
+                            }, enabled = !busy && layer.order > 0) { Text("上移") }
+                            TextButton(onClick = {
+                                AvatarWorkshopStore.moveLayer(context, project.id, layer.id, 1)
+                                layers = AvatarWorkshopStore.listLayers(context, project.id)
+                            }, enabled = !busy && layer.order < layers.lastIndex) { Text("下移") }
                             TextButton(onClick = {
                                 AvatarWorkshopStore.deleteLayer(context, project.id, layer.id)
                                 layers = AvatarWorkshopStore.listLayers(context, project.id)
