@@ -168,6 +168,7 @@ import com.hypercat.ai.avatar.Live2DModel
 import com.hypercat.ai.avatar.AvatarDeviceStateStore
 import com.hypercat.ai.avatar.AvatarStatusBadges
 import com.hypercat.ai.avatar.Live2DModelStore
+import com.hypercat.ai.avatar.AvatarWorkshopPage
 import com.hypercat.ai.avatar.Live2DView
 import com.hypercat.ai.avatar.Live2DControllerHub
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
@@ -5518,7 +5519,7 @@ private fun AvatarSettingsPage(
             SettingsSectionHeader("形象与资料", "角色预览、角色选择与资料编辑")
         } else {
             Text(
-                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else "管理背屏投放与同步状态",
+                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else if (selectedAvatarCategory == "AI 创建") "描述角色并生成素材，或导入现有图片" else "管理背屏投放与同步状态",
                 color = Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp)
             )
@@ -5649,9 +5650,13 @@ private fun AvatarSettingsPage(
         if (selectedAvatarCategory.isBlank()) {
             SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
             SettingsListGroup {
+                SettingsAction("✦", "AI 创建", "生成角色素材并在手机本地制作") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
                 SettingsAction("▣", "背屏投放", "背屏开关、卡片显示选项与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
+        }
+        if (selectedAvatarCategory == "AI 创建") {
+            AvatarWorkshopPage(Modifier.fillMaxWidth().height(680.dp))
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
