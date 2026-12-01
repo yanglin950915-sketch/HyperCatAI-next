@@ -1748,6 +1748,7 @@ private fun HyperCatApp() {
         AvatarStateStore.update(
             context, avatarName, avatarId, avatarMood, avatarReply,
             userText = "",
+            backgroundColor = Live2DModelStore.current(context).dressUpProfile?.backgroundColor ?: rearAvatarState.backgroundColor,
             updatedAt = rearAvatarState.updatedAt
         )
     }
