@@ -7,6 +7,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 data class AvatarDraftProject(
     val id: String,
@@ -104,6 +106,30 @@ object AvatarWorkshopStore {
         saveIndex(context, projects.map {
             if (it.id == id) transform(it).copy(updatedAt = now) else it
         })
+    }
+
+    @Synchronized
+    fun exportProject(context: Context, id: String, destination: java.io.OutputStream) {
+        val project = list(context).firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("找不到这个素材工程，可能已被删除")
+        val image = File(project.imagePath)
+        val metadata = JSONObject()
+            .put("format", "hypercat-avatar-source")
+            .put("schemaVersion", 1)
+            .put("id", project.id)
+            .put("name", project.name)
+            .put("prompt", project.prompt)
+            .put("createdAt", project.createdAt)
+            .put("updatedAt", project.updatedAt)
+            .put("sourceImage", "source.png")
+        ZipOutputStream(destination.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry("project.json"))
+            zip.write(metadata.toString(2).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("source.png"))
+            image.inputStream().buffered().use { input -> input.copyTo(zip) }
+            zip.closeEntry()
+        }
     }
 
     @Synchronized
