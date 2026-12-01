@@ -62,7 +62,7 @@ fun Live2DView(
         LaunchedEffect(model.id) { onState(Live2DRenderState(ready = true)) }
         AvatarDressUpRenderer(
             profile = profile, mood = mood, speaking = speaking, modifier = modifier,
-            onTap = { onGesture("avatar_touch", "body") }
+            onTap = if (rearDisplay) null else ({ onGesture("avatar_touch", "body") })
         )
         return
     }
