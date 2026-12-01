@@ -764,11 +764,11 @@
         var next=type==='check'?el.checked:type==='range'?Number(el.value)/factor:type==='color'?el.value.toUpperCase():el.value;
         rearCardConfig[key]=next; saveCardOverrides();
         var out=document.getElementById('val-'+id.replace('cfg-',''));
-        if(out)out.textContent=type==='range'?(key.toLowerCase().indexOf('scale')>=0?(next*100).toFixed(0)+'%':Math.round(next*100)+'%'): '';
+        if(out)out.textContent=type==='range'?(key==='fontSize'?Math.round(next)+'px':Math.round(next*100)+'%'): '';
         applyDeviceState(initialDeviceState);
       };
       el.addEventListener('input',update); el.addEventListener('change',update);
-      if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key.toLowerCase().indexOf('scale')>=0?(Number(v)*100).toFixed(0)+'%':Math.round(Number(v)*100)+'%'; }
+      if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key==='fontSize'?Math.round(Number(v))+'px':Math.round(Number(v)*100)+'%'; }
     });
   }
   window.__setCardConfig = function() {
