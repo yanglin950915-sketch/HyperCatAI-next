@@ -5502,6 +5502,7 @@ private fun AvatarSettingsPage(
 ) {
     val context = LocalContext.current
     var selectedAvatarCategory by rememberSaveable { mutableStateOf("") }
+    var showRearDisplaySettings by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = selectedAvatarCategory.isNotBlank()) { selectedAvatarCategory = "" }
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
@@ -5756,7 +5757,6 @@ private fun SettingsPage(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var selectedSettingsCategory by rememberSaveable { mutableStateOf("") }
-    var showRearDisplaySettings by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = selectedSettingsCategory.isNotBlank()) { selectedSettingsCategory = "" }
     var showPetNameDialog by rememberSaveable { mutableStateOf(false) }
     var showFontSizeDialog by rememberSaveable { mutableStateOf(false) }
