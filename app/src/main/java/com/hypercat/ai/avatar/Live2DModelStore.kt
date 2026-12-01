@@ -11,7 +11,8 @@ data class Live2DModel(
     val directory: String,
     val entry: String,
     val displayName: String,
-    val personality: String
+    val personality: String,
+    val dressUpProfile: AvatarDressUpProfile? = null
 )
 
 /** Built-in and validated user-imported Cubism models share one selection. */
@@ -37,7 +38,7 @@ object Live2DModelStore {
 
     fun load(context: Context) {
         userCharacters = readUserModels(context)
-        mutableCharacters.value = builtInCharacters + userCharacters
+        mutableCharacters.value = builtInCharacters + userCharacters + readDressUpModels(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val id = prefs.getString(KEY_MODEL, null)
             ?.takeIf { candidate -> characters.any { it.id == candidate } }
@@ -120,6 +121,17 @@ object Live2DModelStore {
         return models
     }
 
+    private fun readDressUpModels(context: Context): List<Live2DModel> =
+        AvatarDressUpStore.list(context).map { profile ->
+            Live2DModel(
+                id = profile.id,
+                directory = "dressup://local/${profile.id}",
+                entry = "avatar.png",
+                displayName = profile.name,
+                personality = profile.personality,
+                dressUpProfile = profile
+            )
+        }
     private fun indexFile(context: Context) = File(context.filesDir, "avatar_models/index.json")
     private fun readIndex(file: File): JSONArray = runCatching {
         JSONArray(file.takeIf { it.isFile }?.readText().orEmpty().ifBlank { "[]" })
