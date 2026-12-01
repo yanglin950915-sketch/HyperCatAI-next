@@ -24,20 +24,20 @@
     <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
     <Var name="_rearBackgroundColor" type="string" expression="@rearBackgroundColor"/>
     <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"/>
-    <Var name="_rearWeatherX" expression="#rearWeatherX"/>
-    <Var name="_rearWeatherY" expression="#rearWeatherY"/>
-    <Var name="_rearWeatherScale" expression="#rearWeatherScale"/>
-    <Var name="_rearBatteryX" expression="#rearBatteryX"/>
-    <Var name="_rearBatteryY" expression="#rearBatteryY"/>
-    <Var name="_rearBatteryScale" expression="#rearBatteryScale"/>
-    <Var name="_rearStepsX" expression="#rearStepsX"/>
-    <Var name="_rearStepsY" expression="#rearStepsY"/>
-    <Var name="_rearStepsScale" expression="#rearStepsScale"/>
-    <Var name="_rearFontFamily" type="string" expression="@rearFontFamily"/>
-    <Var name="_rearFontSize" expression="#rearFontSize"/>
-    <Var name="_rearFontColor" type="string" expression="@rearFontColor"/>
-    <Var name="_rearSpectrumEnabled" type="number" expression="eval(@rearSpectrumEnabled)"/>
-    <Var name="_rearSpectrumColor" type="string" expression="@rearSpectrumColor"/>
+    <Var name="_rearWeatherX" expression="#rearWeatherX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearWeatherY" expression="#rearWeatherY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearWeatherScale" expression="#rearWeatherScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryX" expression="#rearBatteryX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryY" expression="#rearBatteryY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryScale" expression="#rearBatteryScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsX" expression="#rearStepsX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsY" expression="#rearStepsY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsScale" expression="#rearStepsScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontFamily" type="string" expression="@rearFontFamily"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontSize" expression="#rearFontSize"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontColor" type="string" expression="@rearFontColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearSpectrumEnabled" type="number" expression="eval(@rearSpectrumEnabled)"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearSpectrumColor" type="string" expression="@rearSpectrumColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
     <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10" threshold="1">
         <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
     </Var>
