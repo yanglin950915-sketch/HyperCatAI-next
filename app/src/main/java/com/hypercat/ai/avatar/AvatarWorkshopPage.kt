@@ -53,6 +53,7 @@ fun AvatarWorkshopPage(
     var editingModel by remember { mutableStateOf<Live2DModel?>(null) }
     var deletingModel by remember { mutableStateOf<Live2DModel?>(null) }
     var pendingExportId by remember { mutableStateOf<String?>(null) }
+    var layerProject by remember { mutableStateOf<AvatarDraftProject?>(null) }
 
     val exportProjectLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         val projectId = pendingExportId
@@ -258,6 +259,7 @@ fun AvatarWorkshopPage(
                             previewPath = project.imagePath
                             status = "已载入素材工程；可修改名称和描述后保存"
                         }) { Text("编辑") }
+                        TextButton(enabled = !busy, onClick = { layerProject = project }) { Text("拆分") }
                         TextButton(enabled = !busy, onClick = {
                             pendingExportId = project.id
                             exportProjectLauncher.launch(project.name.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + ".zip")
@@ -318,6 +320,16 @@ fun AvatarWorkshopPage(
                 deletingModel = null
             }) { Text("删除") } },
             dismissButton = { TextButton(onClick = { deletingModel = null }) { Text("取消") } }
+        )
+    }
+}
+    layerProject?.let { project ->
+        AvatarLayerEditorDialog(
+            project = project,
+            onDismiss = { layerProject = null },
+            onLayerSaved = { layer ->
+                status = "已拆分透明图层：${layer.name}。可继续拆分其他部件，或导出完整素材工程。"
+            }
         )
     }
 }
