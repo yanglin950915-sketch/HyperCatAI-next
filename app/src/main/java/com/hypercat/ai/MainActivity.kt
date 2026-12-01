@@ -5719,14 +5719,12 @@ private fun AvatarSettingsPage(
                     }
                     HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
                 }
-                Text("可在这里调整天气、步数、电量的开关、位置、大小和字体；背景支持无极调色，音乐频谱可独立设置颜色。所有布局修改均可先预览。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
-                HyperCatOutlineButton(onClick = { showRearDisplaySettings = true }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("背屏显示设置与实时预览") }
+                Text("背屏显示项目、布局和颜色请直接在背屏卡片右下角点击 ⚙ 设置，不需要进入应用设置。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                 Text("适用范围：Xiaomi 17 Pro / 17 Pro Max，以及 Xiaomi 18 Pro / 18 Pro Max。需使用支持背屏卡片的 HyperOS 系统版本；不同地区型号及系统版本的卡片管理入口可能不同。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("卡片替换步骤：1. 开启背屏虚拟形象并部署卡片；2. 在系统主题/背屏卡片管理中找到 HyperCat AI；3. 移除旧卡片后重新添加或应用新卡片；4. 返回应用检查显示。若列表未更新，先关闭背屏卡片管理再重新进入。部署前请确认已授权 Shizuku。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("提示：17/18 Pro 系列的系统版本、地区 ROM 和主题管理器版本可能影响卡片入口与刷新方式；此处列出目标机型，不代表未经实机验证的每个系统版本都已兼容。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                 HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
-                if (showRearDisplaySettings) RearAvatarDisplaySettingsDialog { showRearDisplaySettings = false }
             }
         }
         }
