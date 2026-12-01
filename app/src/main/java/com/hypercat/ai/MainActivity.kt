@@ -5662,7 +5662,7 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, model.id)
                     onAvatarIdChange(model.id)
                     onAvatarNameChange(model.displayName)
-                    AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply)
+                    AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply, backgroundColor = model.dressUpProfile?.backgroundColor ?: AvatarStateStore.read(context).backgroundColor)
                     if (rearAvatarEnabled) {
                         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
                         val cardId = prefs.getString("rear_deployed_card_id", null)
