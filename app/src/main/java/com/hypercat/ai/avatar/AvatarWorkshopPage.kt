@@ -115,16 +115,17 @@ fun AvatarWorkshopPage(
         Text("先创建素材；真正的 Live2D 模型可从模型 ZIP 导入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(value = name, onValueChange = { name = it.take(32) }, label = { Text("角色名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = prompt, onValueChange = { prompt = it.take(1000) }, label = { Text("角色描述") }, placeholder = { Text("例如：银色长发、蓝色眼睛、温柔的科幻少女…") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(
-            value = imageModel,
-            onValueChange = { imageModel = it; prefs.edit().putString("image_generation_model", it.trim()).apply() },
-            label = { Text("图片模型名称（可选）") },
-            placeholder = { Text("留空则尝试当前模型") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+
         TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "收起高级设置" else "高级设置（可选）") }
         if (showAdvanced) {
+            OutlinedTextField(
+                value = imageModel,
+                onValueChange = { imageModel = it; prefs.edit().putString("image_generation_model", it.trim()).apply() },
+                label = { Text("图片模型名称（可选）") },
+                placeholder = { Text("留空则尝试当前模型") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
             OutlinedTextField(
                 value = imageEndpoint,
                 onValueChange = { imageEndpoint = it; prefs.edit().putString("image_generation_endpoint", it.trim()).apply() },
