@@ -51,22 +51,7 @@
     <span id="status-battery" class="status-chip">电量读取中</span>
   </div>
 </div>
-<button id="rear-settings-open" type="button" aria-label="背屏卡片设置">⚙</button>
-<section id="rear-settings" aria-label="背屏卡片设置" hidden>
-  <header><b>背屏卡片设置</b><button id="rear-settings-close" type="button">完成</button></header>
-  <div class="settings-scroll">
-    <div class="settings-group"><b>显示项目</b>
-      <label><input id="cfg-weather" type="checkbox"> 天气</label><label><input id="cfg-steps" type="checkbox"> 步数</label><label><input id="cfg-battery" type="checkbox"> 电量</label>
-    </div>
-    <div class="settings-group"><b>天气位置与大小</b><label>横向位置 <input id="cfg-weather-x" type="range" min="0" max="94" value="6"><output id="val-weather-x"></output></label><label>纵向位置 <input id="cfg-weather-y" type="range" min="0" max="94" value="8"><output id="val-weather-y"></output></label><label>大小 <input id="cfg-weather-scale" type="range" min="50" max="200" value="100"><output id="val-weather-scale"></output></label></div>
-    <div class="settings-group"><b>步数位置与大小</b><label>横向位置 <input id="cfg-steps-x" type="range" min="0" max="94" value="38"><output id="val-steps-x"></output></label><label>纵向位置 <input id="cfg-steps-y" type="range" min="0" max="94" value="84"><output id="val-steps-y"></output></label><label>大小 <input id="cfg-steps-scale" type="range" min="50" max="200" value="100"><output id="val-steps-scale"></output></label></div>
-    <div class="settings-group"><b>电量位置与大小</b><label>横向位置 <input id="cfg-battery-x" type="range" min="0" max="94" value="70"><output id="val-battery-x"></output></label><label>纵向位置 <input id="cfg-battery-y" type="range" min="0" max="94" value="8"><output id="val-battery-y"></output></label><label>大小 <input id="cfg-battery-scale" type="range" min="50" max="200" value="100"><output id="val-battery-scale"></output></label></div>
-    <div class="settings-group"><b>字体</b><label>字体 <select id="cfg-font-family"><option value="sans">无衬线</option><option value="serif">衬线</option><option value="mono">等宽</option></select></label><label>字号 <input id="cfg-font-size" type="range" min="8" max="32" value="14"><output id="val-font-size"></output></label><label>字体颜色 <input id="cfg-font-color" type="color" value="#ffffff"></label></div>
-    <div class="settings-group"><b>背景颜色</b><label>背景 <input id="cfg-background" type="color" value="#080b12"></label></div>
-    <div class="settings-group"><b>音乐频谱</b><label><input id="cfg-spectrum-enabled" type="checkbox" checked> 显示音乐频谱</label><label>频谱颜色 <input id="cfg-spectrum-color" type="color" value="#63d9ff"></label></div>
-    <p class="settings-hint">拖动滑块可即时预览，颜色可连续选择；设置保存在背屏卡片本地。</p>
-  </div>
-</section>
+
 <script src="pixi.min.js"></script>
 <script src="live2dcubismcore.min.js"></script>
 <script src="cubism4.min.js"></script>
