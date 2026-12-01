@@ -30,22 +30,14 @@ HyperCat AI includes or adapts the following components for its optional Live2D 
 - Copyright (c) 2026 SZTMBABY; MIT license.
 - Full notice: [LICENSES/virtual-companion-MIT.txt](LICENSES/virtual-companion-MIT.txt)
 
-## Live2D Haru sample character
+## Bundled Live2D sample characters
 
-- Source: [Live2D Cubism official Haru sample](https://www.live2d.com/en/learn/sample/haru/) and the official [CubismWebSamples repository](https://github.com/Live2D/CubismWebSamples).
-- Bundled source directory: `Samples/Resources/Haru`.
-- Pinned upstream commit: `b1de66b0b1f1cb881d95fb6158622aeb6a2827bd`.
-- The model is included as an official sample asset, not an original HyperCat AI illustration. Use is subject to the [Live2D Free Material License Agreement](https://www.live2d.com/eula/live2d-free-material-license-agreement_en.html) and [Live2D Cubism Sample Data Terms of Use](https://www.live2d.com/zh-CHS/learn/sample/model-terms/).
+- Source: official [CubismWebSamples repository](https://github.com/Live2D/CubismWebSamples).
+- Bundled sample directories from pinned upstream commit `b1de66b0b1f1cb881d95fb6158622aeb6a2827bd`: `Samples/Resources/Hiyori` and `Samples/Resources/Mao`.
+- These are official Live2D sample materials, not original HyperCat AI illustrations. Each model remains subject to the [Live2D Free Material License Agreement](https://www.live2d.com/eula/live2d-free-material-license-agreement_en.html) and [Cubism Sample Data Terms of Use](https://www.live2d.com/zh-CHS/learn/sample/model-terms/).
 - Required copyright notice:
   > This content uses sample data owned and copyrighted by Live2D Inc. The sample data are utilized in accordance with terms and conditions set by Live2D Inc. This content itself is created at the author's sole discretion.
-- Live2D's sample terms restrict inappropriate sexual, violent, or otherwise image-damaging uses. The character must not be presented in a way that conflicts with its official settings or terms.
-
-
-## Additional Live2D sample characters
-
-- Bundled sample directories from the same pinned upstream commit: `Samples/Resources/Hiyori`, `Mao`, `Natori`, and `Rice`.
-- These are official Live2D sample materials, not original HyperCat AI illustrations. Each model remains subject to the [Live2D Free Material License Agreement](https://www.live2d.com/eula/live2d-free-material-license-agreement_en.html) and the [Cubism Sample Data Terms of Use](https://www.live2d.com/eula/live2d-sample-model-terms_en.html).
-- The required Live2D copyright notice and character-use restrictions stated above apply to every bundled sample character.
+- Live2D's sample terms restrict inappropriate sexual, violent, or otherwise image-damaging uses. The characters must not be presented in a way that conflicts with their official settings or terms.
 
 ## Publication reminder
 
