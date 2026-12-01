@@ -19,7 +19,6 @@ object RearCardPackageBuilder {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 addAsset(context, zip, "manifest.xml", "manifest.xml")
                 addAsset(context, zip, "var_config.xml", "var_config.xml")
-                addAsset(context, zip, "var_config.xml", "var_config.xml")
                 addTree(context, zip, "web", "web")
                 addImportedLive2DModel(context, zip)
             }
@@ -50,7 +49,6 @@ object RearCardPackageBuilder {
                 require(root + path in names) { "背屏资源包缺少模型文件：$path" }
             }
             require("manifest.xml" in names) { "背屏资源包缺少 manifest.xml" }
-            require("var_config.xml" in names) { "背屏资源包缺少 var_config.xml（系统卡片设置配置）" }
             require("var_config.xml" in names) { "背屏资源包缺少 var_config.xml（系统卡片设置配置）" }
             require("web/index.html" in names) { "背屏资源包缺少 web/index.html" }
             require("web/live2d/render.html" in names) { "背屏资源包缺少 Live2D 渲染器" }
@@ -100,14 +98,34 @@ object RearCardPackageBuilder {
 
     private fun addImportedLive2DModel(context: Context, zip: ZipOutputStream) {
         val model = Live2DModelStore.currentRear(context)
-        val assetDirectory = model.directory
-            .removePrefix("file:///android_asset/")
-            .trim('/')
-        require(assetDirectory.startsWith("avatar/") && ".." !in assetDirectory.split("/")) {
-            "内置 Live2D 模型资源路径无效"
+        val targetRoot = "web/models/active"
+        if (model.directory.startsWith("file:///android_asset/")) {
+            val assetDirectory = model.directory.removePrefix("file:///android_asset/").trim('/')
+            require(assetDirectory.startsWith("avatar/") && ".." !in assetDirectory.split("/")) {
+                "内置 Live2D 模型资源路径无效"
+            }
+            addAssetTree(context, zip, assetDirectory, targetRoot)
+        } else {
+            val sourcePath = android.net.Uri.parse(model.directory).path ?: error("自定义角色目录无效")
+            val source = File(sourcePath).canonicalFile
+            val allowedRoot = File(context.filesDir, "avatar_models").canonicalFile
+            require(source.path.startsWith(allowedRoot.path + File.separator) && source.isDirectory) {
+                "自定义角色资源目录不在应用私有模型目录内"
+            }
+            var totalBytes = 0L
+            source.walkTopDown().filter { it.isFile }.forEach { file ->
+                val canonical = file.canonicalFile
+                require(canonical.path.startsWith(source.path + File.separator)) { "模型资源包含越界文件" }
+                totalBytes += file.length()
+                require(totalBytes <= 120L * 1024 * 1024) { "角色模型超过背屏卡片 120 MB 打包限制" }
+                val relative = file.relativeTo(source).invariantSeparatorsPath
+                require(relative.isNotBlank() && ".." !in relative.split("/")) { "模型资源路径无效" }
+                zip.putNextEntry(ZipEntry("$targetRoot/$relative"))
+                file.inputStream().buffered().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
-        addAssetTree(context, zip, assetDirectory, "web/models/active")
-        zip.putNextEntry(ZipEntry("web/models/active/model-entry.js"))
+        zip.putNextEntry(ZipEntry("$targetRoot/model-entry.js"))
         val marker = "window.HyperCatLive2DModel=" + org.json.JSONObject().put("entry", model.entry).toString() + ";"
         zip.write(marker.toByteArray(Charsets.UTF_8))
         zip.closeEntry()
