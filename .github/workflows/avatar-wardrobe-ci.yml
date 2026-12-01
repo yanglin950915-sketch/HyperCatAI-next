@@ -1,9 +1,9 @@
 name: Avatar wardrobe verification
 on:
   push:
-    branches: [feature/avatar-sync-ai-generation-maml-settings]
+    branches: [feature/avatar-sync-ai-generation-maml-settings, feature/rear-avatar-display-studio]
   pull_request:
-    branches: [main]
+    branches: [main, feature/avatar-sync-ai-generation-maml-settings]
 permissions:
   contents: read
 jobs:
