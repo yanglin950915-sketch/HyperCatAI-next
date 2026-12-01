@@ -14,9 +14,9 @@
 
 ## 内置模型资源约定
 
-- 默认角色采用 Live2D 官方原创角色 Haru 样例。
-- 构建任务从固定 commit 的 `Live2D/CubismWebSamples` 获取 `Samples/Resources/Haru`，包括模型入口、MOC3、高清纹理、物理、表情、动作和音频资源。
-- 构建产物将模型写入 APK assets 的 `avatar/default/`；首次安装无需网络下载或导入模型 ZIP。
+- 默认角色采用 Live2D 官方 Cubism Web Samples 中的 Hiyori 与 Mao 样例。
+- 构建任务从固定 commit 的 `Live2D/CubismWebSamples` 获取 `Samples/Resources/Hiyori 与 Samples/Resources/Mao`，包括模型入口、MOC3、高清纹理、物理、表情、动作和音频资源。
+- 构建产物将模型写入 APK assets 的 `avatar/hiyori/` 与 `avatar/mao/`；首次安装无需网络下载或导入模型 ZIP。
 - `Live2DModelStore` 始终返回 APK 内置模型；主屏 WebGL Host 和背屏 MAML 部署共用该入口。
 - 背屏部署器从 APK assets 读取模型目录并打入本机生成的 MAML 部署包。
 - 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-haru-sample-NOTICE.txt`。
@@ -37,7 +37,7 @@ Agent 不直接操作 WebGL、模型骨骼或贴图。Android 层把业务状态
 ## 背屏资源打包
 
 - `app/build.gradle.kts` 将 `../rearscreen` 加入 APK assets；用户无需另行下载或手动导入背屏资源 ZIP。
-- 用户开启背屏投放并选择目标卡片后，`RearCardPackageBuilder` 从 APK assets 组装 MAML 部署文件，并将 APK 内置的 Live2D Haru 模型一并打包。
+- 用户开启背屏投放并选择目标卡片后，`RearCardPackageBuilder` 从 APK assets 组装 MAML 部署文件，并将 APK 内置的 Live2D Hiyori/Mao 模型一并打包。
 - `RearProjectionController` 通过 Shizuku 将生成的卡片部署到用户明确选择的主题卡片目录。
 - 运行时生成的 MAML ZIP 是系统主题卡片格式，不是应用安装依赖；构建流水线只发布 APK。
 
