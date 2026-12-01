@@ -77,9 +77,9 @@
         </BroadcastBinder>
         <!-- Xiaomi rear-card step sensor used by the supplied reference card. -->
         <SensorBinder type="step_uwb_fv">
-            <Variable name="rearSteps" index="0"/>
+            <!-- Match the supplied working reference card: one callback per detected step. -->
             <Trigger>
-                <WebViewCommand target="wv" command="runjs" params="'__setSteps('+#rearSteps+')'" delay="100"/>
+                <WebViewCommand target="wv" command="runjs" params="'__walk(1)'" delay="100"/>
             </Trigger>
         </SensorBinder>
     </VariableBinders>
