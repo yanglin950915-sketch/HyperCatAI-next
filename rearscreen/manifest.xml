@@ -26,7 +26,7 @@
     <Var name="_rearShowBattery" type="number" expression="eval(@rearShowBattery)"/>
     <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
     <Var name="_rearBackgroundColor" type="string" expression="@rearBackgroundColor"/>
-    <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"/>
+    <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
     <Var name="_rearWeatherX" expression="#rearWeatherX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
     <Var name="_rearWeatherY" expression="#rearWeatherY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
     <Var name="_rearWeatherScale" expression="#rearWeatherScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
