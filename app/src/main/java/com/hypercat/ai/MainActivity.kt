@@ -1354,7 +1354,6 @@ private fun HyperCatApp() {
     // The first persisted rear-screen snapshot is history, not a fresh interaction.
     var hasObservedRearAvatarSnapshot by remember { mutableStateOf(false) }
     var rearAvatarEnabled by remember { mutableStateOf(initialRearState.enabled) }
-    var rearBackgroundColor by remember { mutableStateOf(initialRearState.backgroundColor) }
     var mainAvatarBackgroundColor by remember { mutableStateOf("#FFE6F0") }
     var rearProjectionStatus by remember { mutableStateOf("尚未连接背屏") }
     var rearPickerCards by remember { mutableStateOf<List<RearCard>>(emptyList()) }
@@ -2218,33 +2217,6 @@ private fun HyperCatApp() {
                                 mainAvatarBackgroundColor = color
                                 context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).edit()
                                     .putString("avatar_preview_background_color", color).apply()
-                            },
-                            rearBackgroundColor = rearBackgroundColor,
-                            onRearBackgroundColorChange = { color -> rearBackgroundColor = color },
-                            onConfirmRearBackgroundColor = {
-                                AvatarStateStore.setBackgroundColor(context, rearBackgroundColor)
-                                val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                                val cardId = prefs.getString("rear_deployed_card_id", null)
-                                if (!rearAvatarEnabled || cardId.isNullOrBlank()) {
-                                    rearProjectionStatus = "背屏背景颜色已保存；请先部署背屏卡片，之后在系统设置重新应用。"
-                                } else {
-                                    rearProjectionStatus = "正在同步背屏背景颜色…"
-                                    scope.launch {
-                                        runCatching {
-                                            val card = withContext(Dispatchers.IO) {
-                                                RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                                    ?: error("找不到上次投放的背屏卡片，请重新选择目标卡片")
-                                            }
-                                            RearProjectionController.deploy(context, card)
-                                        }.onSuccess {
-                                            rearProjectionStatus = "背屏背景已同步，请到系统设置重新应用背屏卡片。"
-                                            Toast.makeText(context, rearProjectionStatus, Toast.LENGTH_LONG).show()
-                                        }.onFailure { error ->
-                                            rearProjectionStatus = "背屏背景已保存，但卡片同步失败：" + (error.message ?: "未知错误")
-                                            Toast.makeText(context, rearProjectionStatus, Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                }
                             },
                             rearProjectionStatus = rearProjectionStatus,
                             onRearAvatarEnabledChange = { enabled -> setRearProjectionEnabled(enabled) },
@@ -5483,9 +5455,6 @@ private fun AvatarSettingsPage(
     rearAvatarEnabled: Boolean,
     mainAvatarBackgroundColor: String,
     onMainAvatarBackgroundColorChange: (String) -> Unit,
-    rearBackgroundColor: String,
-    onRearBackgroundColorChange: (String) -> Unit,
-    onConfirmRearBackgroundColor: () -> Unit,
     rearProjectionStatus: String,
     onRearAvatarEnabledChange: (Boolean) -> Unit,
     onRearAvatarRestore: () -> Unit,
@@ -5656,15 +5625,7 @@ private fun AvatarSettingsPage(
                     }
                     HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
                 }
-                AvatarColorEditor(
-                    title = "背屏虚拟形象背景颜色",
-                    color = rearBackgroundColor,
-                    onColorChange = onRearBackgroundColorChange
-                )
-                HyperCatButton(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("确认并同步背屏背景")
-                }
-                Text("投放步骤：①打开背屏投放开关；②选择要替换的系统背屏卡片；③等待替换完成；④打开系统「妙享背屏」，找到该卡片并重新应用。替换完成不代表系统已刷新，最后一步不能省略。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("背屏背景颜色、频谱颜色和显示开关请在系统「妙享背屏」卡片设置中调整。投放步骤：①打开背屏投放开关；②选择要替换的系统背屏卡片；③等待替换完成；④打开系统「妙享背屏」，找到该卡片并重新应用。替换完成不代表系统已刷新，最后一步不能省略。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                 HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
             }

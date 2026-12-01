@@ -13,9 +13,10 @@
   <SeekBar name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67" group="1" uiType="1"/>
   <SeekBar name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43" group="1" uiType="1"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
-  <SeekBar name="spectrumX" displayTitle="频谱横向位置" from="34" to="40" default="35" group="1" uiType="1"/>
-  <SeekBar name="spectrumY" displayTitle="频谱纵向位置" from="65" to="90" default="82" group="1" uiType="1"/>
-  <SeekBar name="spectrumWidth" displayTitle="频谱显示宽度" from="40" to="62" default="60" group="1" uiType="1"/>
+  <Color name="spectrumColor" displayTitle="频谱颜色">
+    <item>#66CCFF</item><item>#00E5FF</item><item>#7C4DFF</item><item>#00E676</item>
+    <item>#FFB300</item><item>#FF4081</item><item>#FFFFFF</item><item>#FF5252</item>
+  </Color>
   <Color name="cardBackgroundColor" displayTitle="背屏背景颜色">
     <item>#080B12</item><item>#101522</item><item>#171717</item><item>#202A44</item>
     <item>#0B2530</item><item>#182B21</item><item>#302018</item><item>#321D35</item>

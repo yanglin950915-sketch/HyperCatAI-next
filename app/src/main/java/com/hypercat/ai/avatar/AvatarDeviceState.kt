@@ -272,6 +272,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         runCatching {
             Visualizer(0).apply {
                 captureSize = Visualizer.getCaptureSizeRange()[1]
+                scalingMode = Visualizer.SCALING_MODE_NORMALIZED
                 setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                     override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
                         if (waveform.isEmpty()) return
