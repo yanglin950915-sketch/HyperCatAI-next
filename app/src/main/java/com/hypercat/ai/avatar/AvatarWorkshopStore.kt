@@ -273,8 +273,8 @@ object AvatarWorkshopStore {
                     val entry = zip.nextEntry ?: break
                     entries++
                     require(entries <= 200) { "素材工程包含过多文件" }
-                    val raw = entry.name.replace('\\\\', '/')
-                    require(raw.isNotBlank() && !raw.startsWith("/") && !raw.contains('\\\\') &&
+                    val raw = entry.name.replace('\\', '/')
+                    require(raw.isNotBlank() && !raw.startsWith("/") && !raw.contains('\\') &&
                         raw.split('/').none { it == "." || it == ".." }) { "素材工程包含不安全路径" }
                     if (entry.isDirectory) {
                         require(raw == "layers/") { "素材工程包含不支持的目录" }
