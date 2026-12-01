@@ -709,14 +709,10 @@
     }
   }
   window.__setCardConfig = function(weather, battery, steps, colorIndex) {
+    if (rearCardConfig && rearCardConfig.fromProvider) { applyDeviceState(initialDeviceState); return; }
     var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
     var index = Math.max(0, Math.min(colors.length - 1, Number(colorIndex) || 0));
-    rearCardConfig = {
-      weather: Number(weather) === 1,
-      battery: Number(battery) === 1,
-      steps: Number(steps) === 1,
-      backgroundColor: colors[index]
-    };
+    rearCardConfig = {weather:Number(weather)===1,battery:Number(battery)===1,steps:Number(steps)===1,backgroundColor:colors[index],fromProvider:false};
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
@@ -725,6 +721,13 @@
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
         applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
+        rearCardConfig = Object.assign({}, rearCardConfig || {}, {
+          weather: data.show_weather !== false && data.show_weather !== 'false',
+          battery: data.show_battery !== false && data.show_battery !== 'false',
+          steps: data.show_steps !== false && data.show_steps !== 'false',
+          backgroundColor: data.background_color || '#080B12',
+          fromProvider: true
+        });
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }
