@@ -122,6 +122,21 @@ window.__onRearLive2DReady=function(){var panel=document.getElementById("load-er
 window.__onRearLive2DError=showLoadError;
 window.__setAgentState=applyAgentState;
 window.__setAgentJson=applyAgentJson;
+window.__setCardConfig=function(weather,battery,steps,colorIndex){
+  rearConfig.showWeather=Number(weather)!==0;
+  rearConfig.showBattery=Number(battery)!==0;
+  rearConfig.showSteps=Number(steps)!==0;
+  var colors=["#080B12","#000000","#14243D","#30213F","#18352F","#3A3028"];
+  var index=Math.max(0,Math.min(colors.length-1,Number(colorIndex)||0));
+  rearConfig.backgroundColor=colors[index];
+  document.documentElement.style.backgroundColor=rearConfig.backgroundColor;
+  document.body.style.backgroundColor=rearConfig.backgroundColor;
+  ["weather","battery","steps"].forEach(function(name){
+    var node=document.getElementById("rear-"+name);
+    var enabled=name==="weather"?rearConfig.showWeather:name==="battery"?rearConfig.showBattery:rearConfig.showSteps;
+    if(node)node.style.display=enabled?"block":"none";
+  });
+};
 window.__fit=function(){if(live2dFrame)live2dFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;";};
 window.__setAod=function(value){if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-aod",value:value},"*");};
 window.__debugSize=function(){return [window.innerWidth,window.innerHeight,window.devicePixelRatio||1].join(" ");};
