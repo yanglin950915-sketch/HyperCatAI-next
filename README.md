@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.168（开发中）** |
-| versionCode | **187** |
+| 最新版本 | **0.9.169（背屏修复构建）** |
+| versionCode | **188** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -192,6 +192,12 @@ Windows 环境使用：
 GitHub Actions 用于执行 Android CI、构建及相关校验。CI 通过只表示对应自动化检查通过，不替代目标设备上的安装、权限、语音和背屏实测。正式 APK 和对应版本说明统一以 [GitHub Releases](https://github.com/yanglin950915-sketch/HyperCatAI-next/releases) 页面为准。
 
 ## 版本记录
+
+### 0.9.169（背屏修复）
+- 背屏卡片新增齿轮设置面板：天气、步数、电量独立开关及文字大小/位置调节。
+- 背屏背景颜色支持系统颜色选择器调整并自动保存。
+- 新增右侧安全区域音乐频谱，支持开关、位置和宽度调整；频谱读取背屏媒体状态。
+- 背屏文字默认避开左侧摄像头区域，自动换行；应用内虚拟形象不受这些设置影响。
 
 ### 0.9.168（开发中）
 
