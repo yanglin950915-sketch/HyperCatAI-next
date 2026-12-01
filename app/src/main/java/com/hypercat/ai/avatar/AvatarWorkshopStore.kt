@@ -12,9 +12,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FileInputStream
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipInputStream
 
 data class AvatarDraftProject(
     val id: String,
@@ -254,6 +256,113 @@ object AvatarWorkshopStore {
         } catch (error: Throwable) {
             if (output != null) atomic.failWrite(output)
             throw IllegalStateException("保存图层数据失败", error)
+        }
+    }
+
+    @Synchronized
+    fun importProjectArchive(context: Context, archive: File): AvatarDraftProject {
+        require(archive.isFile && archive.length() in 1..(120L * 1024 * 1024)) { "素材工程 ZIP 不存在或超过 120 MB" }
+        val staging = File(root(context), ".import-${UUID.randomUUID()}").apply { check(mkdirs()) }
+        var imported: AvatarDraftProject? = null
+        try {
+            val seen = HashSet<String>()
+            var entries = 0
+            var total = 0L
+            ZipInputStream(FileInputStream(archive)).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries++
+                    require(entries <= 200) { "素材工程包含过多文件" }
+                    val raw = entry.name.replace('\\\\', '/')
+                    require(raw.isNotBlank() && !raw.startsWith("/") && !raw.contains('\\\\') &&
+                        raw.split('/').none { it == "." || it == ".." }) { "素材工程包含不安全路径" }
+                    if (entry.isDirectory) {
+                        require(raw == "layers/") { "素材工程包含不支持的目录" }
+                        zip.closeEntry()
+                        continue
+                    }
+                    require(raw == "project.json" || raw == "source.png" ||
+                        (raw.startsWith("layers/") && raw.count { it == '/' } == 1 && raw.endsWith(".png", true))) {
+                        "素材工程包含不支持的文件：$raw"
+                    }
+                    require(seen.add(raw)) { "素材工程包含重复文件：$raw" }
+                    val output = File(staging, raw)
+                    val base = staging.canonicalFile
+                    require(output.canonicalFile.path.startsWith(base.path + File.separator)) { "素材工程包含越界路径" }
+                    output.parentFile?.mkdirs()
+                    var entryBytes = 0L
+                    FileOutputStream(output).use { stream ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            entryBytes += count
+                            total += count
+                            require(entryBytes <= MAX_IMAGE_BYTES.toLong() && total <= 120L * 1024 * 1024) {
+                                "素材工程解压后超过安全限制"
+                            }
+                            stream.write(buffer, 0, count)
+                        }
+                        stream.fd.sync()
+                    }
+                    zip.closeEntry()
+                }
+            }
+            val metadataFile = File(staging, "project.json")
+            require(metadataFile.isFile && metadataFile.length() in 1..(512L * 1024)) { "素材工程缺少有效的 project.json" }
+            val metadata = JSONObject(metadataFile.readText())
+            require(metadata.optString("format") == "hypercat-avatar-source" && metadata.optInt("schemaVersion") == 1) {
+                "不支持的素材工程格式或版本"
+            }
+            require(metadata.optString("sourceImage") == "source.png") { "素材工程源图引用无效" }
+            val source = File(staging, "source.png")
+            require(source.isFile && source.length() in 1..MAX_IMAGE_BYTES.toLong()) { "素材工程源图片缺失或过大" }
+            val sourceBytes = source.readBytes()
+            val name = metadata.optString("name", "导入的虚拟形象").ifBlank { "导入的虚拟形象" }
+            val prompt = metadata.optString("prompt")
+            imported = importImage(context, sourceBytes, name, prompt)
+
+            val sourceOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(imported.imagePath, sourceOptions)
+            val layerArray = metadata.optJSONArray("layers") ?: JSONArray()
+            require(layerArray.length() <= 80) { "素材工程图层数量超过 80 个" }
+            val projectDir = File(imported.imagePath).canonicalFile.parentFile!!
+            val newLayers = JSONArray()
+            for (i in 0 until layerArray.length()) {
+                val item = layerArray.optJSONObject(i) ?: error("图层元数据格式无效")
+                val relative = item.optString("file")
+                require(relative.startsWith("layers/") && relative.count { it == '/' } == 1 &&
+                    relative.endsWith(".png", true)) { "图层文件引用无效" }
+                val originalLayer = File(staging, relative).canonicalFile
+                require(originalLayer.path.startsWith(staging.canonicalPath + File.separator) &&
+                    originalLayer.isFile && originalLayer.length() in 1..MAX_IMAGE_BYTES.toLong()) {
+                    "素材工程缺少图层文件：$relative"
+                }
+                val layerOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(originalLayer.absolutePath, layerOptions)
+                require(layerOptions.outWidth > 0 && layerOptions.outHeight > 0) { "图层图片损坏：$relative" }
+                val x = item.optInt("x", -1)
+                val y = item.optInt("y", -1)
+                val layerWidth = item.optInt("sourceWidth", -1)
+                val layerHeight = item.optInt("sourceHeight", -1)
+                require(layerWidth == sourceOptions.outWidth && layerHeight == sourceOptions.outHeight &&
+                    x >= 0 && y >= 0 && x + layerOptions.outWidth <= layerWidth &&
+                    y + layerOptions.outHeight <= layerHeight) { "图层坐标与源图不匹配" }
+                val layerId = UUID.randomUUID().toString()
+                val fileName = "layer_$layerId.png"
+                val target = File(projectDir, fileName)
+                originalLayer.copyTo(target, overwrite = false)
+                newLayers.put(JSONObject().put("id", layerId).put("name", item.optString("name", "图层").take(40))
+                    .put("file", fileName).put("order", i).put("x", x).put("y", y)
+                    .put("sourceWidth", layerWidth).put("sourceHeight", layerHeight))
+            }
+            if (newLayers.length() > 0) writeAtomic(File(projectDir, "layers.json"), newLayers.toString().toByteArray(Charsets.UTF_8))
+            return imported
+        } catch (error: Throwable) {
+            imported?.let { runCatching { delete(context, it.id) } }
+            throw error
+        } finally {
+            staging.deleteRecursively()
         }
     }
 
