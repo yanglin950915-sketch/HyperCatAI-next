@@ -35,6 +35,9 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
     var status by remember { mutableStateOf("描述角色，或直接导入一张角色图片。") }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
     var previewPath by remember { mutableStateOf<String?>(null) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var renameTarget by remember { mutableStateOf<AvatarDraftProject?>(null) }
+    var renameDraft by remember { mutableStateOf("") }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             busy = true
@@ -82,6 +85,13 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
         OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
             Text("从手机导入图片")
         }
+        if (editingId != null) {
+            OutlinedButton(onClick = {
+                runCatching { AvatarWorkshopStore.update(context, editingId!!, name, prompt) }
+                    .onSuccess { projects = AvatarWorkshopStore.list(context); status = "工程修改已保存" }
+                    .onFailure { status = it.message ?: "保存失败" }
+            }, modifier = Modifier.fillMaxWidth()) { Text("保存工程修改") }
+        }
         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         previewPath?.let { path ->
             val bitmap = remember(path) { BitmapFactory.decodeFile(path) }
@@ -102,6 +112,14 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
                             Text("素材工程 · 待拆分和绑定", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         TextButton(onClick = {
+                            editingId = project.id
+                            name = project.name
+                            prompt = project.prompt
+                            previewPath = project.imagePath
+                            status = "已载入工程，可修改名称和描述后保存"
+                        }) { Text("编辑") }
+                        TextButton(onClick = { renameTarget = project; renameDraft = project.name }) { Text("重命名") }
+                        TextButton(onClick = {
                             AvatarWorkshopStore.delete(context, project.id)
                             projects = AvatarWorkshopStore.list(context)
                             if (previewPath == project.imagePath) previewPath = null
@@ -110,5 +128,19 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+    renameTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text("重命名角色工程") },
+            text = { OutlinedTextField(value = renameDraft, onValueChange = { renameDraft = it.take(32) }, singleLine = true, label = { Text("角色名称") }) },
+            confirmButton = { TextButton(onClick = {
+                runCatching { AvatarWorkshopStore.rename(context, target.id, renameDraft) }
+                    .onSuccess { projects = AvatarWorkshopStore.list(context); status = "名称已更新" }
+                    .onFailure { status = it.message ?: "重命名失败" }
+                renameTarget = null
+            }) { Text("保存") } },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("取消") } }
+        )
     }
 }
