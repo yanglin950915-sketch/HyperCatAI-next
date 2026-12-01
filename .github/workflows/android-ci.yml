@@ -79,7 +79,7 @@ jobs:
           assert all(name in model_store for name in ("Hiyori.model3.json", "Mao.model3.json")), "bundled Live2D character catalogue missing"
           assert all(name in Path("app/build.gradle.kts").read_text(encoding="utf-8") for name in ("Hiyori", "Mao")), "official Live2D character bundle task missing"
           main_activity = Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8")
-assert "importZip" not in model_store and "live2dModelImportLauncher" not in main_activity and "modelZipImporter" not in main_activity, "user Live2D model import UI must be removed"
+          assert "importZip" not in model_store and "live2dModelImportLauncher" not in main_activity and "modelZipImporter" not in main_activity, "user Live2D model import UI must be removed"
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
           assert "downloadBuiltInAvatar" in gradle and "CubismWebSamples" in gradle and "b1de66b0b1f1cb881d95fb6158622aeb6a2827bd" in gradle, "pinned official Live2D sample build task missing"
           assert "addAssetTree" in package_builder, "rear package must include built-in Live2D model from APK assets"
