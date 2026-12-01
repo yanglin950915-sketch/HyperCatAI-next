@@ -131,12 +131,12 @@ object Live2DModelPackageImporter {
 
     private fun requireReferencedFile(modelFile: File, relative: String, label: String) {
         require(relative.isNotBlank() && !relative.startsWith("/") && !relative.contains('\\')) {
-            "模型引用的$label路径无效"
+            "模型引用的${label}路径无效"
         }
         val base = modelFile.parentFile!!.canonicalFile
         val file = File(base, relative).canonicalFile
         require(file.path.startsWith(base.path + File.separator) && file.isFile && file.length() > 0) {
-            "模型缺少$label文件：$relative"
+            "模型缺少${label}文件：$relative"
         }
     }
 
