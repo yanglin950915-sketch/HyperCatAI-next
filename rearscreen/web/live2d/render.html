@@ -705,7 +705,28 @@
     setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-    if (!rearCardConfig) rearCardConfig = readCardOverrides();
+    if (!rearCardConfig) {
+      rearCardConfig = Object.assign({}, CARD_DEFAULTS, {
+        weather: d.show_weather !== false,
+        battery: d.show_battery !== false,
+        steps: d.show_steps !== false,
+        backgroundColor: validHex(d.background_color, CARD_DEFAULTS.backgroundColor),
+        weatherX: Number(d.weather_x) || CARD_DEFAULTS.weatherX,
+        weatherY: Number(d.weather_y) || CARD_DEFAULTS.weatherY,
+        weatherScale: Number(d.weather_scale) || CARD_DEFAULTS.weatherScale,
+        batteryX: Number(d.battery_x) || CARD_DEFAULTS.batteryX,
+        batteryY: Number(d.battery_y) || CARD_DEFAULTS.batteryY,
+        batteryScale: Number(d.battery_scale) || CARD_DEFAULTS.batteryScale,
+        stepsX: Number(d.steps_x) || CARD_DEFAULTS.stepsX,
+        stepsY: Number(d.steps_y) || CARD_DEFAULTS.stepsY,
+        stepsScale: Number(d.steps_scale) || CARD_DEFAULTS.stepsScale,
+        fontFamily: d.font_family || CARD_DEFAULTS.fontFamily,
+        fontSize: Number(d.font_size) || CARD_DEFAULTS.fontSize,
+        fontColor: validHex(d.font_color, CARD_DEFAULTS.fontColor),
+        spectrumEnabled: d.spectrum_enabled !== false,
+        spectrumColor: validHex(d.spectrum_color, CARD_DEFAULTS.spectrumColor)
+      });
+    }
     var config = rearCardConfig || {};
     var items = [
       ['weather','status-weather',rearCardConfig.weatherX,rearCardConfig.weatherY,.06,.08,rearCardConfig.weatherScale],
@@ -777,9 +798,15 @@
       if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key==='fontSize'?Math.round(Number(v))+'px':Math.round(Number(v)*100)+'%'; }
     });
   }
-  window.__setCardConfig = function() {
-    // Legacy MAML presets must not overwrite the card-local editor's saved settings.
-    if (!rearCardConfig) rearCardConfig = readCardOverrides();
+  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundIndex) {
+    // Xiaomi's system card settings (var_config.xml) are the source of truth.
+    if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
+    if (showWeather !== undefined) rearCardConfig.weather = Number(showWeather) !== 0;
+    if (showBattery !== undefined) rearCardConfig.battery = Number(showBattery) !== 0;
+    if (showSteps !== undefined) rearCardConfig.steps = Number(showSteps) !== 0;
+    var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
+    var colorIndex = Number(backgroundIndex);
+    if (isFinite(colorIndex) && colors[colorIndex]) rearCardConfig.backgroundColor = colors[colorIndex];
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
