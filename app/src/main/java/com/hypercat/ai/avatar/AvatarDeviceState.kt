@@ -282,8 +282,26 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                         }
                         AvatarDeviceStateStore.setMusicLevel((kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat())
                     }
-                    override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
-                }, Visualizer.getMaxCaptureRate(), true, false)
+                    override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
+                        val maxBin = fft.size / 2 - 1
+                        if (maxBin < 2) return
+                        val bands = ArrayList<Float>(40)
+                        val maxLog = kotlin.math.ln(maxBin.toDouble())
+                        for (band in 0 until 40) {
+                            val start = kotlin.math.max(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
+                            val end = kotlin.math.min(maxBin + 1, kotlin.math.max(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
+                            var peak = 0.0
+                            for (bin in start until end) {
+                                val offset = bin * 2
+                                if (offset + 1 >= fft.size) break
+                                val magnitude = kotlin.math.hypot(fft[offset].toDouble(), fft[offset + 1].toDouble())
+                                if (magnitude > peak) peak = magnitude
+                            }
+                            bands += (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).coerceIn(0.0, 1.0).toFloat()
+                        }
+                        AvatarDeviceStateStore.setMusicSpectrum(bands)
+                    }
+                }, Visualizer.getMaxCaptureRate(), true, true)
                 enabled = true
             }
         }.onSuccess { musicVisualizer = it }
