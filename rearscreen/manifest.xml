@@ -9,6 +9,9 @@
     <Var name="rearBatteryLevel" type="number" expression="-1"/>
     <Var name="rearBatteryPlugged" type="number" expression="0"/>
     <Var name="rearSteps" type="number" expression="-1"/>
+    <Var name="rearMusicState" type="number" expression="#music_control.music_state">
+        <Trigger><WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#rearMusicState+')'" delay="100"/></Trigger>
+    </Var>
     <Var name="avatarName" type="string" expression="'日和'"/>
     <Var name="avatarId" type="string" expression="'hiyori'"/>
     <Var name="mood" type="string" expression="'normal'"/>
@@ -47,6 +50,8 @@
             <FunctionCommand target="ApplyRearCardConfig"/>
         </Trigger>
     </Var>
+
+    <MusicControl name="music_control" autoShow="false" autoRefresh="true"/>
 
     <VariableBinders>
         <ContentProviderBinder name="avatarBinder" uriExp="@avatarUri" columns="result">
