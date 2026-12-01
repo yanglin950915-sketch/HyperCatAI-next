@@ -1,12 +1,9 @@
 package com.hypercat.ai.rear
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -15,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,12 +88,18 @@ fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
 }
 @Composable private fun ColorTuning(title:String,value:String,onChange:(String)->Unit) {
     val parsed = runCatching { android.graphics.Color.parseColor(value) }.getOrDefault(android.graphics.Color.WHITE)
-    var hue by remember(value) { mutableFloatStateOf(FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }[0]) }
+    val hsv = remember(value) { FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) } }
+    var hue by remember(value) { mutableFloatStateOf(hsv[0]) }
+    var saturation by remember(value) { mutableFloatStateOf(hsv[1]) }
+    var brightness by remember(value) { mutableFloatStateOf(hsv[2]) }
+    fun emit() { val rgb=android.graphics.Color.HSVToColor(floatArrayOf(hue,saturation,brightness)); onChange("#%06X".format(0xFFFFFF and rgb)) }
     Text("$title · ${value.uppercase()}")
-    Slider(value=hue,onValueChange={hue=it; val rgb=android.graphics.Color.HSVToColor(floatArrayOf(it, .72f, .28f + .72f));onChange("#%06X".format(0xFFFFFF and rgb))},valueRange=0f..360f)
+    Text("色相"); Slider(value=hue,onValueChange={hue=it;emit()},valueRange=0f..360f)
+    Text("饱和度"); Slider(value=saturation,onValueChange={saturation=it;emit()},valueRange=0f..1f)
+    Text("明度"); Slider(value=brightness,onValueChange={brightness=it;emit()},valueRange=0f..1f)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(Color(parsed)).border(1.dp,MaterialTheme.colorScheme.outline,CircleShape))
-        Text("色相连续可调；拖动滑块即可预览颜色",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("拖动色相、饱和度和明度滑块，实时预览颜色",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable private fun RearCardPreview(s:RearCardSettings) {
@@ -106,12 +108,9 @@ fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
     val spec=runCatching { Color(android.graphics.Color.parseColor(s.spectrumColor)) }.getOrDefault(Color.Cyan)
     BoxWithConstraints(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(14.dp)).background(bg).border(1.dp,MaterialTheme.colorScheme.outline,RoundedCornerShape(14.dp))) {
         Text("虚拟形象",Modifier.align(Alignment.Center),color=fg.copy(alpha=.9f),fontSize=20.sp)
-        @Composable fun badge(label:String,x:Float,y:Float,scale:Float) {
-            Text(label,Modifier.offset(x=maxWidth*x,y=maxHeight*y).background(Color.Transparent).padding(2.dp),color=fg,fontSize=(s.fontSize*scale*.55f).sp,fontFamily=when(s.fontFamily){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;else->FontFamily.SansSerif},maxLines=1)
-        }
-        if(s.showWeather) badge("☀ 26° 多云",s.weatherX,s.weatherY,s.weatherScale)
-        if(s.showBattery) badge("▰ 86%",s.batteryX,s.batteryY,s.batteryScale)
-        if(s.showSteps) badge("步数 6,820",s.stepsX,s.stepsY,s.stepsScale)
+        if(s.showWeather) PreviewBadge("☀ 26° 多云",s.weatherX,s.weatherY,s.weatherScale,s,fg)
+        if(s.showBattery) PreviewBadge("▰ 86%",s.batteryX,s.batteryY,s.batteryScale,s,fg)
+        if(s.showSteps) PreviewBadge("步数 6,820",s.stepsX,s.stepsY,s.stepsScale,s,fg)
         if(s.spectrumEnabled) Canvas(Modifier.fillMaxWidth(.7f).height(22.dp).align(Alignment.BottomCenter).padding(bottom=3.dp)) {
             val bars=24
             for(i in 0 until bars) {
@@ -120,4 +119,8 @@ fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
             }
         }
     }
+}
+@Composable private fun PreviewBadge(label:String,x:Float,y:Float,scale:Float,s:RearCardSettings,fg:Color) {
+    Text(label,Modifier.offset(x=320.dp*x,y=178.dp*y).padding(2.dp),color=fg,fontSize=(s.fontSize*scale*.55f).sp,
+        fontFamily=when(s.fontFamily){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;else->FontFamily.SansSerif},maxLines=1)
 }
