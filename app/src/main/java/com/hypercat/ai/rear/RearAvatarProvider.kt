@@ -31,6 +31,7 @@ class RearAvatarProvider : ContentProvider() {
         com.hypercat.ai.avatar.AvatarDeviceStateStore.resume(appContext)
         val state = AvatarStateStore.read(appContext)
         val device = com.hypercat.ai.avatar.AvatarDeviceStateStore.state.value
+        val cardSettings = RearCardSettingsStore.read(appContext)
         val diagnostics = appContext.getSharedPreferences(
             RearAvatarInteractionReceiver.DIAGNOSTICS_PREFS,
             android.content.Context.MODE_PRIVATE
@@ -46,7 +47,10 @@ class RearAvatarProvider : ContentProvider() {
             .put("updated_at", state.updatedAt.toString())
             .put("enabled", state.enabled)
             .put("user_text", state.userText)
-            .put("background_color", state.backgroundColor)
+            .put("background_color", cardSettings.backgroundColor)
+            .put("show_weather", cardSettings.showWeather)
+            .put("show_battery", cardSettings.showBattery)
+            .put("show_steps", cardSettings.showSteps)
             .put("battery", device.battery)
             .put("charging", device.charging)
             .put("steps", device.steps)

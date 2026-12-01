@@ -66,6 +66,9 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/hypercat_accessibility_service" />
         </service>
+        <receiver android:name=".rear.RearCardSettingsReceiver" android:exported="true">
+            <intent-filter><action android:name="com.hypercat.ai.rear.CARD_SETTINGS" /></intent-filter>
+        </receiver>
         <receiver
             android:name=".rear.RearAvatarInteractionReceiver"
             android:exported="true">

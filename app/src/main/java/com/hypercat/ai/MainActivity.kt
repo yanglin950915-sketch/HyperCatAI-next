@@ -5650,7 +5650,7 @@ private fun AvatarSettingsPage(
             SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
             SettingsListGroup {
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
-                SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
+                SettingsAction("▣", "背屏投放", "背屏开关、卡片显示选项与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
         }
         if (selectedAvatarCategory == "外观定制") {
@@ -5677,14 +5677,7 @@ private fun AvatarSettingsPage(
                     }
                     HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
                 }
-                AvatarColorEditor(
-                    title = "背屏虚拟形象背景颜色",
-                    color = rearBackgroundColor,
-                    onColorChange = onRearBackgroundColorChange
-                )
-                HyperCatButton(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Text("确认并同步背屏背景")
-                }
+                Text("天气、电量、步数显示开关和背景颜色，请直接在背屏卡片的「背屏设置」中调整。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                 Text("仅支持具备背屏的 Xiaomi Pro 系列设备。需要先启动 Shizuku 并授权。首次部署后，还需在系统背屏卡片管理中重新应用卡片。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                 HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }

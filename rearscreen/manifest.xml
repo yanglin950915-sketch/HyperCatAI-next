@@ -7,6 +7,9 @@
     <Var name="mood" type="string" expression="'normal'"/>
     <Var name="reply" type="string" expression="'你好！我是你的 AI 虚拟形象。'"/>
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
+    <Var name="showWeather" type="string" expression="'true'"/>
+    <Var name="showBattery" type="string" expression="'true'"/>
+    <Var name="showSteps" type="string" expression="'true'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
     <Var name="refreshTick" expression="#second">
@@ -28,6 +31,9 @@
         <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
         <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
         <VariableCommand name="backgroundColor" expression="jsonGetString(strToJson(@resultJson), 'background_color')" type="string"/>
+        <VariableCommand name="showWeather" expression="jsonGetString(strToJson(@resultJson), 'show_weather')" type="string"/>
+        <VariableCommand name="showBattery" expression="jsonGetString(strToJson(@resultJson), 'show_battery')" type="string"/>
+        <VariableCommand name="showSteps" expression="jsonGetString(strToJson(@resultJson), 'show_steps')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
         <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
@@ -36,6 +42,66 @@
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
     <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html">
         <Triggers>
+            <Trigger action="rear_weather_on">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_weather_on'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_weather_off">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_weather_off'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_battery_on">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_battery_on'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_battery_off">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_battery_off'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_steps_on">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_steps_on'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_steps_off">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_steps_off'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_midnight">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_midnight'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_black">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_black'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_blue">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_blue'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_purple">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_purple'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_green">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_green'"/>
+                </IntentCommand>
+            </Trigger>
+            <Trigger action="rear_color_warm">
+                <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
+                    <Extra name="action" type="string" expression="'rear_color_warm'"/>
+                </IntentCommand>
+            </Trigger>
             <Trigger action="avatar_touch">
                 <IntentCommand action="com.hypercat.ai.rear.AVATAR_INTERACTION" package="com.hypercat.ai" broadcast="true">
                     <Extra name="action" type="string" expression="'avatar_touch'"/>
