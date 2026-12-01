@@ -94,7 +94,7 @@
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
   }
   var REAR_DEFAULTS = {
-    backgroundColor:null,
+    backgroundColor:'#080B12',
     weather:{visible:true,size:16,x:67,y:23},
     steps:{visible:true,size:16,x:67,y:33},
     battery:{visible:true,size:16,x:67,y:43},
@@ -115,7 +115,7 @@
     var spectrum = document.getElementById('rear-spectrum');
     if (spectrum) {
       spectrum.style.display = rearSettings.spectrum.visible ? 'block' : 'none';
-      var spectrumWidth = Math.max(10, Math.min(55, Number(rearSettings.spectrum.w) || 10));
+      var spectrumWidth = Math.max(40, Math.min(62, Number(rearSettings.spectrum.w) || 60));
       var spectrumLeft = Math.max(34, Math.min(96 - spectrumWidth, Number(rearSettings.spectrum.x) || 35));
       spectrum.style.left = spectrumLeft + '%';
       spectrum.style.top = Math.max(5, Math.min(90, Number(rearSettings.spectrum.y) || 5)) + '%';
@@ -718,7 +718,6 @@
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
     if (IS_REAR_DISPLAY) applyRearSettings();
   }
-  bindRearSettings();
   var spectrumSmooth = [];
   function drawRearSpectrum() {
     if (!IS_REAR_DISPLAY) return;
