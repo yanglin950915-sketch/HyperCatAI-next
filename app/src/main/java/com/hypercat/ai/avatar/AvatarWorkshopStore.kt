@@ -324,6 +324,11 @@ object AvatarWorkshopStore {
 
             val sourceOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(imported.imagePath, sourceOptions)
+            require(sourceOptions.outMimeType == "image/png" &&
+                sourceOptions.outWidth in 1..16384 && sourceOptions.outHeight in 1..16384 &&
+                sourceOptions.outWidth.toLong() * sourceOptions.outHeight <= 8_000_000L) {
+                "素材工程源图片格式或尺寸无效"
+            }
             val layerArray = metadata.optJSONArray("layers") ?: JSONArray()
             require(layerArray.length() <= 80) { "素材工程图层数量超过 80 个" }
             val projectDir = File(imported.imagePath).canonicalFile.parentFile!!
@@ -340,7 +345,8 @@ object AvatarWorkshopStore {
                 }
                 val layerOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(originalLayer.absolutePath, layerOptions)
-                require(layerOptions.outWidth > 0 && layerOptions.outHeight > 0) { "图层图片损坏：$relative" }
+                require(layerOptions.outMimeType == "image/png" &&
+                    layerOptions.outWidth > 0 && layerOptions.outHeight > 0) { "图层图片损坏或不是 PNG：$relative" }
                 val x = item.optInt("x", -1)
                 val y = item.optInt("y", -1)
                 val layerWidth = item.optInt("sourceWidth", -1)
