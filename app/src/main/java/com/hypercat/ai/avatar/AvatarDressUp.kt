@@ -152,6 +152,7 @@ object AvatarDressUpStore {
             } finally { bitmap.recycle() }
         }
     }
+}
 
 /** Original vector wardrobe artwork; each visual part is drawn as an independent layer. */
 object AvatarDressUpPainter {
