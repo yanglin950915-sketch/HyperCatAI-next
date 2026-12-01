@@ -38,6 +38,8 @@ fun AvatarWorkshopPage(
     var prompt by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("我的虚拟形象") }
     var imageModel by remember { mutableStateOf(prefs.getString("image_generation_model", "").orEmpty()) }
+    var imageEndpoint by remember { mutableStateOf(prefs.getString("image_generation_endpoint", "").orEmpty()) }
+    var showAdvanced by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("描述角色生成素材，或导入现成 Live2D 模型。") }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
@@ -117,7 +119,17 @@ fun AvatarWorkshopPage(
             placeholder = { Text("留空则尝试当前模型") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
-        )
+        )        TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "收起高级设置" else "高级设置（可选）") }
+        if (showAdvanced) {
+            OutlinedTextField(
+                value = imageEndpoint,
+                onValueChange = { imageEndpoint = it; prefs.edit().putString("image_generation_endpoint", it.trim()).apply() },
+                label = { Text("独立图片生成接口地址") },
+                placeholder = { Text("留空则使用当前模型服务地址") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Button(
             enabled = !busy && prompt.isNotBlank(),
             onClick = {
