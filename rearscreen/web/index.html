@@ -87,7 +87,6 @@ marker.onload=function(){
     dressupVariants.normal="avatar.png";
     dressupImage=document.createElement("img");dressupImage.id="dressup-avatar";dressupImage.alt="自定义虚拟形象";dressupImage.src="models/active/avatar.png";
     dressupImage.onerror=function(){showLoadError("无法读取自定义形象图片");};
-    dressupImage.addEventListener("click",function(){window.__rearAction("avatar_touch");});
     dressupReply=document.createElement("div");dressupReply.id="dressup-reply";
     document.body.appendChild(dressupImage);document.body.appendChild(dressupReply);syncMamlState();return;
   }
