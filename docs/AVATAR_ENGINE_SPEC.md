@@ -17,7 +17,7 @@
 - 默认角色采用 Live2D 官方 Cubism Web Samples 中的 Hiyori 与 Mao 样例。
 - 构建任务从固定 commit 的 `Live2D/CubismWebSamples` 获取 `Samples/Resources/Hiyori 与 Samples/Resources/Mao`，包括模型入口、MOC3、高清纹理、物理、表情、动作和音频资源。
 - 构建产物将模型写入 APK assets 的 `avatar/hiyori/` 与 `avatar/mao/`；首次安装无需网络下载或导入模型 ZIP。
-- `Live2DModelStore` 始终返回 APK 内置模型；主屏 WebGL Host 和背屏 MAML 部署共用该入口。
+- `Live2DModelStore` 管理两个 APK 内置模型与用户导入的 Cubism 模型；主屏 WebGL Host 和背屏 MAML 部署共用当前选中模型。
 - 背屏部署器从 APK assets 读取模型目录并打入本机生成的 MAML 部署包。
 - 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-haru-sample-NOTICE.txt`。
 
