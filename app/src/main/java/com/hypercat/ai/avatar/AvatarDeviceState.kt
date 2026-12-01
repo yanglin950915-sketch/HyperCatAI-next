@@ -12,6 +12,7 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.provider.Settings
 import android.service.notification.*
 import androidx.core.content.ContextCompat
@@ -268,7 +269,11 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         }.onFailure { AvatarDeviceStateStore.setMusic(false); stopMusicVisualizer() }
     }
     private fun startMusicVisualizer() {
-        if (musicVisualizer != null || ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        if (musicVisualizer != null) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Log.w("HyperCatSpectrum", "FFT capture skipped: RECORD_AUDIO permission is not granted")
+            return
+        }
         runCatching {
             Visualizer(0).apply {
                 captureSize = Visualizer.getCaptureSizeRange()[1]
@@ -305,7 +310,13 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                 }, Visualizer.getMaxCaptureRate(), true, true)
                 enabled = true
             }
-        }.onSuccess { musicVisualizer = it }
+        }.onSuccess {
+            musicVisualizer = it
+            Log.i("HyperCatSpectrum", "Visualizer started; captureSize=${it.captureSize}")
+        }.onFailure { error ->
+            AvatarDeviceStateStore.setMusicSpectrum(emptyList())
+            Log.e("HyperCatSpectrum", "Visualizer/FFT initialization failed", error)
+        }
     }
     private fun stopMusicVisualizer() {
         runCatching { musicVisualizer?.enabled = false }

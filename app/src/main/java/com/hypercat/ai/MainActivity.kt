@@ -168,6 +168,7 @@ import com.hypercat.ai.avatar.Live2DModel
 import com.hypercat.ai.avatar.AvatarDeviceStateStore
 import com.hypercat.ai.avatar.AvatarStatusBadges
 import com.hypercat.ai.avatar.Live2DModelStore
+import com.hypercat.ai.avatar.AvatarWorkshopPage
 import com.hypercat.ai.avatar.Live2DView
 import com.hypercat.ai.avatar.Live2DControllerHub
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
@@ -1345,7 +1346,7 @@ private fun HyperCatApp() {
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var avatarName by remember { mutableStateOf(initialRearState.avatarName) }
-    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") } ?: "haru") }
+    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$")) } ?: "haru") }
     var avatarMood by remember { mutableStateOf(initialRearState.mood) }
     var avatarReply by remember { mutableStateOf(initialRearState.reply) }
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
@@ -1673,7 +1674,7 @@ private fun HyperCatApp() {
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
         avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
         avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
-        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "sakura")) ?: "sakura").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice")) it else "haru" }
+        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "sakura")) ?: "sakura").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$"))) it else "haru" }
         mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
     }
@@ -5467,8 +5468,9 @@ private fun AvatarSettingsPage(
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
     val live2dModel by Live2DModelStore.state.collectAsState()
+    val availableModels by Live2DModelStore.modelsState.collectAsState()
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
-    val characters = Live2DModelStore.characters.map { Triple(it.id, it.displayName, it.personality) }
+    val characters = availableModels.map { Triple(it.id, it.displayName, it.personality) }
     var selectedIndex by rememberSaveable(avatarId) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
     var nameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
@@ -5515,8 +5517,8 @@ private fun AvatarSettingsPage(
                         } else Modifier),
                     contentAlignment = Alignment.Center
                 ) {
-                    val selectedModel = Live2DModelStore.characters.firstOrNull { it.id == selected.first }
-                        ?: Live2DModelStore.characters.first()
+                    val selectedModel = availableModels.firstOrNull { it.id == selected.first }
+                        ?: availableModels.first()
                     AvatarRenderer(selected.first, Modifier.fillMaxSize(), avatarMood, model = selectedModel, showLyrics = true) { action, _ -> onAvatarInteraction(action) }
                     var visibleBubble by rememberSaveable { mutableStateOf("") }
                     // Ignore the reply already present when this page is first opened.
@@ -5597,9 +5599,21 @@ private fun AvatarSettingsPage(
         if (selectedAvatarCategory.isBlank()) {
             SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
             SettingsListGroup {
+                SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
                 SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
+        }
+        if (selectedAvatarCategory == "AI 创建") {
+            AvatarWorkshopPage(
+                modifier = Modifier.fillMaxWidth().height(680.dp),
+                onSelectModel = { model ->
+                    Live2DModelStore.select(context, model.id)
+                    onAvatarIdChange(model.id)
+                    onAvatarNameChange(model.displayName)
+                    Toast.makeText(context, "已将 ${model.displayName} 保存为当前虚拟形象。", Toast.LENGTH_SHORT).show()
+                }
+            )
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
