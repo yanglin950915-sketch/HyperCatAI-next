@@ -53,7 +53,7 @@
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('++#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;,'+#_rearWeatherX/100+','+#_rearWeatherY/100+','+#_rearWeatherScale/100+','+#_rearBatteryX/100+','+#_rearBatteryY/100+','+#_rearBatteryScale/100+','+#_rearStepsX/100+','+#_rearStepsY/100+','+#_rearStepsScale/100+,&quot;'+@rearFontFamily+'&quot;,'+#_rearFontSize+,&quot;'+@rearFontColor+'&quot;,'+#_rearSpectrumEnabled+,&quot;'+@rearSpectrumColor+'&quot;+')'" delay="100"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+&#39;,&quot;&#39;+@rearBackgroundHex+&#39;&quot;,&#39;+#_rearWeatherX/100+','+#_rearWeatherY/100+','+#_rearWeatherScale/100+','+#_rearBatteryX/100+','+#_rearBatteryY/100+','+#_rearBatteryScale/100+','+#_rearStepsX/100+','+#_rearStepsY/100+','+#_rearStepsScale/100+&#39;,&quot;&#39;+@rearFontFamily+&#39;&quot;,&#39;+#_rearFontSize+&#39;,&quot;&#39;+@rearFontColor+&#39;&quot;,&#39;+#_rearSpectrumEnabled+&#39;,&quot;&#39;+@rearSpectrumColor+&#39;&quot;)'" delay="100"/>
     </Function>
 
     <Function name="parseAvatar">
@@ -61,7 +61,7 @@
         <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
         <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
         <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
-        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="backgroundColor" expression="@rearBackgroundHex" type="string"/>
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
