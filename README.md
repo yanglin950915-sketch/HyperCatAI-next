@@ -105,6 +105,15 @@
 - 背屏投放的目标机型为 **Xiaomi 17 Pro / 17 Pro Max、Xiaomi 18 Pro / 18 Pro Max**。
 - 实际可用性取决于具体机型、HyperOS 版本、主题/背屏服务及系统权限；其他机型不保证兼容。
 
+### 小米 18 Pro AI 背屏研究与兼容边界
+
+- 参考小米 18 Pro 的 AI 背屏应用卡体系，研究资源包、AI 应用运行索引和 SubScreenCenter 卡片索引之间的关系；相关公开移植项目 [MiBackscreen](https://github.com/chuan2033/MiBackscreen) 依赖 LSPosed/系统级能力，其完整方案不能直接视为普通 APK 可用接口。
+- HyperCat AI 当前采用独立 MAML 卡片资源 + 只读 ContentProvider 状态同步 + 显式广播事件桥接；Agent 调度仍由 HyperCat AI 自身负责，不依赖小米生成式背屏应用沙箱。
+- 新增对 `com.xiaomi.subscreencenter` 与 `com.android.thememanager` 两个小米背屏/主题系统宿主的 UID、包名和系统应用标志校验，并记录最近一次背屏事件的发送方、动作及处理结果，便于区分「触摸未触发」「广播被拒绝」和「Agent 未入队」。
+- 该改动仅扩展经过系统应用标志校验的可信宿主，不接受普通第三方应用伪造包名；实际发送 UID、系统版本差异和完整触摸链路仍需在 Xiaomi 17 Pro / 17 Pro Max 上实测。
+- 不使用 Root、解锁 Bootloader 或刷机作为 HyperCat AI 普通安装包的前提；MiBackscreen 的 LSPosed/KernelSU 功能仅作为研究参考，不作为本应用的运行依赖。
+- 小米 18 Pro GenAI Apps 的生成应用能力与第三方 Agent 网络/应用访问权限并不等价；HyperCat AI 不假设能直接调用小米私有 AI App Runtime。
+
 ### 投放方式与限制
 
 - 背屏资源模板随应用源码/构建资源提供，由应用在设备侧组装卡片资源。
