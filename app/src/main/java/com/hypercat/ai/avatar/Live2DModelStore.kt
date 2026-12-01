@@ -51,7 +51,8 @@ object Live2DModelStore {
     /** Rear-screen avatar selection is persisted independently from the main-screen avatar. */
     fun currentRear(context: Context): Live2DModel {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val id = prefs.getString(KEY_REAR_MODEL, null) ?: current(context).id.also {
+        // Rear-screen content has its own default and never inherits the in-app avatar.
+        val id = prefs.getString(KEY_REAR_MODEL, null) ?: "haru".also {
             prefs.edit().putString(KEY_REAR_MODEL, it).apply()
         }
         return modelFor(id)
