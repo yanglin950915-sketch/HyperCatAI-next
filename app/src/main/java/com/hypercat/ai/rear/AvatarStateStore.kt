@@ -95,7 +95,7 @@ object AvatarStateStore {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val result = AvatarState(
             avatarName = prefs.getString(KEY_NAME, null) ?: legacy.getString("pet_name", "日和") ?: "日和",
-            avatarId = (prefs.getString(KEY_ID, null) ?: legacy.getString("pet_emoji", "hiyori") ?: "hiyori").let { candidate -> if (candidate == "hiyori" || candidate == "mao" || candidate.matches(Regex("^user_[a-zA-Z0-9]{8,24}$"))) candidate else "hiyori" },
+            avatarId = (prefs.getString(KEY_ID, null) ?: legacy.getString("pet_emoji", "hiyori") ?: "hiyori").let { candidate -> if (candidate == "hiyori" || candidate == "mao" || candidate.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$"))) candidate else "hiyori" },
             mood = prefs.getString(KEY_MOOD, null) ?: legacy.getString(KEY_MOOD, "normal") ?: "normal",
             reply = prefs.getString(KEY_REPLY, null) ?: legacy.getString(KEY_REPLY, "你好！我是你的 AI 虚拟形象。") ?: "",
             updatedAt = prefs.getLong(KEY_UPDATED, legacy.getLong(KEY_UPDATED, 0L)),
