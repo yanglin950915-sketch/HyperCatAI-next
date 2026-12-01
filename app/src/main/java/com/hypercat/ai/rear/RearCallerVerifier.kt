@@ -16,6 +16,8 @@ internal object RearCallerVerifier {
         "com.xiaomi.subscreencenter"
     )
 
+    internal fun isTrustedPackageName(packageName: String): Boolean = packageName in TRUSTED_PACKAGES
+
     fun packagesForUid(context: Context, uid: Int): Set<String> {
         if (uid <= 0) return emptySet()
         return context.packageManager.getPackagesForUid(uid)?.toSet().orEmpty()
@@ -24,7 +26,7 @@ internal object RearCallerVerifier {
     fun isTrustedUid(context: Context, uid: Int): Boolean {
         val packageManager = context.packageManager
         return packagesForUid(context, uid).any { packageName ->
-            if (packageName !in TRUSTED_PACKAGES) return@any false
+            if (!isTrustedPackageName(packageName)) return@any false
             val flags = runCatching {
                 @Suppress("DEPRECATION")
                 packageManager.getApplicationInfo(packageName, 0).flags
