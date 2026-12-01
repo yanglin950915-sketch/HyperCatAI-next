@@ -34,6 +34,7 @@ fun AvatarWorkshopPage(
     val prefs = remember { context.getSharedPreferences("hypercat_agent_config", android.content.Context.MODE_PRIVATE) }
     val models by Live2DModelStore.modelsState.collectAsState()
     val selectedModel by Live2DModelStore.state.collectAsState()
+    LaunchedEffect(selectedModel.id) { runtimeReady = false; runtimeError = null }
     val installedModels = models.filterNot { it.id == "hiyori" || it.id == "mao" }
     var prompt by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("我的虚拟形象") }
