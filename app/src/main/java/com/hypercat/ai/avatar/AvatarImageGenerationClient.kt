@@ -53,8 +53,11 @@ object AvatarImageGenerationClient {
                 ?: throw IllegalStateException("图片生成服务返回内容不完整")
             val encoded = data.optString("b64_json")
             if (encoded.isNotBlank()) {
+                require(encoded.length <= (AvatarImageDecoder.MAX_INPUT_BYTES * 4 / 3 + 16)) {
+                    "生成图片超过 20 MB"
+                }
                 val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                require(bytes.size <= 20 * 1024 * 1024) { "生成图片超过 20 MB" }
+                require(bytes.size <= AvatarImageDecoder.MAX_INPUT_BYTES) { "生成图片超过 20 MB" }
                 return bytes
             }
             val imageUrl = data.optString("url")
@@ -64,8 +67,7 @@ object AvatarImageGenerationClient {
                 imageConnection.connectTimeout = 15_000
                 imageConnection.readTimeout = 60_000
                 require(imageConnection.responseCode in 200..299) { "生成图片下载失败（HTTP ${imageConnection.responseCode}）" }
-                val bytes = imageConnection.inputStream.use { it.readBytes() }
-                require(bytes.size <= 20 * 1024 * 1024) { "生成图片超过 20 MB" }
+                val bytes = imageConnection.inputStream.use { AvatarImageDecoder.readLimited(it) }
                 return bytes
             } finally { imageConnection.disconnect() }
         } finally { connection.disconnect() }
