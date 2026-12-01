@@ -5633,7 +5633,7 @@ private fun AvatarSettingsPage(
         if (selectedAvatarCategory.isBlank()) {
             SettingsSectionHeader("更多设置", "外观定制与背屏投放分别管理")
             SettingsListGroup {
-                SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏和背屏") { selectedAvatarCategory = "AI 创建" }
+                SettingsAction("✦", "AI 创建", "创建并保存应用内虚拟形象") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
                 SettingsAction("▣", "背屏投放", "独立开启背屏投放并选择要替换的系统卡片") { selectedAvatarCategory = "背屏投放" }
             }
