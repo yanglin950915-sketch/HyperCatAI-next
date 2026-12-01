@@ -30,6 +30,7 @@ object Live2DModelPackageImporter {
         try {
             var entries = 0
             var total = 0L
+            val extractedPaths = HashSet<String>()
             ZipInputStream(FileInputStream(archive)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
@@ -47,6 +48,7 @@ object Live2DModelPackageImporter {
                     require(canonicalOut.path.startsWith(canonicalRoot.path + File.separator) || canonicalOut == canonicalRoot) {
                         "模型包包含越界路径"
                     }
+                    require(extractedPaths.add(canonicalOut.path)) { "模型包包含重复文件路径：$raw" }
                     if (entry.isDirectory) {
                         out.mkdirs()
                     } else {
@@ -129,7 +131,38 @@ object Live2DModelPackageImporter {
                 }
             }
         }
-        require(root.walkTopDown().any { it.isFile && it.extension.equals("moc3", true) }) { "未找到真正的 .moc3 模型数据" }
+        val mocFile = File(modelFile.parentFile, moc).canonicalFile
+        require(mocFile.length() >= 4) { "MOC3 模型数据不完整" }
+        val signature = ByteArray(4)
+        FileInputStream(mocFile).use { input ->
+            require(input.read(signature) == 4 && signature.contentEquals(byteArrayOf(0x4d, 0x4f, 0x43, 0x33))) {
+                "MOC3 文件头无效，文件可能不是 Cubism 模型数据"
+            }
+        }
+        // Validate referenced Cubism JSON resources before installation. This catches
+        // truncated or malformed motion/expression/physics files before runtime loading.
+        val jsonReferences = mutableListOf<String>()
+        listOf("Physics", "Pose", "UserData", "DisplayInfo").forEach { key ->
+            references.optString(key).takeIf { it.isNotBlank() && it != "null" }?.let(jsonReferences::add)
+        }
+        expressions?.let { array ->
+            for (i in 0 until array.length()) array.optJSONObject(i)?.optString("File")
+                ?.takeIf { it.isNotBlank() && it != "null" }?.let(jsonReferences::add)
+        }
+        motions?.let { groups ->
+            val keys = groups.keys()
+            while (keys.hasNext()) {
+                val group = groups.optJSONArray(keys.next()) ?: continue
+                for (i in 0 until group.length()) group.optJSONObject(i)?.optString("File")
+                    ?.takeIf { it.isNotBlank() && it != "null" }?.let(jsonReferences::add)
+            }
+        }
+        jsonReferences.distinct().filter { it.endsWith(".json", true) }.forEach { relative ->
+            val resource = File(modelFile.parentFile, relative)
+            require(resource.length() in 1..(4L * 1024 * 1024)) { "Cubism JSON 资源异常大小或为空：$relative" }
+            runCatching { JSONObject(resource.readText(Charsets.UTF_8)) }
+                .getOrElse { throw IllegalArgumentException("Cubism JSON 资源格式无效：$relative") }
+        }
     }
 
     private fun requireReferencedFile(modelFile: File, relative: String, label: String) {
