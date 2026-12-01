@@ -709,7 +709,9 @@
     if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
     rearSpectrumValues = Array.isArray(d.music_spectrum) ? d.music_spectrum.slice(0,32).map(function(v){return Math.max(0,Math.min(1,Number(v)||0));}) : rearSpectrumValues;
     var setText = function(id, text) { var el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
-    setText('status-weather', (d.weather_city ? d.weather_city + ' ' : '') + (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
+    var weatherTemp = String(d.temperature || '');
+    var weatherTempLabel = weatherTemp ? (/[℃°CF]/.test(weatherTemp) ? weatherTemp : weatherTemp + '°C') : '';
+    setText('status-weather', (d.weather_city ? d.weather_city + ' ' : '') + (d.weather || '天气暂不可用') + (weatherTempLabel ? ' ' + weatherTempLabel : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
     if (!rearCardConfig) {
