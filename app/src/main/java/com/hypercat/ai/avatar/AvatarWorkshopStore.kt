@@ -29,7 +29,11 @@ data class AvatarDraftLayer(
     val id: String,
     val name: String,
     val imagePath: String,
-    val order: Int
+    val order: Int,
+    val x: Int,
+    val y: Int,
+    val sourceWidth: Int,
+    val sourceHeight: Int
 )
 
 /**
@@ -134,7 +138,10 @@ object AvatarWorkshopStore {
                     val item = array.optJSONObject(i) ?: continue
                     val image = File(dir, item.optString("file")).canonicalFile
                     if (image.path.startsWith(dir.path + File.separator) && image.isFile) {
-                        add(AvatarDraftLayer(item.optString("id"), item.optString("name"), image.absolutePath, item.optInt("order", i)))
+                        add(AvatarDraftLayer(
+                            item.optString("id"), item.optString("name"), image.absolutePath, item.optInt("order", i),
+                            item.optInt("x"), item.optInt("y"), item.optInt("sourceWidth"), item.optInt("sourceHeight")
+                        ))
                     }
                 }
             }.sortedBy { it.order }
@@ -196,11 +203,16 @@ object AvatarWorkshopStore {
                     stream.fd.sync()
                 }
                 val current = listLayers(context, projectId)
-                val layer = AvatarDraftLayer(layerId, layerName.trim().take(40), image.absolutePath, current.size)
+                val layer = AvatarDraftLayer(
+                    layerId, layerName.trim().take(40), image.absolutePath, current.size,
+                    left, top, source.width, source.height
+                )
                 val metadata = JSONArray()
                 (current + layer).forEach { item ->
                     metadata.put(JSONObject().put("id", item.id).put("name", item.name)
-                        .put("file", File(item.imagePath).name).put("order", item.order))
+                         .put("file", File(item.imagePath).name).put("order", item.order)
+                        .put("x", item.x).put("y", item.y)
+                        .put("sourceWidth", item.sourceWidth).put("sourceHeight", item.sourceHeight))
                 }
                 writeAtomic(File(dir, "layers.json"), metadata.toString().toByteArray(Charsets.UTF_8))
                 return layer
@@ -225,7 +237,9 @@ object AvatarWorkshopStore {
         val next = JSONArray()
         layers.filterNot { it.id == layerId }.forEachIndexed { index, item ->
             next.put(JSONObject().put("id", item.id).put("name", item.name)
-                .put("file", File(item.imagePath).name).put("order", index))
+                 .put("file", File(item.imagePath).name).put("order", index)
+                .put("x", item.x).put("y", item.y)
+                .put("sourceWidth", item.sourceWidth).put("sourceHeight", item.sourceHeight))
         }
         writeAtomic(File(dir, "layers.json"), next.toString().toByteArray(Charsets.UTF_8))
     }
@@ -261,7 +275,9 @@ object AvatarWorkshopStore {
         val layerArray = JSONArray()
         layers.forEach { layer ->
             layerArray.put(JSONObject().put("id", layer.id).put("name", layer.name)
-                .put("file", "layers/${File(layer.imagePath).name}").put("order", layer.order))
+                 .put("file", "layers/${File(layer.imagePath).name}").put("order", layer.order)
+                .put("x", layer.x).put("y", layer.y)
+                .put("sourceWidth", layer.sourceWidth).put("sourceHeight", layer.sourceHeight))
         }
         metadata.put("layers", layerArray)
         ZipOutputStream(destination.buffered()).use { zip ->
