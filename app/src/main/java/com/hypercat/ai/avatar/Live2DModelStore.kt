@@ -45,6 +45,14 @@ object Live2DModelStore {
             ?: builtInCharacters.first().id
         prefs.edit().putString(KEY_MODEL, id).putString(KEY_REAR_MODEL, id).apply()
         mutableModel.value = modelFor(id)
+        val active = mutableModel.value
+        val rearState = com.hypercat.ai.rear.AvatarStateStore.read(context)
+        if (rearState.avatarId != active.id || rearState.avatarName != active.displayName) {
+            com.hypercat.ai.rear.AvatarStateStore.update(
+                context, active.displayName, active.id, rearState.mood, rearState.reply,
+                rearState.enabled, rearState.userText, rearState.backgroundColor, rearState.updatedAt
+            )
+        }
     }
 
     fun reload(context: Context) = load(context)
