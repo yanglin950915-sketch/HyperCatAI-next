@@ -98,7 +98,7 @@
 - 支持导出/导入素材工程 ZIP，包含源图、透明图层 PNG、原图坐标和工程元数据，可备份或转移设备。
 - 支持将已拆分图层导出为带独立透明图层的 8-bit RGBA PSD，并保留原始立绘参考层，供支持 PSD 的图像编辑器和 Cubism Editor 后续整理。
 - 支持导入 Cubism 模型 ZIP，检查 `.model3.json`、`.moc3`、纹理以及引用的动作/表情/物理等资源；当前角色预览会报告 Cubism WebView 运行时加载状态。
-- **能力边界：** AI 生成立绘不等于 Live2D 模型；手动圈选是基础抠图，不会自动识别动漫语义部件、补全遮挡区域或自动绑定参数。应用目前不包含可验证的官方 Cubism Editor 自动 rigging / `.moc3` 编译器，因此不会把素材 ZIP 标记为可运行模型。最终模型仍需使用兼容的 Cubism 编辑/编译工具制作后再导入。
+- **能力边界：** AI 生成立绘不等于 Live2D 模型；手动圈选是基础抠图，不会自动识别动漫语义部件、补全遮挡区域或自动绑定参数。Live2D 官方 Cubism Editor 的下载说明明确标注不支持手机/平板，官方编辑器运行环境为 Windows/macOS；Android SDK 是运行时而不是模型编辑/编译器。因此当前应用不声称能在手机上自动 rigging 或编译 `.moc3`，不会把素材 ZIP/PSD 标记为可运行模型。可先在手机准备图层和 PSD，待通过兼容的 Cubism Editor 导出 `.moc3` 后，再导入本应用运行。参见 [官方 Cubism Editor 下载说明](https://www.live2d.com/en/cubism/download/editor/) 和 [官方 SDK 平台支持表](https://docs.live2d.com/en/cubism-sdk-manual/platform/)。
 
 ### 素材与授权
 
