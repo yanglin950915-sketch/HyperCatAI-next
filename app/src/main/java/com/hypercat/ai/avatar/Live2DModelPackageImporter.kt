@@ -100,7 +100,7 @@ object Live2DModelPackageImporter {
         val json = JSONObject(modelFile.readText(Charsets.UTF_8))
         val references = json.optJSONObject("FileReferences") ?: error("模型入口缺少 FileReferences")
         val moc = references.optString("Moc")
-        require(moc.isNotBlank()) { "模型入口没有指定 MOC3 文件" }
+        require(moc.isNotBlank() && moc.endsWith(".moc3", true)) { "模型入口没有指定真正的 .moc3 文件" }
         requireReferencedFile(modelFile, moc, "MOC3")
         val textures = references.optJSONArray("Textures") ?: error("模型入口没有纹理列表")
         require(textures.length() > 0) { "模型没有纹理贴图" }
