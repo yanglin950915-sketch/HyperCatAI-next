@@ -5499,9 +5499,10 @@ private fun AvatarSettingsPage(
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
     val live2dModel by Live2DModelStore.state.collectAsState()
+    val availableModels by Live2DModelStore.modelsState.collectAsState()
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
-    val characters = Live2DModelStore.characters.map { Triple(it.id, it.displayName, it.personality) }
-    var selectedIndex by rememberSaveable(avatarId) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
+    val characters = availableModels.map { Triple(it.id, it.displayName, it.personality) }
+    var selectedIndex by rememberSaveable(avatarId, availableModels.size) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
     var nameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
     val selected = characters[selectedIndex]
@@ -5547,8 +5548,7 @@ private fun AvatarSettingsPage(
                         } else Modifier),
                     contentAlignment = Alignment.Center
                 ) {
-                    val selectedModel = Live2DModelStore.characters.firstOrNull { it.id == selected.first }
-                        ?: Live2DModelStore.characters.first()
+                    val selectedModel = availableModels.firstOrNull { it.id == selected.first } ?: availableModels.first()
                     AvatarRenderer(selected.first, Modifier.fillMaxSize(), avatarMood, model = selectedModel, showLyrics = true) { action, _ -> onAvatarInteraction(action) }
                     var visibleBubble by rememberSaveable { mutableStateOf("") }
                     // Ignore the reply already present when this page is first opened.
