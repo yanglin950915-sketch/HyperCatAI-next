@@ -2493,7 +2493,7 @@ private fun HyperCatApp() {
         title = { Text(if (rearPickerMode == "deploy") "选择要替换的背屏" else "选择要恢复的背屏") },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Text(if (rearPickerMode == "deploy") "请选择要替换的系统背屏卡片。确认后应用会先备份原资源，再替换你选中的卡片。替换完成后，请打开系统「妙香背屏」，找到这张卡片并重新应用。" else "选择此前备份过原始资源的背屏卡片。恢复只影响所选卡片。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text(if (rearPickerMode == "deploy") "请选择要替换的系统背屏卡片。确认后应用会先备份原资源，再替换你选中的卡片。替换完成后，请打开系统「妙享背屏」，找到这张卡片并重新应用。" else "选择此前备份过原始资源的背屏卡片。恢复只影响所选卡片。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                 Spacer(Modifier.height(10.dp))
                 if (rearProjectionStatus.isNotBlank() && rearProjectionStatus != "尚未检查") {
                     Text(rearProjectionStatus, color = if (rearPickerBusy) Cyan else Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
@@ -5664,7 +5664,7 @@ private fun AvatarSettingsPage(
                 HyperCatButton(onClick = onConfirmRearBackgroundColor, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text("确认并同步背屏背景")
                 }
-                Text("投放步骤：①打开背屏投放开关；②选择要替换的系统背屏卡片；③等待替换完成；④打开系统「妙香背屏」，找到该卡片并重新应用。替换完成不代表系统已刷新，最后一步不能省略。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("投放步骤：①打开背屏投放开关；②选择要替换的系统背屏卡片；③等待替换完成；④打开系统「妙享背屏」，找到该卡片并重新应用。替换完成不代表系统已刷新，最后一步不能省略。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
                 Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                 HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
             }
