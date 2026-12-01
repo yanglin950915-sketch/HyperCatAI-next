@@ -111,6 +111,40 @@ fun AvatarWorkshopPage(
             busy = false
         }
     }
+    val importProjectLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            status = "正在导入素材工程 ZIP…"
+            val archive = File.createTempFile("hypercat-project-", ".zip", context.cacheDir)
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        archive.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 120L * 1024 * 1024) { "素材工程 ZIP 不能超过 120 MB" }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    } ?: error("无法读取素材工程")
+                    AvatarWorkshopStore.importProjectArchive(context, archive)
+                }
+            }.onSuccess {
+                projects = AvatarWorkshopStore.list(context)
+                previewPath = it.imagePath
+                name = it.name
+                prompt = it.prompt
+                status = "素材工程及其透明图层已导入，可继续编辑或导出 PSD"
+            }.onFailure { status = it.message ?: "素材工程导入失败" }
+            archive.delete()
+            busy = false
+        }
+    }
+
     val importModelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             busy = true
@@ -193,6 +227,11 @@ fun AvatarWorkshopPage(
         ) { Text(if (busy) "处理中…" else "AI 生成角色素材") }
         OutlinedButton(enabled = !busy, onClick = { importImageLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
             Text("导入图片素材")
+        }
+        OutlinedButton(enabled = !busy, onClick = {
+            importProjectLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text("导入素材工程 ZIP")
         }
         OutlinedButton(enabled = !busy, onClick = { importModelLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
             Text("导入真正的 Live2D 模型 ZIP")
