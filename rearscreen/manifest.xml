@@ -15,9 +15,9 @@
     <Var name="_rearShowWeather" type="number" expression="eval(@rearShowWeather)"/>
     <Var name="_rearShowBattery" type="number" expression="eval(@rearShowBattery)"/>
     <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
-    <Var name="_rearBackgroundColor" type="number" expression="eval(@rearBackgroundColor)"/>
-    <Var name="rearBackgroundHex" type="string" expression="ifelse(#_rearBackgroundColor==0,'#080B12',ifelse(#_rearBackgroundColor==1,'#000000',ifelse(#_rearBackgroundColor==2,'#14243D',ifelse(#_rearBackgroundColor==3,'#30213F',ifelse(#_rearBackgroundColor==4,'#18352F','#3A3028')))))"/>
-    <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10+#_rearBackgroundColor" threshold="1">
+    <Var name="_rearBackgroundColor" type="string" expression="@rearBackgroundColor"/>
+    <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"/>
+    <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10" threshold="1">
         <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
     </Var>
     <Var name="refreshTick" expression="int(#second/5)">
@@ -38,7 +38,7 @@
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="100"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;)'" delay="100"/>
     </Function>
 
     <Function name="parseAvatar">
@@ -52,7 +52,7 @@
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+');__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="250"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+');__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;)'" delay="250"/>
     </Function>
 
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
