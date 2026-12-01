@@ -184,14 +184,14 @@ class RearAvatarActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         WebView(context).apply {
-                            setBackgroundColor(android.graphics.Color.BLACK)
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = true
                             settings.allowFileAccessFromFileURLs = true
                             settings.allowUniversalAccessFromFileURLs = false
                             settings.allowContentAccess = true
-                            settings.cacheMode = WebSettings.LOAD_NO_CACHE
+                            settings.cacheMode = WebSettings.LOAD_DEFAULT
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             addJavascriptInterface(RearMamlBridge(this@RearAvatarActivity), "maml")
                             webViewClient = object : WebViewClient() {
