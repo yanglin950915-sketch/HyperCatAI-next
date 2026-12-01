@@ -21,7 +21,7 @@
     font-size:16px; font-weight:600; line-height:1.35; text-align:right; white-space:normal;
     overflow:visible; overflow-wrap:anywhere; word-break:break-word;
     text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.72); }
-  #rear-spectrum { display:none; position:fixed; z-index:41; left:35%; top:82%; width:60%; height:11%;
+   #rear-spectrum { display:none; position:fixed; z-index:41; left:0; top:80%; width:100%; height:14%;
     pointer-events:none; overflow:hidden; }
 
 
@@ -115,9 +115,10 @@
     var spectrum = document.getElementById('rear-spectrum');
     if (spectrum) {
       spectrum.style.display = rearSettings.spectrum.visible ? 'block' : 'none';
-      spectrum.style.left = '35%';
-      spectrum.style.top = '82%';
-      spectrum.style.width = '60%';
+      spectrum.style.left = '0';
+      spectrum.style.top = '80%';
+      spectrum.style.width = '100%';
+      spectrum.style.height = '14%';
     }
     if (rearSettings.backgroundColor && /^#[0-9a-fA-F]{6}$/.test(rearSettings.backgroundColor)) {
       document.documentElement.style.backgroundColor = rearSettings.backgroundColor;
