@@ -846,6 +846,18 @@
     if (isFinite(n) && n >= 0) initialDeviceState.steps = Math.floor(n);
     applyDeviceState(initialDeviceState);
   };
+  // The supplied Xiaomi reference card reports a step event, not an absolute count.
+  // Accumulate those events locally and reset the displayed count at local midnight.
+  window.__walk = function(count) {
+    var today = new Date().toLocaleDateString();
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('hypercat.rear.steps') || '{}'); } catch (_) {}
+    var total = saved.day === today ? Math.max(0, Number(saved.total) || 0) : 0;
+    total += Math.max(1, Math.floor(Number(count) || 1));
+    try { localStorage.setItem('hypercat.rear.steps', JSON.stringify({day:today,total:total})); } catch (_) {}
+    initialDeviceState.steps = total;
+    applyDeviceState(initialDeviceState);
+  };
   window.__setMusicState = function(state) {
     target.musicPlaying = Number(state) === 1;
     initialDeviceState.music = target.musicPlaying;
