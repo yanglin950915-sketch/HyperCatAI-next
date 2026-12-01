@@ -81,7 +81,7 @@ object AvatarPsdExporter {
 
             // Flattened composite preview; individual cutout layers remain editable above it.
             out.writeShort(0) // Raw compression
-            writeBitmapChannels(out, sourceFile, width, height)
+            writeBitmapChannels(out, sourceFile, width, height, false)
         }
     }
 
@@ -124,28 +124,30 @@ object AvatarPsdExporter {
             ?: throw IllegalArgumentException("无法读取图层：${layer.name}")
         try {
             require(bitmap.width == layer.width && bitmap.height == layer.height) { "图层尺寸发生变化：${layer.name}" }
-            writeBitmapChannels(out, bitmap)
+            writeBitmapChannels(out, bitmap, true)
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun writeBitmapChannels(out: DataOutputStream, file: File, width: Int, height: Int) {
+    private fun writeBitmapChannels(out: DataOutputStream, file: File, width: Int, height: Int, perChannelCompression: Boolean) {
         val bitmap = BitmapFactory.decodeFile(file.absolutePath)
             ?: throw IllegalArgumentException("源图片无法读取")
         try {
             require(bitmap.width == width && bitmap.height == height) { "源图片尺寸发生变化" }
-            writeBitmapChannels(out, bitmap)
+            writeBitmapChannels(out, bitmap, perChannelCompression)
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun writeBitmapChannels(out: DataOutputStream, bitmap: Bitmap) {
+    private fun writeBitmapChannels(out: DataOutputStream, bitmap: Bitmap, perChannelCompression: Boolean) {
         val row = IntArray(bitmap.width)
-        // PSD channel order is planar R, G, B, A. Raw channel payload starts with compression=0.
+        // PSD channel order is planar R, G, B, A. Layer channels each carry a compression word;
+        // the flattened composite carries exactly one compression word for the whole image.
+        if (!perChannelCompression) out.writeShort(0)
         for (channel in 0..3) {
-            out.writeShort(0)
+            if (perChannelCompression) out.writeShort(0)
             for (y in 0 until bitmap.height) {
                 bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
                 for (pixel in row) {
