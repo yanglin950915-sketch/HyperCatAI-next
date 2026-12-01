@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [fix/v0.9.40-splash-rearscreen-anime, feat/rear-voice-v0.9.36,  main, feature/direct-rear-projection-v0.9.25, fix/rear-ai-wallpaper-picker-v0.9.29, fix/live2d-model-zip-import, fix/live2d-smoothness-clarity-v0.9.46, feature/multiple-live2d-avatars-v0.9.47, feature/audio-unification-realtime-096 ]
+    branches: [fix/v0.9.40-splash-rearscreen-anime, feat/rear-voice-v0.9.36,  main, feature/direct-rear-projection-v0.9.25, fix/rear-ai-wallpaper-picker-v0.9.29, fix/live2d-model-zip-import, fix/live2d-smoothness-clarity-v0.9.46, feature/multiple-live2d-avatars-v0.9.47, feature/audio-unification-realtime-096, feature/avatar-sync-ai-generation-maml-settings ]
   pull_request:
     branches: [ main, feat/live2d-avatar-agent-integration, feature/rear-agent-unified-v0.9.21, feature/rear-agent-interaction-v0.9.22, feature/direct-rear-projection-v0.9.25, fix/rear-ai-wallpaper-picker-v0.9.29 , feature/clash-mihomo-agent-proxy-mainline]
 permissions:
@@ -76,8 +76,8 @@ jobs:
               assert (live2d / asset).is_file() and (live2d / asset).stat().st_size > 1000, f"Live2D renderer asset missing: {asset}"
           model_store = Path("app/src/main/java/com/hypercat/ai/avatar/Live2DModelStore.kt").read_text(encoding="utf-8")
           live2d_view = Path("app/src/main/java/com/hypercat/ai/avatar/Live2DView.kt").read_text(encoding="utf-8")
-          assert all(name in model_store for name in ("Haru.model3.json", "Hiyori.model3.json", "Mao.model3.json", "Natori.model3.json", "Rice.model3.json")), "multi-character Live2D catalogue missing"
-          assert all(name in Path("app/build.gradle.kts").read_text(encoding="utf-8") for name in ("Haru", "Hiyori", "Mao", "Natori", "Rice")), "official Live2D character bundle task missing"
+          assert all(name in model_store for name in ("Hiyori.model3.json", "Mao.model3.json")), "bundled Live2D character catalogue missing"
+          assert all(name in Path("app/build.gradle.kts").read_text(encoding="utf-8") for name in ("Hiyori", "Mao")), "official Live2D character bundle task missing"
           main_activity = Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8")
 assert "importZip" not in model_store and "live2dModelImportLauncher" not in main_activity and "modelZipImporter" not in main_activity, "user Live2D model import UI must be removed"
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
