@@ -115,6 +115,12 @@
     document.body.style.backgroundColor = color;
     var stage = document.getElementById('stage');
     if (stage) stage.style.backgroundColor = color;
+    // Also set the WebGL clear color: some Android WebView/GPU stacks render
+    // an alpha canvas as opaque black despite transparent DOM/CSS backgrounds.
+    if (app && app.renderer) {
+      app.renderer.backgroundColor = parseInt(color.slice(1), 16);
+      app.renderer.backgroundAlpha = 1;
+    }
     return true;
   }
   var initialAppBackground = params.get('bg');
@@ -473,6 +479,8 @@
       powerPreference: 'high-performance'
     });
     document.getElementById('stage').appendChild(app.view);
+    if (initialAppBackground) applyMainSceneBackground(initialAppBackground);
+    app.view.style.backgroundColor = 'transparent';
     applyCanvasSize(W, H);
 
     // Keep the requested 60 FPS target. Improve frame pacing without lowering
