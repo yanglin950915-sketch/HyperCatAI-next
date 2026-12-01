@@ -5507,11 +5507,14 @@ private fun AvatarSettingsPage(
     val live2dModel by Live2DModelStore.state.collectAsState()
     val availableModels by Live2DModelStore.modelsState.collectAsState()
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
-    val characters = availableModels.map { Triple(it.id, it.displayName, it.personality) }
+    // Keep the built-in avatar catalogue available immediately while the on-device model scan loads.
+    // An empty async model list must never crash the whole avatar page.
+    val avatarCatalogue = if (availableModels.isNotEmpty()) availableModels else Live2DModelStore.characters
+    val characters = avatarCatalogue.map { Triple(it.id, it.displayName, it.personality) }
     var selectedIndex by rememberSaveable(avatarId, availableModels.size) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
     var nameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
-    val selected = characters[selectedIndex]
+    val selected = characters.getOrElse(selectedIndex.coerceIn(0, (characters.size - 1).coerceAtLeast(0))) { Live2DModelStore.characters.first().let { Triple(it.id, it.displayName, it.personality) } }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
