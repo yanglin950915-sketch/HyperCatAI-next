@@ -23,6 +23,7 @@
     <Var name="refreshTick" expression="int(#second/5)">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
+            <FunctionCommand target="ApplyRearCardConfig"/>
         </Trigger>
     </Var>
 
