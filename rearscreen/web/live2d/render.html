@@ -11,18 +11,38 @@
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
   #render-error strong { display:block; margin-bottom:10px; color:#ffb8c2; font-size:17px; }
-  /* Rear-screen text stays in the right-side safe area, away from Xiaomi's left camera island. */
-  #rear-status { display:none; position:fixed; z-index:40; inset:23% 3% 10% 38%; pointer-events:none;
+  /* All rear widgets use independent coordinates; defaults stay to the right of the camera island. */
+  #rear-status { display:none; position:fixed; z-index:40; inset:0; pointer-events:none;
     font-family:"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","PingFang SC",sans-serif; }
   #rear-status.active { display:block; }
-  .status-rail { position:absolute; top:0; display:flex; flex-direction:column; align-items:flex-end; gap:clamp(5px,1.2vh,10px); width:100%; }
-  #status-right { right:0; width:min(34%,240px); }
-  .status-chip { box-sizing:border-box; display:block; width:100%; min-width:0; padding:2px 0;
-    color:#fff; background:transparent; border:0; border-radius:0; box-shadow:none;
+  .status-chip { position:absolute; box-sizing:border-box; display:block; min-width:8%; max-width:55%;
+    padding:2px 0; color:#fff; background:transparent; border:0; border-radius:0; box-shadow:none;
     font-family:"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
-    font-size:clamp(13px,2.0vw,18px); font-weight:600; line-height:1.4; text-align:right;
-    white-space:normal; overflow:visible; overflow-wrap:anywhere; word-break:break-word;
+    font-size:16px; font-weight:600; line-height:1.35; text-align:right; white-space:normal;
+    overflow:visible; overflow-wrap:anywhere; word-break:break-word;
     text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.72); }
+  #rear-spectrum { display:none; position:fixed; z-index:41; left:66%; top:78%; width:29%; height:8%;
+    pointer-events:none; overflow:visible; }
+  #rear-tools { display:none; position:fixed; z-index:80; top:3%; right:3%; pointer-events:auto;
+    font:12px/1.35 system-ui,"Noto Sans CJK SC",sans-serif; color:#fff; }
+  #rear-tools.active { display:block; }
+  #rear-settings-toggle { width:34px; height:34px; border:1px solid rgba(255,255,255,.55);
+    border-radius:50%; background:rgba(12,18,30,.78); color:#fff; font-size:19px; line-height:1; }
+  #rear-settings { display:none; position:absolute; top:40px; right:0; width:min(86vw,300px);
+    max-height:78vh; overflow:auto; padding:12px; border:1px solid rgba(255,255,255,.35);
+    border-radius:14px; background:rgba(12,17,28,.96); box-shadow:0 8px 28px rgba(0,0,0,.4); }
+  #rear-settings.open { display:block; }
+  #rear-settings h3 { margin:0 0 9px; font-size:14px; }
+  #rear-settings .rear-setting-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:7px 0; }
+  #rear-settings label { font-size:12px; }
+  #rear-settings input[type=range] { width:100%; accent-color:#8ab4ff; }
+  #rear-settings input[type=color] { width:42px; height:28px; border:0; background:transparent; }
+  #rear-settings details { border-top:1px solid rgba(255,255,255,.16); padding:7px 0; }
+  #rear-settings summary { font-weight:600; padding:3px 0; }
+  #rear-settings .rear-range { display:grid; grid-template-columns:42px 1fr 30px; align-items:center; gap:5px; margin:5px 0; }
+  #rear-settings .rear-range output { text-align:right; font-variant-numeric:tabular-nums; }
+  #rear-settings button { border:1px solid rgba(255,255,255,.35); border-radius:8px; padding:6px 10px;
+    background:rgba(255,255,255,.10); color:#fff; }
 
   </style>
 </head>
@@ -30,10 +50,38 @@
 <div id="stage"></div>
 <div id="render-error" role="alert"><div><strong>虚拟形象加载失败</strong><span id="render-error-detail">正在检查渲染资源…</span></div></div>
 <div id="rear-status" aria-label="设备状态">
-  <div id="status-right" class="status-rail">
-    <span id="status-weather" class="status-chip">天气获取中</span>
-    <span id="status-steps" class="status-chip">步数读取中</span>
-    <span id="status-battery" class="status-chip">电量读取中</span>
+  <span id="status-weather" class="status-chip">天气获取中</span>
+  <span id="status-steps" class="status-chip">步数读取中</span>
+  <span id="status-battery" class="status-chip">电量读取中</span>
+</div>
+<canvas id="rear-spectrum" aria-label="音乐频谱"></canvas>
+<div id="rear-tools">
+  <button id="rear-settings-toggle" type="button" aria-label="背屏卡片设置">⚙</button>
+  <div id="rear-settings">
+    <h3>背屏卡片设置</h3>
+    <div class="rear-setting-row"><label for="rear-bg-color">背景颜色</label><input id="rear-bg-color" type="color" value="#080B12"></div>
+    <details open><summary>天气</summary><div class="rear-setting-row"><label><input id="weather-visible" type="checkbox" checked> 显示天气</label></div>
+      <div class="rear-range"><label for="weather-size">大小</label><input id="weather-size" type="range" min="10" max="30" value="16"><output id="weather-size-v">16</output></div>
+      <div class="rear-range"><label for="weather-x">横向</label><input id="weather-x" type="range" min="35" max="94" value="67"><output id="weather-x-v">67</output></div>
+      <div class="rear-range"><label for="weather-y">纵向</label><input id="weather-y" type="range" min="5" max="88" value="23"><output id="weather-y-v">23</output></div>
+    </details>
+    <details><summary>步数</summary><div class="rear-setting-row"><label><input id="steps-visible" type="checkbox" checked> 显示步数</label></div>
+      <div class="rear-range"><label for="steps-size">大小</label><input id="steps-size" type="range" min="10" max="30" value="16"><output id="steps-size-v">16</output></div>
+      <div class="rear-range"><label for="steps-x">横向</label><input id="steps-x" type="range" min="35" max="94" value="67"><output id="steps-x-v">67</output></div>
+      <div class="rear-range"><label for="steps-y">纵向</label><input id="steps-y" type="range" min="5" max="88" value="33"><output id="steps-y-v">33</output></div>
+    </details>
+    <details><summary>电量</summary><div class="rear-setting-row"><label><input id="battery-visible" type="checkbox" checked> 显示电量</label></div>
+      <div class="rear-range"><label for="battery-size">大小</label><input id="battery-size" type="range" min="10" max="30" value="16"><output id="battery-size-v">16</output></div>
+      <div class="rear-range"><label for="battery-x">横向</label><input id="battery-x" type="range" min="35" max="94" value="67"><output id="battery-x-v">67</output></div>
+      <div class="rear-range"><label for="battery-y">纵向</label><input id="battery-y" type="range" min="5" max="88" value="43"><output id="battery-y-v">43</output></div>
+    </details>
+    <details><summary>音乐频谱</summary><div class="rear-setting-row"><label><input id="spectrum-visible" type="checkbox" checked> 显示频谱</label></div>
+      <div class="rear-range"><label for="spectrum-x">横向</label><input id="spectrum-x" type="range" min="35" max="90" value="66"><output id="spectrum-x-v">66</output></div>
+      <div class="rear-range"><label for="spectrum-y">纵向</label><input id="spectrum-y" type="range" min="5" max="90" value="78"><output id="spectrum-y-v">78</output></div>
+      <div class="rear-range"><label for="spectrum-w">宽度</label><input id="spectrum-w" type="range" min="10" max="55" value="29"><output id="spectrum-w-v">29</output></div>
+    </details>
+    <div class="rear-setting-row"><button id="rear-settings-reset" type="button">恢复默认</button><button id="rear-settings-close" type="button">关闭</button></div>
+    <p style="margin:7px 0 0;color:#c7d3e5;font-size:10px">文字默认避开左侧摄像头区域。调整后自动保存。</p>
   </div>
 </div>
 <script src="pixi.min.js"></script>
@@ -92,7 +140,134 @@
   if (IS_REAR_DISPLAY) {
     var rearStatusPanel = document.getElementById('rear-status');
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
+    var rearTools = document.getElementById('rear-tools');
+    if (rearTools) rearTools.classList.add('active');
   }
+  var REAR_DEFAULTS = {
+    backgroundColor:'#080B12',
+    weather:{visible:true,size:16,x:67,y:23},
+    steps:{visible:true,size:16,x:67,y:33},
+    battery:{visible:true,size:16,x:67,y:43},
+    spectrum:{visible:true,x:66,y:78,w:29}
+  };
+  var rearSettings = JSON.parse(JSON.stringify(REAR_DEFAULTS));
+  function loadRearSettings() {
+    try {
+      var saved = localStorage.getItem('hypercat-rear-card-settings-v1');
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          ['weather','steps','battery'].forEach(function(k) {
+            if (parsed[k]) Object.assign(rearSettings[k], parsed[k]);
+          });
+          if (parsed.spectrum) Object.assign(rearSettings.spectrum, parsed.spectrum);
+          if (/^#[0-9a-fA-F]{6}$/.test(parsed.backgroundColor || '')) rearSettings.backgroundColor = parsed.backgroundColor;
+        }
+      }
+    } catch (_) {}
+  }
+  function saveRearSettings() {
+    try { localStorage.setItem('hypercat-rear-card-settings-v1', JSON.stringify(rearSettings)); } catch (_) {}
+  }
+  function applyRearSettings() {
+    if (!IS_REAR_DISPLAY) return;
+    ['weather','steps','battery'].forEach(function(k) {
+      var el = document.getElementById('status-' + k), cfg = rearSettings[k];
+      if (!el) return;
+      el.style.display = cfg.visible ? 'block' : 'none';
+      el.style.left = Math.max(35, Math.min(94, Number(cfg.x) || 35)) + '%';
+      el.style.top = Math.max(5, Math.min(88, Number(cfg.y) || 5)) + '%';
+      el.style.fontSize = Math.max(10, Math.min(30, Number(cfg.size) || 16)) + 'px';
+      el.style.width = '30%';
+    });
+    var spectrum = document.getElementById('rear-spectrum');
+    if (spectrum) {
+      spectrum.style.display = rearSettings.spectrum.visible ? 'block' : 'none';
+      spectrum.style.left = Math.max(35, Math.min(90, Number(rearSettings.spectrum.x) || 35)) + '%';
+      spectrum.style.top = Math.max(5, Math.min(90, Number(rearSettings.spectrum.y) || 5)) + '%';
+      spectrum.style.width = Math.max(10, Math.min(55, Number(rearSettings.spectrum.w) || 10)) + '%';
+    }
+    document.documentElement.style.backgroundColor = rearSettings.backgroundColor;
+    document.body.style.backgroundColor = rearSettings.backgroundColor;
+    var stage = document.getElementById('stage');
+    if (stage) stage.style.backgroundColor = rearSettings.backgroundColor;
+    var bg = document.getElementById('rear-bg-color');
+    if (bg) bg.value = rearSettings.backgroundColor;
+  }
+  function bindRearSettings() {
+    if (!IS_REAR_DISPLAY) return;
+    loadRearSettings();
+    var toggle = document.getElementById('rear-settings-toggle');
+    var panel = document.getElementById('rear-settings');
+    if (!toggle || !panel) return;
+    function stop(ev) { ev.stopPropagation(); }
+    ['pointerdown','pointerup','click','touchstart'].forEach(function(name) {
+      toggle.addEventListener(name, stop, false);
+      panel.addEventListener(name, stop, false);
+    });
+    toggle.addEventListener('click', function() { panel.classList.toggle('open'); });
+    var bg = document.getElementById('rear-bg-color');
+    bg.value = rearSettings.backgroundColor;
+    bg.addEventListener('input', function() {
+      rearSettings.backgroundColor = bg.value;
+      applyRearSettings(); saveRearSettings();
+    });
+    ['weather','steps','battery'].forEach(function(k) {
+      ['visible','size','x','y'].forEach(function(field) {
+        var id = k + '-' + field, input = document.getElementById(id);
+        if (!input) return;
+        input.checked = !!rearSettings[k][field];
+        if (field !== 'visible') input.value = rearSettings[k][field];
+        var output = document.getElementById(id + '-v');
+        if (output) output.textContent = input.value;
+        input.addEventListener('input', function() {
+          rearSettings[k][field] = field === 'visible' ? input.checked : Number(input.value);
+          if (output) output.textContent = input.value;
+          applyRearSettings(); saveRearSettings();
+        });
+        input.addEventListener('change', function() {
+          rearSettings[k][field] = field === 'visible' ? input.checked : Number(input.value);
+          applyRearSettings(); saveRearSettings();
+        });
+      });
+    });
+    ['visible','x','y','w'].forEach(function(field) {
+      var id = 'spectrum-' + field, input = document.getElementById(id);
+      if (!input) return;
+      input.checked = !!rearSettings.spectrum[field];
+      if (field !== 'visible') input.value = rearSettings.spectrum[field];
+      var output = document.getElementById(id + '-v');
+      if (output) output.textContent = input.value;
+      input.addEventListener('input', function() {
+        rearSettings.spectrum[field] = field === 'visible' ? input.checked : Number(input.value);
+        if (output) output.textContent = input.value;
+        applyRearSettings(); saveRearSettings();
+      });
+    });
+    document.getElementById('rear-settings-close').addEventListener('click', function(){panel.classList.remove('open');});
+    document.getElementById('rear-settings-reset').addEventListener('click', function(){
+      rearSettings = JSON.parse(JSON.stringify(REAR_DEFAULTS));
+      bindRearControlValues(); applyRearSettings(); saveRearSettings();
+    });
+    function bindRearControlValues() {
+      ['weather','steps','battery'].forEach(function(k) {
+        ['visible','size','x','y'].forEach(function(field) {
+          var input=document.getElementById(k+'-'+field); if(!input)return;
+          if(field==='visible')input.checked=!!rearSettings[k][field]; else input.value=rearSettings[k][field];
+          var output=document.getElementById(k+'-'+field+'-v'); if(output)output.textContent=input.value;
+        });
+      });
+      ['visible','x','y','w'].forEach(function(field){
+        var input=document.getElementById('spectrum-'+field);if(!input)return;
+        if(field==='visible')input.checked=!!rearSettings.spectrum[field];else input.value=rearSettings.spectrum[field];
+        var output=document.getElementById('spectrum-'+field+'-v');if(output)output.textContent=input.value;
+      });
+      bg.value=rearSettings.backgroundColor;
+    }
+    bindRearControlValues();
+    applyRearSettings();
+  }
+  loadRearSettings();
   var initialDeviceState = {};
   var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
   var PORTRAIT_CAPTURED = false;
@@ -660,20 +835,46 @@
     if (!value) return;
     initialDeviceState = Object.assign(initialDeviceState, value);
     var d = initialDeviceState;
-    // Rear avatar no longer exposes music sync or music-reactive controls.
-    // Keep music animation data available only to the main-screen renderer.
-    if (!IS_REAR_DISPLAY) {
-      if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') {
-        target.musicPlaying = d.music === true || d.music === 'true';
-      }
-      if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
+    if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') {
+      target.musicPlaying = d.music === true || d.music === 'true';
     }
+    if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
     var setText = function(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
     setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + d.steps + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-
+    if (IS_REAR_DISPLAY) applyRearSettings();
   }
+  bindRearSettings();
+  function drawRearSpectrum() {
+    if (!IS_REAR_DISPLAY) return;
+    var canvas = document.getElementById('rear-spectrum');
+    if (!canvas || rearSettings.spectrum.visible !== true) return;
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, Math.round(rect.width * dpr)), h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0,0,w,h);
+    var playing = !!target.musicPlaying;
+    var beat = Math.max(0, Math.min(1, Number(target.musicBeat) || 0));
+    var count = 24, gap = Math.max(1, w * 0.009), barW = (w - gap * (count - 1)) / count;
+    var t = Date.now() / 1000;
+    for (var i=0;i<count;i++) {
+      var wave = 0.14 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.7 + i * 0.67));
+      var pulse = playing ? (0.12 + beat * 0.72) : 0.06;
+      var height = Math.max(2, h * Math.min(0.96, pulse * (0.35 + wave + 0.45 * Math.abs(Math.sin(t * 3.1 + i * 0.43)))));
+      var x = i * (barW + gap), y = h - height;
+      var gradient = ctx.createLinearGradient(0,y,0,h);
+      gradient.addColorStop(0,'rgba(180,220,255,0.96)');
+      gradient.addColorStop(1,'rgba(100,160,255,0.38)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x,y,barW,height);
+    }
+  }
+  if (IS_REAR_DISPLAY) setInterval(drawRearSpectrum, 80);
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
     try {
