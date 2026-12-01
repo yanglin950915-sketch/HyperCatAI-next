@@ -105,6 +105,20 @@
   // Keep the horizontal adjustment isolated to the rear display. The same renderer
   // is also used by the main-screen avatar, which must remain centred.
   var IS_REAR_DISPLAY = params.get('rear') === '1' || !!window.maml;
+  // The app avatar background is an explicit user setting. Paint it on the HTML
+  // scene itself so it remains visible even on WebView/WebGL combinations that
+  // do not composite a transparent WebGL surface reliably.
+  function applyMainSceneBackground(value) {
+    var color = String(value || '');
+    if (IS_REAR_DISPLAY || !/^#[0-9a-fA-F]{6}$/.test(color)) return false;
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    var stage = document.getElementById('stage');
+    if (stage) stage.style.backgroundColor = color;
+    return true;
+  }
+  var initialAppBackground = params.get('bg');
+  if (initialAppBackground) applyMainSceneBackground(initialAppBackground);
   if (window.maml) {
     var rearStatusPanel = document.getElementById('rear-status');
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
@@ -630,7 +644,7 @@
     setMusicPlaying: function (on) { target.musicPlaying = !!on; },
     setDeviceState: function (value) { applyDeviceState(typeof value === 'string' ? JSON.parse(value) : value); },
     setLyrics: function (value) { applyDeviceState({current_lyric: value}); },
-    setBackgroundColor: function (value) { applyAgentState(null, null, null, null, value); },
+    setBackgroundColor: function (value) { return applyMainSceneBackground(value); },
     setGaze: function (x, y) { target.gazeX = Math.max(-1, Math.min(1, x || 0)); target.gazeY = Math.max(-1, Math.min(1, y || 0)); },
     /**
      * 切换构图：半身（只留头与上半身）或全身。
