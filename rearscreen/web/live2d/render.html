@@ -844,7 +844,7 @@
     applyDeviceState(initialDeviceState);
   };
   window.__setSteps = function(count) {
-    var n = Number(count);
+    var n = parseInt(String(count == null ? '' : count).replace(/[^0-9-]/g, ''), 10);
     if (isFinite(n) && n >= 0) initialDeviceState.steps = Math.floor(n);
     applyDeviceState(initialDeviceState);
   };
