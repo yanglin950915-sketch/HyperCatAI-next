@@ -50,7 +50,7 @@ object Live2DModelStore {
         if (rearState.avatarId != active.id || rearState.avatarName != active.displayName) {
             com.hypercat.ai.rear.AvatarStateStore.update(
                 context, active.displayName, active.id, rearState.mood, rearState.reply,
-                rearState.enabled, rearState.userText, rearState.backgroundColor, rearState.updatedAt
+                rearState.enabled, rearState.userText, active.dressUpProfile?.backgroundColor ?: rearState.backgroundColor, rearState.updatedAt
             )
         }
     }
@@ -65,7 +65,7 @@ object Live2DModelStore {
         val rearState = com.hypercat.ai.rear.AvatarStateStore.read(context)
         com.hypercat.ai.rear.AvatarStateStore.update(
             context, model.displayName, model.id, rearState.mood, rearState.reply,
-            rearState.enabled, rearState.userText, rearState.backgroundColor, rearState.updatedAt
+            rearState.enabled, rearState.userText, model.dressUpProfile?.backgroundColor ?: rearState.backgroundColor, rearState.updatedAt
         )
     }
 
