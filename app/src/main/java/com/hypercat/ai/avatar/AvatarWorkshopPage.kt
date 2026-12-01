@@ -58,13 +58,10 @@ fun AvatarWorkshopPage(
             busy = true
             status = "正在导入图片…"
             runCatching {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取图片")
-                }
-                require(bytes.size <= 20 * 1024 * 1024) { "图片不能超过 20 MB" }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("不支持的图片格式")
-                val png = java.io.ByteArrayOutputStream().use { out ->
-                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray()
+                val png = withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { AvatarImageDecoder.readLimited(it) }
+                        ?: error("无法读取图片")
+                    AvatarImageDecoder.normalizePng(bytes)
                 }
                 withContext(Dispatchers.IO) { AvatarWorkshopStore.importImage(context, png, name, prompt) }
             }.onSuccess {
@@ -143,10 +140,7 @@ fun AvatarWorkshopPage(
                     status = "正在请求线上图片模型…"
                     runCatching {
                         val bytes = withContext(Dispatchers.IO) { AvatarImageGenerationClient.generate(context, prompt) }
-                        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("生成结果不是有效图片")
-                        val png = java.io.ByteArrayOutputStream().use { out ->
-                            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray()
-                        }
+                        val png = withContext(Dispatchers.IO) { AvatarImageDecoder.normalizePng(bytes) }
                         withContext(Dispatchers.IO) { AvatarWorkshopStore.importImage(context, png, name, prompt) }
                     }.onSuccess {
                         previewPath = it.imagePath
