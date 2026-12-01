@@ -2,6 +2,7 @@ package com.hypercat.ai.rear
 
 import android.content.Context
 import com.hypercat.ai.avatar.Live2DModelStore
+import com.hypercat.ai.avatar.AvatarDressUpStore
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -53,6 +54,16 @@ object RearCardPackageBuilder {
             require("web/index.html" in names) { "背屏资源包缺少 web/index.html" }
             require("web/live2d/render.html" in names) { "背屏资源包缺少 Live2D 渲染器" }
             require("web/models/active/model-entry.js" in names) { "背屏资源包缺少模型入口脚本" }
+            if (model.dressUpProfile != null) {
+                require("web/models/active/avatar.png" in names) { "背屏资源包缺少自定义形象图片" }
+                val expectedMarker = "window.HyperCatLive2DModel=" +
+                    JSONObject().put("staticAvatar", true).put("image", "avatar.png").toString() + ";"
+                val actualMarker = archive.getInputStream(
+                    archive.getEntry("web/models/active/model-entry.js")
+                ).bufferedReader().use { it.readText() }.trim()
+                require(actualMarker == expectedMarker) { "背屏形象入口与当前搭配不一致" }
+                return@use
+            }
             val expectedMarker = "window.HyperCatLive2DModel=" +
                 JSONObject().put("entry", model.entry).toString() + ";"
             val actualMarker = archive.getInputStream(
@@ -99,7 +110,15 @@ object RearCardPackageBuilder {
     private fun addImportedLive2DModel(context: Context, zip: ZipOutputStream) {
         val model = Live2DModelStore.currentRear(context)
         val targetRoot = "web/models/active"
-        if (model.directory.startsWith("file:///android_asset/")) {
+        if (model.dressUpProfile != null) {
+            val preview = AvatarDressUpStore.previewFile(context, model.id)
+            require(preview.isFile && preview.length() in 1..(12L * 1024 * 1024)) {
+                "找不到自定义形象预览，请重新保存形象"
+            }
+            zip.putNextEntry(ZipEntry("$targetRoot/avatar.png"))
+            preview.inputStream().buffered().use { it.copyTo(zip) }
+            zip.closeEntry()
+        } else if (model.directory.startsWith("file:///android_asset/")) {
             val assetDirectory = model.directory.removePrefix("file:///android_asset/").trim('/')
             require(assetDirectory.startsWith("avatar/") && ".." !in assetDirectory.split("/")) {
                 "内置 Live2D 模型资源路径无效"
@@ -126,7 +145,12 @@ object RearCardPackageBuilder {
             }
         }
         zip.putNextEntry(ZipEntry("$targetRoot/model-entry.js"))
-        val marker = "window.HyperCatLive2DModel=" + org.json.JSONObject().put("entry", model.entry).toString() + ";"
+        val markerData = if (model.dressUpProfile != null) {
+            JSONObject().put("staticAvatar", true).put("image", "avatar.png")
+        } else {
+            JSONObject().put("entry", model.entry)
+        }
+        val marker = "window.HyperCatLive2DModel=" + markerData.toString() + ";"
         zip.write(marker.toByteArray(Charsets.UTF_8))
         zip.closeEntry()
     }
