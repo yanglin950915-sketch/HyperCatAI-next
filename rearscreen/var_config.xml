@@ -12,14 +12,15 @@
         <Language locale="zh_CN" displayTitle="显示步数"/>
         <Language locale="en_US" displayTitle="Show steps"/>
     </OnOff>
-    <DropDown name="rearBackgroundColor" displayTitle="背屏背景颜色" default="0" group="1" uiType="0">
+    <CustomColor name="rearBackgroundColor" displayTitle="背屏背景颜色" default="#080B12" index="0" group="1">
         <Language locale="zh_CN" displayTitle="背屏背景颜色"/>
         <Language locale="en_US" displayTitle="Rear-screen background"/>
-        <item value="0" displayTitle="深夜蓝"/>
-        <item value="1" displayTitle="纯黑"/>
-        <item value="2" displayTitle="海军蓝"/>
-        <item value="3" displayTitle="暮紫"/>
-        <item value="4" displayTitle="森林绿"/>
-        <item value="5" displayTitle="暖棕"/>
-    </DropDown>
+        <item>auto</item>
+        <item>#080B12</item>
+        <item>#000000</item>
+        <item>#14243D</item>
+        <item>#30213F</item>
+        <item>#18352F</item>
+        <item>#3A3028</item>
+    </CustomColor>
 </WidgetConfig>
