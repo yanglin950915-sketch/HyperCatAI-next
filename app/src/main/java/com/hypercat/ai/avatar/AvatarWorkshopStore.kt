@@ -230,6 +230,28 @@ object AvatarWorkshopStore {
     }
 
     @Synchronized
+    fun moveLayer(context: Context, projectId: String, layerId: String, direction: Int) {
+        require(direction == -1 || direction == 1) { "图层移动方向无效" }
+        val project = list(context).firstOrNull { it.id == projectId } ?: return
+        val dir = File(project.imagePath).canonicalFile.parentFile ?: return
+        val layers = listLayers(context, projectId).toMutableList()
+        val index = layers.indexOfFirst { it.id == layerId }
+        if (index < 0) return
+        val target = (index + direction).coerceIn(0, layers.lastIndex)
+        if (target == index) return
+        val moved = layers.removeAt(index)
+        layers.add(target, moved)
+        val metadata = JSONArray()
+        layers.forEachIndexed { order, item ->
+            metadata.put(JSONObject().put("id", item.id).put("name", item.name)
+                .put("file", File(item.imagePath).name).put("order", order)
+                .put("x", item.x).put("y", item.y)
+                .put("sourceWidth", item.sourceWidth).put("sourceHeight", item.sourceHeight))
+        }
+        writeAtomic(File(dir, "layers.json"), metadata.toString().toByteArray(Charsets.UTF_8))
+    }
+
+    @Synchronized
     fun deleteLayer(context: Context, projectId: String, layerId: String) {
         val project = list(context).firstOrNull { it.id == projectId } ?: return
         val dir = File(project.imagePath).canonicalFile.parentFile ?: return
