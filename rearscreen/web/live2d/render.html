@@ -672,7 +672,8 @@
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
   function applyAgentState(name, avatar, mood, reply, backgroundColor) {
-    // Rear-card background is owned by the card-local editor; ignore Agent avatar theme here.\n    if (!mood || mood === 'undefined') return;
+    // Rear-card background is owned by the card-local editor; ignore Agent avatar theme here.
+    if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
     if (expressions[key] && window.__l2d && lastRearEmotion !== expressions[key]) { lastRearEmotion = expressions[key]; window.__l2d.setEmotion(expressions[key]); }
