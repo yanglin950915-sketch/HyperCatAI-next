@@ -798,15 +798,14 @@
       if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key==='fontSize'?Math.round(Number(v))+'px':Math.round(Number(v)*100)+'%'; }
     });
   }
-  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundIndex) {
+  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundColor) {
     // Xiaomi's system card settings (var_config.xml) are the source of truth.
     if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
     if (showWeather !== undefined) rearCardConfig.weather = Number(showWeather) !== 0;
     if (showBattery !== undefined) rearCardConfig.battery = Number(showBattery) !== 0;
     if (showSteps !== undefined) rearCardConfig.steps = Number(showSteps) !== 0;
-    var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
-    var colorIndex = Number(backgroundIndex);
-    if (isFinite(colorIndex) && colors[colorIndex]) rearCardConfig.backgroundColor = colors[colorIndex];
+    if (backgroundColor && backgroundColor !== 'auto') rearCardConfig.backgroundColor = validHex(backgroundColor, CARD_DEFAULTS.backgroundColor);
+    else if (backgroundColor === 'auto') rearCardConfig.backgroundColor = CARD_DEFAULTS.backgroundColor;
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
