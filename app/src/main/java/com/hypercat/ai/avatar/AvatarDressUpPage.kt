@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 
 private enum class WardrobeCategory(val title: String) {
     HAIR("发型"), HAIR_COLOR("发色"), EYES("眼睛"), OUTFIT("服装"),
@@ -23,6 +24,32 @@ private enum class WardrobeCategory(val title: String) {
 }
 
 private data class WardrobeOption(val label: String, val value: String, val color: String? = null)
+
+private fun loadWardrobeCatalog(context: android.content.Context): Map<String, List<WardrobeOption>> =
+    runCatching {
+        val json = context.assets.open("avatar_wardrobe/catalog.json").bufferedReader().use { it.readText() }
+        val root = JSONObject(json)
+        require(root.optInt("schemaVersion") == 1) { "不支持的素材目录版本" }
+        val categories = root.optJSONArray("categories") ?: error("素材目录缺少分类")
+        buildMap {
+            for (i in 0 until categories.length()) {
+                val category = categories.optJSONObject(i) ?: continue
+                val id = category.optString("id")
+                val items = category.optJSONArray("options") ?: continue
+                val parsed = buildList {
+                    for (j in 0 until items.length()) {
+                        val item = items.optJSONObject(j) ?: continue
+                        val value = item.optString("value")
+                        if (value.isNotBlank()) add(WardrobeOption(
+                            item.optString("label", value).take(24), value,
+                            item.optString("color").takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
+                        ))
+                    }
+                }
+                if (id.isNotBlank() && parsed.isNotEmpty()) put(id, parsed)
+            }
+        }
+    }.getOrDefault(emptyMap())
 
 @Composable
 fun AvatarWorkshopPage(
@@ -44,30 +71,8 @@ fun AvatarWorkshopPage(
         activeModel.dressUpProfile?.let { if (selectedId.isBlank()) { draft = it; selectedId = it.id } }
     }
 
-    val colors = listOf(
-        "#563B55", "#2E344D", "#A65D78", "#D28A65", "#E5C27A",
-        "#6D8D86", "#7B91C9", "#B2A0D8", "#E7E0D8", "#27252B"
-    )
-    val options = when (category) {
-        WardrobeCategory.HAIR -> listOf(WardrobeOption("长发", "long"), WardrobeOption("短发", "bob"), WardrobeOption("双马尾", "twin"))
-        WardrobeCategory.HAIR_COLOR, WardrobeCategory.OUTFIT_COLOR -> colors.mapIndexed { i, c -> WardrobeOption("颜色 ${i + 1}", c, c) }
-        WardrobeCategory.EYES -> listOf(
-            WardrobeOption("海蓝", "#4A91B8", "#4A91B8"), WardrobeOption("紫罗兰", "#9275C8", "#9275C8"),
-            WardrobeOption("琥珀", "#C58A42", "#C58A42"), WardrobeOption("翠绿", "#579B78", "#579B78"),
-            WardrobeOption("玫瑰", "#C76F91", "#C76F91")
-        )
-        WardrobeCategory.OUTFIT -> listOf(WardrobeOption("连衣裙", "dress"), WardrobeOption("休闲装", "casual"), WardrobeOption("外套", "jacket"))
-        WardrobeCategory.SKIN -> listOf(
-            WardrobeOption("自然", "#F5CDBB", "#F5CDBB"), WardrobeOption("白皙", "#FFE0D2", "#FFE0D2"),
-            WardrobeOption("暖调", "#DFA98B", "#DFA98B"), WardrobeOption("小麦", "#B9785B", "#B9785B")
-        )
-        WardrobeCategory.ACCESSORY -> listOf(WardrobeOption("蝴蝶结", "bow"), WardrobeOption("眼镜", "glasses"), WardrobeOption("星星", "star"), WardrobeOption("无", "none"))
-        WardrobeCategory.BACKGROUND -> listOf(
-            WardrobeOption("奶油白", "#F4EEF7", "#F4EEF7"), WardrobeOption("浅蓝", "#E7F2F8", "#E7F2F8"),
-            WardrobeOption("粉雾", "#F8E8EE", "#F8E8EE"), WardrobeOption("薄荷", "#E7F3EC", "#E7F3EC"),
-            WardrobeOption("夜色", "#242331", "#242331"), WardrobeOption("纯白", "#FFFFFF", "#FFFFFF")
-        )
-    }
+    val catalogOptions = remember { loadWardrobeCatalog(context) }
+    val options = catalogOptions[category.name.lowercase()].orEmpty()
 
     fun applyOption(option: WardrobeOption) {
         draft = when (category) {
