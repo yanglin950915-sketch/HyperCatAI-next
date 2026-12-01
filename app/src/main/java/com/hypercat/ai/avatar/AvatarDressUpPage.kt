@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import org.json.JSONObject
 
 private enum class WardrobeCategory(val title: String) {
@@ -97,7 +99,7 @@ fun AvatarWorkshopPage(
         WardrobeCategory.BACKGROUND -> draft.backgroundColor == option.value
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("虚拟形象工作室", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -121,11 +123,11 @@ fun AvatarWorkshopPage(
                 }
             }
             Surface(
-                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth().height(270.dp),
                 shape = RoundedCornerShape(22.dp),
                 color = runCatching { Color(android.graphics.Color.parseColor(draft.backgroundColor)) }.getOrDefault(Color(0xFFF4EEF7))
             ) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 250.dp, max = 350.dp).padding(12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight().padding(12.dp), contentAlignment = Alignment.Center) {
                     AvatarDressUpRenderer(draft, modifier = Modifier.fillMaxHeight().widthIn(max = 220.dp))
                 }
             }
@@ -183,20 +185,7 @@ fun AvatarWorkshopPage(
                 }
             }
             Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.align(Alignment.Start)) {
-                Text(if (showAdvanced) "收起高级工具" else "高级工具：导入图片 / Live2D 模型")
-            }
-            if (showAdvanced) {
-                Text("高级入口保留原有图片素材工程、PSD 导出和真正的 Cubism 模型 ZIP 导入功能。", style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { showAdvanced = false; showAdvanced = true; status = "请从高级工具入口打开旧版素材工坊。" }) {
-                    Text("打开高级素材工坊")
-                }
-                // Keep the old workflow accessible without making it the default path.
-                AvatarWorkshopAdvancedPage(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp, max = 520.dp),
-                    onSelectModel = onSelectModel
-                )
-            }
+            TextButton(onClick = { showAdvanced = true }, modifier = Modifier.align(Alignment.Start)) { Text("高级工具：导入图片 / Live2D 模型") }
         } else {
             Text("已保存的形象", fontWeight = FontWeight.SemiBold)
             if (profiles.isEmpty()) Text("还没有保存的自定义形象。", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -234,6 +223,16 @@ fun AvatarWorkshopPage(
                 }
             }
             OutlinedButton(onClick = { showSaved = false; draft = AvatarDressUpProfile(); selectedId = "" }) { Text("新建形象") }
+        }
+    }
+    if (showAdvanced) {
+        Dialog(onDismissRequest = { showAdvanced = false }) {
+            Surface(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp)) {
+                AvatarWorkshopAdvancedPage(
+                    modifier = Modifier.fillMaxWidth().height(680.dp),
+                    onSelectModel = { model -> onSelectModel?.invoke(model); showAdvanced = false }
+                )
+            }
         }
     }
 }
