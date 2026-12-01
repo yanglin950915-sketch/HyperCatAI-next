@@ -75,13 +75,14 @@
                 <WebViewCommand target="wv" command="runjs" params="'__setBattery('+#rearBatteryLevel+','+#rearBatteryPlugged+')'" delay="100"/>
             </Trigger>
         </BroadcastBinder>
-        <!-- Xiaomi rear-card step sensor used by the supplied reference card. -->
-        <SensorBinder type="step_uwb_fv">
-            <!-- Match the supplied working reference card: one callback per detected step. -->
+        <!-- Official Xiaomi Health daily-step provider; returns today's accumulated step total. -->
+        <ContentProviderBinder name="MiSteps" uri="content://com.mi.health.provider.main/activity/steps/brief" columns="steps,goal,distance,energy,strength_duration,summary" countName="hasSteps">
+            <Variable name="MiSteps_steps" type="string" column="steps"/>
+            <Variable name="MiSteps_goal" type="string" column="goal"/>
             <Trigger>
-                <WebViewCommand target="wv" command="runjs" params="'__walk(1)'" delay="100"/>
+                <WebViewCommand target="wv" command="runjs" params="'__setSteps(&quot;'+@MiSteps_steps+'&quot;)'" delay="100"/>
             </Trigger>
-        </SensorBinder>
+        </ContentProviderBinder>
     </VariableBinders>
 
     <Function name="ApplyRearCardConfig">
@@ -228,12 +229,14 @@
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
             <BinderCommand name="WeatherProvider" command="refresh" delay="2200"/>
+            <BinderCommand name="MiSteps" command="refresh" delay="2300"/>
             <FunctionCommand target="ApplyRearCardConfig" delay="2200"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="250"/>
             <BinderCommand name="WeatherProvider" command="refresh" delay="350"/>
+            <BinderCommand name="MiSteps" command="refresh" delay="400"/>
             <FunctionCommand target="ApplyRearCardConfig" delay="300"/>
         </Trigger>
         <Trigger action="pause,enterAod">
