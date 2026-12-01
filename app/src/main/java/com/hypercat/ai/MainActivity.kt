@@ -5557,7 +5557,7 @@ private fun AvatarSettingsPage(
                         } else Modifier),
                     contentAlignment = Alignment.Center
                 ) {
-                    val selectedModel = availableModels.firstOrNull { it.id == selected.first } ?: availableModels.first()
+                    val selectedModel = avatarCatalogue.firstOrNull { it.id == selected.first } ?: avatarCatalogue.first()
                     AvatarRenderer(selected.first, Modifier.fillMaxSize(), avatarMood, model = selectedModel, showLyrics = true) { action, _ -> onAvatarInteraction(action) }
                     var visibleBubble by rememberSaveable { mutableStateOf("") }
                     // Ignore the reply already present when this page is first opened.
