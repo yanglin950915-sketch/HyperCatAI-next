@@ -11,15 +11,20 @@ object AvatarImageGenerationClient {
     fun generate(context: Context, prompt: String): ByteArray {
         require(prompt.isNotBlank()) { "请先描述想制作的角色" }
         val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-        val endpoint = prefs.getString("endpoint", "").orEmpty().trim().trimEnd('/')
+        val configuredEndpoint = prefs.getString("image_generation_endpoint", "").orEmpty().trim()
+        val endpoint = configuredEndpoint.ifBlank { prefs.getString("endpoint", "").orEmpty().trim() }.trimEnd('/')
         val apiKey = prefs.getString("api_key", "").orEmpty().trim()
         val model = prefs.getString("image_generation_model", "").orEmpty().ifBlank {
             prefs.getString("model", "").orEmpty()
         }
         require(endpoint.startsWith("https://") || endpoint.startsWith("http://")) { "请先在模型设置中配置有效的在线服务地址" }
         require(model.isNotBlank()) { "请先选择模型，或在高级设置中填写支持图片生成的模型名称" }
-        val base = endpoint.removeSuffix("/chat/completions").removeSuffix("/images/generations")
-        val url = if (base.endsWith("/v1")) "$base/images/generations" else "$base/v1/images/generations"
+        val base = endpoint.removeSuffix("/chat/completions").removeSuffix("/images/generations").trimEnd('/')
+        val url = when {
+            endpoint.endsWith("/images/generations") -> endpoint
+            base.endsWith("/v1") || base.endsWith("/api/v3") -> "$base/images/generations"
+            else -> "$base/v1/images/generations"
+        }
         val payload = JSONObject()
             .put("model", model)
             .put("prompt", "Create a clean 2D anime Live2D character design, full body, front-facing, neutral pose, plain simple background, clear separated visual parts, no text. Character description: $prompt")
