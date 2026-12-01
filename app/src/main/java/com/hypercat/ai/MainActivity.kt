@@ -1346,7 +1346,7 @@ private fun HyperCatApp() {
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var avatarName by remember { mutableStateOf(initialRearState.avatarName) }
-    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("hiyori", "mao") } ?: "hiyori") }
+    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it == "hiyori" || it == "mao" || it.matches(Regex("^user_[a-zA-Z0-9]{8,24}$")) } ?: "hiyori") }
     var avatarMood by remember { mutableStateOf(initialRearState.mood) }
     var avatarReply by remember { mutableStateOf(initialRearState.reply) }
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
@@ -1675,7 +1675,7 @@ private fun HyperCatApp() {
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
         avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
         avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "日和"))?.takeIf { it.isNotBlank() } ?: "日和"
-        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "hiyori")) ?: "hiyori").let { if (it in setOf("hiyori", "mao")) it else "hiyori" }
+        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "hiyori")) ?: "hiyori").let { if (it == "hiyori" || it == "mao" || it.matches(Regex("^user_[a-zA-Z0-9]{8,24}$"))) it else "hiyori" }
         mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
     }
