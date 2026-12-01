@@ -25,7 +25,7 @@ import java.io.File
 
 /** Phone-first avatar workshop. Draft artwork and runnable Cubism models stay separate. */
 @Composable
-fun AvatarWorkshopPage(
+fun AvatarWorkshopAdvancedPage(
     modifier: Modifier = Modifier,
     onSelectModel: ((Live2DModel) -> Unit)? = null
 ) {
