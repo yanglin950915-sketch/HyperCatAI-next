@@ -55,9 +55,16 @@ object RearCardPackageBuilder {
             require("web/live2d/render.html" in names) { "背屏资源包缺少 Live2D 渲染器" }
             require("web/models/active/model-entry.js" in names) { "背屏资源包缺少模型入口脚本" }
             if (model.dressUpProfile != null) {
-                require("web/models/active/avatar.png" in names) { "背屏资源包缺少自定义形象图片" }
+                listOf("avatar.png", "avatar_happy.png", "avatar_sad.png", "avatar_thinking.png", "avatar_speaking.png")
+                    .forEach { require("web/models/active/$it" in names) { "背屏资源包缺少自定义形象表情素材：$it" } }
                 val expectedMarker = "window.HyperCatLive2DModel=" +
-                    JSONObject().put("staticAvatar", true).put("image", "avatar.png").toString() + ";"
+                    JSONObject().put("staticAvatar", true).put("image", "avatar.png")
+                .put("variants", JSONObject().put("happy", "avatar_happy.png")
+                    .put("sad", "avatar_sad.png").put("thinking", "avatar_thinking.png")
+                    .put("speaking", "avatar_speaking.png"))
+                        .put("variants", JSONObject().put("happy", "avatar_happy.png")
+                            .put("sad", "avatar_sad.png").put("thinking", "avatar_thinking.png")
+                            .put("speaking", "avatar_speaking.png")).toString() + ";"
                 val actualMarker = archive.getInputStream(
                     archive.getEntry("web/models/active/model-entry.js")
                 ).bufferedReader().use { it.readText() }.trim()
@@ -115,9 +122,20 @@ object RearCardPackageBuilder {
             require(preview.isFile && preview.length() in 1..(12L * 1024 * 1024)) {
                 "找不到自定义形象预览，请重新保存形象"
             }
-            zip.putNextEntry(ZipEntry("$targetRoot/avatar.png"))
-            preview.inputStream().buffered().use { it.copyTo(zip) }
-            zip.closeEntry()
+            val variants = listOf(
+                "avatar.png" to "normal",
+                "avatar_happy.png" to "happy",
+                "avatar_sad.png" to "sad",
+                "avatar_thinking.png" to "thinking",
+                "avatar_speaking.png" to "speaking"
+            )
+            variants.forEach { (name, variant) ->
+                val image = if (variant == "normal") preview else AvatarDressUpStore.variantPreviewFile(context, model.id, variant)
+                require(image.isFile && image.length() in 1..(12L * 1024 * 1024)) { "自定义形象表情素材缺失：$variant" }
+                zip.putNextEntry(ZipEntry("$targetRoot/$name"))
+                image.inputStream().buffered().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         } else if (model.directory.startsWith("file:///android_asset/")) {
             val assetDirectory = model.directory.removePrefix("file:///android_asset/").trim('/')
             require(assetDirectory.startsWith("avatar/") && ".." !in assetDirectory.split("/")) {
