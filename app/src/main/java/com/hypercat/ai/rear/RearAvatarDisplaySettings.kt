@@ -35,73 +35,6 @@ data class RearCardSettings(
     val spectrumColor: String = "#63D9FF", val spectrumEnabled: Boolean = true
 )
 
-object RearCardSettingsStore {
-    private const val PREFS = "rear_card_settings"
-    private fun color(value: String, fallback: String) =
-        value.takeIf { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) } ?: fallback
-    private fun Context.prefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    fun read(context: Context): RearCardSettings {
-        val p = context.prefs()
-        val legacy = AvatarStateStore.read(context).backgroundColor
-        return RearCardSettings(
-            showWeather = p.getBoolean("show_weather", true),
-            showBattery = p.getBoolean("show_battery", true),
-            showSteps = p.getBoolean("show_steps", true),
-            backgroundColor = color(p.getString("background_color", legacy) ?: legacy, "#080B12"),
-            weatherX = p.getFloat("weather_x", .06f).coerceIn(0f, .94f),
-            weatherY = p.getFloat("weather_y", .08f).coerceIn(0f, .94f),
-            weatherScale = p.getFloat("weather_scale", 1f).coerceIn(.5f, 2f),
-            batteryX = p.getFloat("battery_x", .70f).coerceIn(0f, .94f),
-            batteryY = p.getFloat("battery_y", .08f).coerceIn(0f, .94f),
-            batteryScale = p.getFloat("battery_scale", 1f).coerceIn(.5f, 2f),
-            stepsX = p.getFloat("steps_x", .38f).coerceIn(0f, .94f),
-            stepsY = p.getFloat("steps_y", .84f).coerceIn(0f, .94f),
-            stepsScale = p.getFloat("steps_scale", 1f).coerceIn(.5f, 2f),
-            fontFamily = p.getString("font_family", "sans") ?: "sans",
-            fontSize = p.getFloat("font_size", 14f).coerceIn(8f, 32f),
-            fontColor = color(p.getString("font_color", "#FFFFFF") ?: "#FFFFFF", "#FFFFFF"),
-            spectrumColor = color(p.getString("spectrum_color", "#63D9FF") ?: "#63D9FF", "#63D9FF"),
-            spectrumEnabled = p.getBoolean("spectrum_enabled", true)
-        )
-    }
-
-    fun save(context: Context, value: RearCardSettings) {
-        val p = context.prefs()
-        check(p.edit()
-            .putBoolean("show_weather", value.showWeather).putBoolean("show_battery", value.showBattery)
-            .putBoolean("show_steps", value.showSteps).putString("background_color", color(value.backgroundColor, "#080B12"))
-            .putFloat("weather_x", value.weatherX.coerceIn(0f, .94f)).putFloat("weather_y", value.weatherY.coerceIn(0f, .94f)).putFloat("weather_scale", value.weatherScale.coerceIn(.5f, 2f))
-            .putFloat("battery_x", value.batteryX.coerceIn(0f, .94f)).putFloat("battery_y", value.batteryY.coerceIn(0f, .94f)).putFloat("battery_scale", value.batteryScale.coerceIn(.5f, 2f))
-            .putFloat("steps_x", value.stepsX.coerceIn(0f, .94f)).putFloat("steps_y", value.stepsY.coerceIn(0f, .94f)).putFloat("steps_scale", value.stepsScale.coerceIn(.5f, 2f))
-            .putString("font_family", value.fontFamily).putFloat("font_size", value.fontSize)
-            .putString("font_color", color(value.fontColor, "#FFFFFF")).putString("spectrum_color", color(value.spectrumColor, "#63D9FF"))
-            .putBoolean("spectrum_enabled", value.spectrumEnabled).commit()) { "无法保存背屏显示设置" }
-        AvatarStateStore.setBackgroundColor(context, color(value.backgroundColor, "#080B12"))
-        context.contentResolver.notifyChange(AvatarStateStore.AVATAR_URI, null)
-    }
-
-    fun apply(context: Context, action: String): Boolean {
-        val current = read(context)
-        val next = when (action) {
-            "rear_weather_on" -> current.copy(showWeather = true)
-            "rear_weather_off" -> current.copy(showWeather = false)
-            "rear_battery_on" -> current.copy(showBattery = true)
-            "rear_battery_off" -> current.copy(showBattery = false)
-            "rear_steps_on" -> current.copy(showSteps = true)
-            "rear_steps_off" -> current.copy(showSteps = false)
-            "rear_color_midnight" -> current.copy(backgroundColor = "#080B12")
-            "rear_color_black" -> current.copy(backgroundColor = "#000000")
-            "rear_color_blue" -> current.copy(backgroundColor = "#14243D")
-            "rear_color_purple" -> current.copy(backgroundColor = "#30213F")
-            "rear_color_green" -> current.copy(backgroundColor = "#18352F")
-            "rear_color_warm" -> current.copy(backgroundColor = "#3A3028")
-            else -> return false
-        }
-        save(context, next)
-        return true
-    }
-}
 
 @Composable
 fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
@@ -171,7 +104,7 @@ fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
 }
 @Composable private fun ColorTuning(title:String,value:String,onChange:(String)->Unit) {
     val parsed = runCatching { android.graphics.Color.parseColor(value) }.getOrDefault(android.graphics.Color.WHITE)
-    var hue by remember(value) { mutableFloatStateOf(android.graphics.Color.colorToHSV(parsed, FloatArray(3)).let { hsv -> FloatArray(3).also { android.graphics.Color.colorToHSV(parsed,it) } }[0]) }
+    var hue by remember(value) { mutableFloatStateOf(FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }[0]) }
     Text("$title · ${value.uppercase()}")
     Slider(value=hue,onValueChange={hue=it; val rgb=android.graphics.Color.HSVToColor(floatArrayOf(it, .72f, .28f + .72f));onChange("#%06X".format(0xFFFFFF and rgb))},valueRange=0f..360f)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
