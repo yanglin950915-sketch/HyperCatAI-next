@@ -54,6 +54,11 @@ object Live2DModelStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_MODEL, model.id).putString(KEY_REAR_MODEL, model.id).apply()
         mutableModel.value = model
+        val rearState = com.hypercat.ai.rear.AvatarStateStore.read(context)
+        com.hypercat.ai.rear.AvatarStateStore.update(
+            context, model.displayName, model.id, rearState.mood, rearState.reply,
+            rearState.enabled, rearState.userText, rearState.backgroundColor, rearState.updatedAt
+        )
     }
 
     fun current(context: Context): Live2DModel {
