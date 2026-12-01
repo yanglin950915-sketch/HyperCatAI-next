@@ -80,7 +80,6 @@ object AvatarPsdExporter {
             out.writeInt(0) // Global layer mask info
 
             // Flattened composite preview; individual cutout layers remain editable above it.
-            out.writeShort(0) // Raw compression
             writeBitmapChannels(out, sourceFile, width, height, false)
         }
     }
@@ -88,7 +87,9 @@ object AvatarPsdExporter {
     private fun recordLength(layer: Layer): Int {
         val nameBytes = layer.name.toByteArray(Charsets.UTF_8).take(255).toByteArray()
         val pascalLength = ((1 + nameBytes.size + 3) / 4) * 4
-        val extraLength = 4 + 4 + pascalLength // empty mask, empty blending ranges, padded Pascal name
+        val unicodeLength = layer.name.take(255).length
+        val unicodeBlockLength = 12 + 4 + unicodeLength * 2
+        val extraLength = 4 + 4 + pascalLength + unicodeBlockLength
         return 16 + 2 + 24 + 8 + 4 + extraLength
     }
 
@@ -108,15 +109,22 @@ object AvatarPsdExporter {
         out.writeByte(0)   // clipping
         out.writeByte(0)   // flags: visible
         out.writeByte(0)
-        val name = layer.name.toByteArray(Charsets.UTF_8).take(255).toByteArray()
+        val name = "Layer".toByteArray(Charsets.US_ASCII)
         val paddedLength = ((1 + name.size + 3) / 4) * 4
-        val extraLength = 4 + 4 + paddedLength
+        val unicodeName = layer.name.take(255)
+        val unicodeBlockLength = 12 + 4 + unicodeName.length * 2
+        val extraLength = 4 + 4 + paddedLength + unicodeBlockLength
         out.writeInt(extraLength)
         out.writeInt(0) // Layer mask data
         out.writeInt(0) // Blending ranges
         out.writeByte(name.size)
         out.write(name)
         repeat(paddedLength - 1 - name.size) { out.writeByte(0) }
+        out.writeBytes("8BIM")
+        out.writeBytes("luni")
+        out.writeInt(4 + unicodeName.length * 2)
+        out.writeInt(unicodeName.length)
+        unicodeName.forEach { out.writeShort(it.code) }
     }
 
     private fun writeLayerPixels(out: DataOutputStream, layer: Layer) {
