@@ -53,6 +53,7 @@ fun AvatarWorkshopPage(
     var editingModel by remember { mutableStateOf<Live2DModel?>(null) }
     var deletingModel by remember { mutableStateOf<Live2DModel?>(null) }
     var pendingExportId by remember { mutableStateOf<String?>(null) }
+    var pendingPsdExportId by remember { mutableStateOf<String?>(null) }
     var layerProject by remember { mutableStateOf<AvatarDraftProject?>(null) }
 
     val exportProjectLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -69,6 +70,24 @@ fun AvatarWorkshopPage(
                 }
             }.onSuccess { status = "素材工程 ZIP 已导出，可备份或转移到其他设备" }
                 .onFailure { status = it.message ?: "导出失败" }
+            busy = false
+        }
+    }
+
+    val exportPsdLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val projectId = pendingPsdExportId
+        pendingPsdExportId = null
+        if (uri != null && projectId != null) scope.launch {
+            busy = true
+            status = "正在生成分层 PSD…"
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { output ->
+                        AvatarPsdExporter.export(context, projectId, output)
+                    } ?: error("无法创建 PSD 文件")
+                }
+            }.onSuccess { status = "分层 PSD 已导出，可在支持 PSD 的编辑器中继续修整并导入 Cubism Editor" }
+                .onFailure { status = it.message ?: "PSD 导出失败" }
             busy = false
         }
     }
@@ -264,6 +283,10 @@ fun AvatarWorkshopPage(
                             pendingExportId = project.id
                             exportProjectLauncher.launch(project.name.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + ".zip")
                         }) { Text("导出") }
+                        TextButton(enabled = !busy && AvatarWorkshopStore.listLayers(context, project.id).isNotEmpty(), onClick = {
+                            pendingPsdExportId = project.id
+                            exportPsdLauncher.launch(project.name.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + ".psd")
+                        }) { Text("PSD") }
                         TextButton(enabled = !busy, onClick = {
                             AvatarWorkshopStore.delete(context, project.id)
                             projects = AvatarWorkshopStore.list(context)
