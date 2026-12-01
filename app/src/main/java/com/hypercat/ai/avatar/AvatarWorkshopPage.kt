@@ -42,6 +42,8 @@ fun AvatarWorkshopPage(
     var showAdvanced by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("描述角色生成素材，或导入现成 Live2D 模型。") }
+    var runtimeReady by remember { mutableStateOf(false) }
+    var runtimeError by remember { mutableStateOf<String?>(null) }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
     var previewPath by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) }
@@ -160,6 +162,22 @@ fun AvatarWorkshopPage(
             Text("导入真正的 Live2D 模型 ZIP")
         }
         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("当前角色预览：" + selectedModel.displayName, fontWeight = FontWeight.SemiBold)
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), modifier = Modifier.fillMaxWidth()) {
+            Live2DView(
+                model = selectedModel,
+                modifier = Modifier.fillMaxWidth().height(250.dp),
+                onState = { render ->
+                    if (runtimeReady != render.ready) runtimeReady = render.ready
+                    if (runtimeError != render.error) runtimeError = render.error
+                }
+            )
+        }
+        Text(
+            if (runtimeError != null) "模型运行时加载失败：" + runtimeError else if (runtimeReady) "Cubism 运行时已成功加载当前角色" else "正在加载模型…",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (runtimeError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+        )
         previewPath?.let { path ->
             val bitmap = remember(path) { BitmapFactory.decodeFile(path) }
             if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "角色素材预览",
@@ -178,7 +196,7 @@ fun AvatarWorkshopPage(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(model.displayName, fontWeight = FontWeight.Medium)
-                                Text(if (selectedModel.id == model.id) "当前使用 · Cubism 模型" else "已验证文件结构 · Cubism 模型",
+                                Text(if (selectedModel.id == model.id) "当前使用 · Live2D 模型" else "结构检查通过 · 待预览",
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             TextButton(onClick = { if (onSelectModel != null) onSelectModel.invoke(model) else Live2DModelStore.select(context, model.id); status = "已切换到 ${model.displayName}" }) {
