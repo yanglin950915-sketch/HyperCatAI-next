@@ -322,7 +322,6 @@ fun AvatarWorkshopPage(
             dismissButton = { TextButton(onClick = { deletingModel = null }) { Text("取消") } }
         )
     }
-}
     layerProject?.let { project ->
         AvatarLayerEditorDialog(
             project = project,
