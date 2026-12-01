@@ -27,7 +27,7 @@ import java.io.File
 @Composable
 fun AvatarWorkshopPage(
     modifier: Modifier = Modifier,
-    onSelectModel: (Live2DModel) -> Unit = { model -> Live2DModelStore.select(LocalContext.current, model.id) }
+    onSelectModel: ((Live2DModel) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,7 +98,7 @@ fun AvatarWorkshopPage(
                 status = "模型验证通过，已加入角色列表。可以预览并设为当前角色。"
                 imported
             }.onSuccess { imported ->
-                onSelectModel(imported)
+                if (onSelectModel != null) onSelectModel.invoke(imported) else Live2DModelStore.select(context, imported.id)
             }.onFailure { status = it.message ?: "模型导入失败" }
             archive.delete()
             busy = false
@@ -169,7 +169,7 @@ fun AvatarWorkshopPage(
                                 Text(if (selectedModel.id == model.id) "当前使用 · Cubism 模型" else "已验证文件结构 · Cubism 模型",
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            TextButton(onClick = { onSelectModel(model); status = "已切换到 ${model.displayName}" }) {
+                            TextButton(onClick = { if (onSelectModel != null) onSelectModel.invoke(model) else Live2DModelStore.select(context, model.id); status = "已切换到 ${model.displayName}" }) {
                                 Text(if (selectedModel.id == model.id) "使用中" else "设为当前")
                             }
                         }
