@@ -20,7 +20,7 @@
     <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10+#_rearBackgroundColor" threshold="1">
         <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
     </Var>
-    <Var name="refreshTick" expression="#second">
+    <Var name="refreshTick" expression="int(#second/5)">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
         </Trigger>
