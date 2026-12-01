@@ -702,16 +702,16 @@
     if (!rearCardConfig) rearCardConfig = readCardOverrides();
     var config = rearCardConfig || {};
     var items = [
-      ['weather','status-weather',rearCardConfig.weatherX,.06,.08,rearCardConfig.weatherScale],
-      ['battery','status-battery',rearCardConfig.batteryX,.70,.08,rearCardConfig.batteryScale],
-      ['steps','status-steps',rearCardConfig.stepsX,.38,.84,rearCardConfig.stepsScale]
+      ['weather','status-weather',rearCardConfig.weatherX,rearCardConfig.weatherY,.06,.08,rearCardConfig.weatherScale],
+      ['battery','status-battery',rearCardConfig.batteryX,rearCardConfig.batteryY,.70,.08,rearCardConfig.batteryScale],
+      ['steps','status-steps',rearCardConfig.stepsX,rearCardConfig.stepsY,.38,.84,rearCardConfig.stepsScale]
     ];
     items.forEach(function(item) {
       var el = document.getElementById(item[1]); if (!el) return;
       el.style.display = config[item[0]] !== false ? 'block' : 'none';
-      var x = Number(item[2]); if (!isFinite(x)) x = item[3];
-      var y = Number(item[4]); if (!isFinite(y)) y = item[4];
-      var scale = Number(item[5]); if (!isFinite(scale)) scale = 1;
+      var x = Number(item[2]); if (!isFinite(x)) x = item[4];
+      var y = Number(item[3]); if (!isFinite(y)) y = item[5];
+      var scale = Number(item[6]); if (!isFinite(scale)) scale = 1;
       el.style.left = (Math.max(0,Math.min(.94,x))*100)+'%';
       el.style.top = (Math.max(0,Math.min(.94,y))*100)+'%';
       el.style.fontSize = (Math.max(8,Math.min(32,Number(rearCardConfig.fontSize)||14))*Math.max(.5,Math.min(2,scale)))+'px';
