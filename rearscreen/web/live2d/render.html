@@ -92,6 +92,7 @@
   var initialDeviceState = {};
   var rearCardConfig = null;
   var rearSpectrumValues = [];
+  var lastRearEmotion = "";
   var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
   var PORTRAIT_CAPTURED = false;
   // Per-model horizontal correction. Default is zero; only Xiaomi Rice receives a tuned value.
@@ -647,7 +648,7 @@
     if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
-    if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
+    if (expressions[key] && window.__l2d && lastRearEmotion !== expressions[key]) { lastRearEmotion = expressions[key]; window.__l2d.setEmotion(expressions[key]); }
   }
   function drawRearSpectrum(canvas, values, color) {
     var rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
