@@ -11,18 +11,20 @@
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
   #render-error strong { display:block; margin-bottom:10px; color:#ffb8c2; font-size:17px; }
-  /* Keep the top camera island clear; place status and media controls in side rails. */
-  #rear-status { display:none; position:fixed; z-index:40; inset:22% 12px 18%; pointer-events:none; font:13px/1.25 system-ui,sans-serif; }
+  /* Transparent labels: position and scale are supplied by rear-card settings. */
+  #rear-status { display:none; position:fixed; z-index:40; inset:0; pointer-events:none; font:14px/1.2 system-ui,sans-serif; }
   #rear-status.active { display:block; }
-  .status-rail { position:absolute; top:0; display:flex; flex-direction:column; gap:10px; width:19%; max-width:190px; }
-  #status-right { right:0; width:21%; }
-  .status-chip { box-sizing:border-box; display:block; width:100%; color:#fff; background:rgba(12,18,30,.90); border:1px solid rgba(255,255,255,.34); border-radius:16px; padding:12px 9px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:13px/1.25 system-ui,sans-serif; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.18); }
+  .status-rail { position:absolute; inset:0; display:block; }
+  #status-right { inset:0; width:auto; }
+  .status-chip { position:absolute; box-sizing:border-box; display:block; width:auto; color:#fff; background:transparent; border:0; border-radius:0; padding:0; margin:0; min-width:0; overflow:visible; text-overflow:clip; white-space:nowrap; font:14px/1.2 system-ui,sans-serif; text-align:left; text-shadow:0 1px 3px rgba(0,0,0,.5); box-shadow:none; }
+  #rear-spectrum { position:fixed; z-index:39; left:15%; right:15%; bottom:3%; width:70%; height:12%; display:none; pointer-events:none; }
 
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="render-error" role="alert"><div><strong>虚拟形象加载失败</strong><span id="render-error-detail">正在检查渲染资源…</span></div></div>
+<canvas id="rear-spectrum" aria-label="音乐频谱"></canvas>
 <div id="rear-status" aria-label="设备状态">
   <div id="status-right" class="status-rail">
     <span id="status-weather" class="status-chip">天气获取中</span>
@@ -89,6 +91,7 @@
   }
   var initialDeviceState = {};
   var rearCardConfig = null;
+  var rearSpectrumValues = [];
   var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
   var PORTRAIT_CAPTURED = false;
   // Per-model horizontal correction. Default is zero; only Xiaomi Rice receives a tuned value.
