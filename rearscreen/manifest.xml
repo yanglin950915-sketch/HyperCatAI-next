@@ -17,6 +17,20 @@
     <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
     <Var name="_rearBackgroundColor" type="string" expression="@rearBackgroundColor"/>
     <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"/>
+    <Var name="_rearWeatherX" expression="#rearWeatherX"/>
+    <Var name="_rearWeatherY" expression="#rearWeatherY"/>
+    <Var name="_rearWeatherScale" expression="#rearWeatherScale"/>
+    <Var name="_rearBatteryX" expression="#rearBatteryX"/>
+    <Var name="_rearBatteryY" expression="#rearBatteryY"/>
+    <Var name="_rearBatteryScale" expression="#rearBatteryScale"/>
+    <Var name="_rearStepsX" expression="#rearStepsX"/>
+    <Var name="_rearStepsY" expression="#rearStepsY"/>
+    <Var name="_rearStepsScale" expression="#rearStepsScale"/>
+    <Var name="_rearFontFamily" type="string" expression="@rearFontFamily"/>
+    <Var name="_rearFontSize" expression="#rearFontSize"/>
+    <Var name="_rearFontColor" type="string" expression="@rearFontColor"/>
+    <Var name="_rearSpectrumEnabled" type="number" expression="eval(@rearSpectrumEnabled)"/>
+    <Var name="_rearSpectrumColor" type="string" expression="@rearSpectrumColor"/>
     <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10" threshold="1">
         <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
     </Var>
@@ -39,7 +53,7 @@
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;)'" delay="100"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('++#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;,'+#_rearWeatherX/100+','+#_rearWeatherY/100+','+#_rearWeatherScale/100+','+#_rearBatteryX/100+','+#_rearBatteryY/100+','+#_rearBatteryScale/100+','+#_rearStepsX/100+','+#_rearStepsY/100+','+#_rearStepsScale/100+,&quot;'+@rearFontFamily+'&quot;,'+#_rearFontSize+,&quot;'+@rearFontColor+'&quot;,'+#_rearSpectrumEnabled+,&quot;'+@rearSpectrumColor+'&quot;+')'" delay="100"/>
     </Function>
 
     <Function name="parseAvatar">
@@ -53,7 +67,8 @@
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+');__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+,&quot;'+@rearBackgroundHex+'&quot;)'" delay="250"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
+        <FunctionCommand target="ApplyRearCardConfig" delay="350"/>
     </Function>
 
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
