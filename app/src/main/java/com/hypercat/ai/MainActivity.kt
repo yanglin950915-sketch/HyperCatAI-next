@@ -5624,29 +5624,6 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, selected.first)
                     onAvatarIdChange(selected.first)
                     onAvatarNameChange(nameDraft.trim().ifBlank { selected.second })
-                    if (rearAvatarEnabled) {
-                        Live2DModelStore.selectRear(context, selected.first)
-                        AvatarStateStore.update(context, nameDraft.trim().ifBlank { selected.second }, selected.first, avatarMood, avatarInteractionReply)
-                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                        val cardId = prefs.getString("rear_deployed_card_id", null)
-                        if (cardId.isNullOrBlank()) {
-                            Toast.makeText(context, "主屏形象已保存。请先重新开启背屏投放并选择一次目标卡片，之后将自动替换该卡片。", Toast.LENGTH_LONG).show()
-                        } else {
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                runCatching {
-                                    val card = withContext(Dispatchers.IO) {
-                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                            ?: error("找不到上次投放的背屏卡片，请重新开启背屏投放")
-                                    }
-                                    RearProjectionController.deploy(context, card)
-                                }.onSuccess { message ->
-                                    Toast.makeText(context, "背屏卡片已更新，请到手机系统设置重新应用。", Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "背屏卡片自动更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text("保存虚拟形象")
                 }
@@ -5654,10 +5631,11 @@ private fun AvatarSettingsPage(
         }
         }
         if (selectedAvatarCategory.isBlank()) {
-            SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
+            SettingsSectionHeader("更多设置", "外观定制与背屏投放分别管理")
             SettingsListGroup {
                 SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏和背屏") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
+                SettingsAction("▣", "背屏投放", "独立开启背屏投放并选择要替换的系统卡片") { selectedAvatarCategory = "背屏投放" }
             }
         }
         if (selectedAvatarCategory == "AI 创建") {
@@ -5668,31 +5646,27 @@ private fun AvatarSettingsPage(
                     onAvatarIdChange(model.id)
                     onAvatarNameChange(model.displayName)
                     AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply, backgroundColor = model.dressUpProfile?.backgroundColor ?: AvatarStateStore.read(context).backgroundColor)
-                    if (rearAvatarEnabled) {
-                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                        val cardId = prefs.getString("rear_deployed_card_id", null)
-                        if (cardId.isNullOrBlank()) {
-                            Toast.makeText(context, "主屏角色已切换；背屏首次投放后会使用该角色。", Toast.LENGTH_LONG).show()
-                        } else {
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                runCatching {
-                                    val card = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                            ?: error("找不到上次投放的背屏卡片，请重新选择")
-                                    }
-                                    RearProjectionController.deploy(context, card)
-                                }.onSuccess {
-                                    Toast.makeText(context, "角色已切换，背屏卡片已重新生成，请到系统设置重新应用。", Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "主屏角色已切换，背屏更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    } else {
-                        Toast.makeText(context, "已将 " + model.displayName + " 设为当前虚拟形象。", Toast.LENGTH_SHORT).show()
-                    }
+                    Toast.makeText(context, "已将 " + model.displayName + " 设为应用内虚拟形象。", Toast.LENGTH_SHORT).show()
                 }
             )
+        }
+        if (selectedAvatarCategory == "背屏投放") {
+            Text("背屏虚拟形象投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
+            Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("开启背屏投放", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (rearAvatarEnabled) "已开启" else "关闭状态；不影响应用内虚拟形象", color = Muted, fontSize = 11.sp)
+                        }
+                        HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
+                    }
+                    Text("操作步骤：打开背屏投放开关 → 选择要替换的系统背屏卡片 → 等待替换完成 → 打开系统「壁纸与签名」，找到该卡片并重新应用。", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("适用机型：Xiaomi 17 Pro / 17 Pro Max、Xiaomi 18 Pro / 18 Pro Max。", color = Muted, fontSize = 11.sp)
+                    Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp)
+                    HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth()) { Text("恢复原始背屏卡片") }
+                }
+            }
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
@@ -5980,7 +5954,6 @@ private fun SettingsPage(
             }
             SettingsSectionHeader("设备与应用", "权限、版本与帮助")
             SettingsListGroup {
-                SettingsAction("▣", "背屏投放", "开启背屏虚拟形象并选择要替换的系统卡片") { selectedSettingsCategory = "背屏投放" }
                 SettingsAction("⬡", "安全与权限", "隐私设置与设备能力授权") { selectedSettingsCategory = "安全与权限" }
                 SettingsAction("ⓘ", "应用与帮助", "版本更新、项目文档与问题反馈") { selectedSettingsCategory = "应用与帮助" }
             }
@@ -5992,7 +5965,6 @@ private fun SettingsPage(
                     "天气服务" -> "选择数据来源，并配置对应服务"
                     "国内服务适配" -> "国内服务优先，国际服务与本地能力作为备用"
                     "Clash 代理" -> "导入订阅或 YAML 配置，让 Agent 网络请求通过 Mihomo 代理"
-                    "背屏投放" -> "开启背屏虚拟形象，选择系统卡片并完成替换"
                     "外观与主题" -> "让 HyperCat 拥有自己的视觉个性"
                     "安全与权限" -> "明确每项能力的授权范围"
                     "Agent 偏好与数据" -> "管理回复方式与长期资料"
@@ -6300,25 +6272,6 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(22.dp))
-        }
-        if (selectedSettingsCategory == "背屏投放") {
-            SettingsSectionHeader("背屏虚拟形象投放", "这里只负责开启投放和选择要替换的系统卡片；显示样式在系统卡片设置列表中调整。")
-            SettingsListGroup {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("开启背屏投放", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (rearAvatarEnabled) "已开启" else "关闭状态，不影响应用内虚拟形象", color = Muted, fontSize = 11.sp)
-                        }
-                        HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
-                    }
-                    Text("投放步骤：打开背屏投放开关 → 选择要替换的系统背屏卡片 → 等待卡片替换完成 → 打开系统「壁纸与签名」，在背屏卡片列表中找到该卡片并重新应用。", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                    Text("适用机型：Xiaomi 17 Pro / 17 Pro Max、Xiaomi 18 Pro / 18 Pro Max。需系统提供背屏卡片管理能力；不同地区和 HyperOS 版本可能存在差异。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                    Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp)
-                    HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth()) { Text("恢复原始背屏卡片") }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
         }
         if (selectedSettingsCategory == "Clash 代理") {
             SettingsSectionHeader("Clash 代理", "将 Clash/Mihomo 内核集成到 HyperCat AI，一个应用完成配置与连接。")
