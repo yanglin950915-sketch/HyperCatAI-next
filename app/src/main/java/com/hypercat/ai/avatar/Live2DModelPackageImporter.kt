@@ -97,6 +97,7 @@ object Live2DModelPackageImporter {
     }
 
     private fun validateModelFiles(root: File, modelFile: File) {
+        require(modelFile.length() in 1..(2L * 1024 * 1024)) { "模型入口文件异常过大或为空" }
         val json = JSONObject(modelFile.readText(Charsets.UTF_8))
         val references = json.optJSONObject("FileReferences") ?: error("模型入口缺少 FileReferences")
         val moc = references.optString("Moc")
@@ -120,12 +121,14 @@ object Live2DModelPackageImporter {
             while (groups.hasNext()) {
                 val group = motions.optJSONArray(groups.next()) ?: continue
                 for (i in 0 until group.length()) {
-                    val file = group.optJSONObject(i)?.optString("File").orEmpty()
-                    if (file.isNotBlank()) requireReferencedFile(modelFile, file, "动作")
+                    val motion = group.optJSONObject(i) ?: continue
+                    val file = motion.optString("File")
+                    if (file.isNotBlank() && file != "null") requireReferencedFile(modelFile, file, "动作")
+                    val sound = motion.optString("Sound")
+                    if (sound.isNotBlank() && sound != "null") requireReferencedFile(modelFile, sound, "动作音频")
                 }
             }
         }
-        require(modelFile.length() <= 2L * 1024 * 1024) { "模型入口文件异常过大" }
         require(root.walkTopDown().any { it.isFile && it.extension.equals("moc3", true) }) { "未找到真正的 .moc3 模型数据" }
     }
 
