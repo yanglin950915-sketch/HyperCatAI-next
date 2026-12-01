@@ -35,7 +35,7 @@ object AvatarStateStore {
     val LEGACY_URI: Uri = Uri.parse("content://com.hypercat.ai.rear.provider/pet-state")
 
     private val mutableState = MutableStateFlow(
-        AvatarState("小橘", "sakura", "normal", "你好！我是你的 AI 虚拟形象。", 0L, false)
+        AvatarState("日和", "hiyori", "normal", "你好！我是你的 AI 虚拟形象。", 0L, false)
     )
     val state: StateFlow<AvatarState> = mutableState.asStateFlow()
 
@@ -53,7 +53,7 @@ object AvatarStateStore {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val next = AvatarState(
-            avatarName = name.ifBlank { "小橘" }.take(16),
+            avatarName = name.ifBlank { "日和" }.take(16),
             avatarId = avatarId.ifBlank { "sakura" }.take(32),
             mood = mood.ifBlank { "normal" }.take(24),
             reply = reply.take(240),
@@ -94,8 +94,8 @@ object AvatarStateStore {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val result = AvatarState(
-            avatarName = prefs.getString(KEY_NAME, null) ?: legacy.getString("pet_name", "小橘") ?: "小橘",
-            avatarId = prefs.getString(KEY_ID, null) ?: legacy.getString("pet_emoji", "sakura") ?: "sakura",
+            avatarName = prefs.getString(KEY_NAME, null) ?: legacy.getString("pet_name", "日和") ?: "日和",
+            avatarId = (prefs.getString(KEY_ID, null) ?: legacy.getString("pet_emoji", "hiyori") ?: "hiyori").let { if (it == "mao") "mao" else "hiyori" },
             mood = prefs.getString(KEY_MOOD, null) ?: legacy.getString(KEY_MOOD, "normal") ?: "normal",
             reply = prefs.getString(KEY_REPLY, null) ?: legacy.getString(KEY_REPLY, "你好！我是你的 AI 虚拟形象。") ?: "",
             updatedAt = prefs.getLong(KEY_UPDATED, legacy.getLong(KEY_UPDATED, 0L)),
