@@ -257,7 +257,6 @@ object AvatarWorkshopStore {
         val dir = File(project.imagePath).canonicalFile.parentFile ?: return
         val layers = listLayers(context, projectId)
         val target = layers.firstOrNull { it.id == layerId } ?: return
-        File(target.imagePath).delete()
         val next = JSONArray()
         layers.filterNot { it.id == layerId }.forEachIndexed { index, item ->
             next.put(JSONObject().put("id", item.id).put("name", item.name)
@@ -266,6 +265,7 @@ object AvatarWorkshopStore {
                 .put("sourceWidth", item.sourceWidth).put("sourceHeight", item.sourceHeight))
         }
         writeAtomic(File(dir, "layers.json"), next.toString().toByteArray(Charsets.UTF_8))
+        File(target.imagePath).delete()
     }
 
     private fun writeAtomic(file: File, bytes: ByteArray) {
