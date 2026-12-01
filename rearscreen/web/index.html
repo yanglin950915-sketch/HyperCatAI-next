@@ -122,20 +122,32 @@ window.__onRearLive2DReady=function(){var panel=document.getElementById("load-er
 window.__onRearLive2DError=showLoadError;
 window.__setAgentState=applyAgentState;
 window.__setAgentJson=applyAgentJson;
-window.__setCardConfig=function(weather,battery,steps,colorIndex){
-  rearConfig.showWeather=Number(weather)!==0;
-  rearConfig.showBattery=Number(battery)!==0;
-  rearConfig.showSteps=Number(steps)!==0;
-  var colors=["#080B12","#000000","#14243D","#30213F","#18352F","#3A3028"];
-  var index=Math.max(0,Math.min(colors.length-1,Number(colorIndex)||0));
-  rearConfig.backgroundColor=colors[index];
-  document.documentElement.style.backgroundColor=rearConfig.backgroundColor;
-  document.body.style.backgroundColor=rearConfig.backgroundColor;
-  ["weather","battery","steps"].forEach(function(name){
-    var node=document.getElementById("rear-"+name);
-    var enabled=name==="weather"?rearConfig.showWeather:name==="battery"?rearConfig.showBattery:rearConfig.showSteps;
-    if(node)node.style.display=enabled?"block":"none";
-  });
+function setRearBackground(color){
+  if(/^#[0-9a-fA-F]{6}$/.test(String(color||""))){rearConfig.backgroundColor=String(color);document.documentElement.style.backgroundColor=rearConfig.backgroundColor;document.body.style.backgroundColor=rearConfig.backgroundColor;}
+}
+function renderRearInfo(){
+  var specs=[["weather",rearConfig.showWeather,rearConfig.weatherX,rearConfig.weatherY,rearConfig.weatherScale],
+    ["battery",rearConfig.showBattery,rearConfig.batteryX,rearConfig.batteryY,rearConfig.batteryScale],
+    ["steps",rearConfig.showSteps,rearConfig.stepsX,rearConfig.stepsY,rearConfig.stepsScale]];
+  specs.forEach(function(v){var n=document.getElementById("rear-"+v[0]);if(!n)return;n.style.display=v[1]?"block":"none";n.style.left=(v[2]*100)+"%";n.style.top=(v[3]*100)+"%";n.style.fontSize=(rearConfig.fontSize*v[4])+"px";n.style.color=rearConfig.fontColor;n.style.fontFamily=rearConfig.fontFamily==="serif"?"serif":rearConfig.fontFamily==="mono"?"monospace":"system-ui,sans-serif";});
+  var c=document.getElementById("rear-spectrum");if(c){c.style.display=rearConfig.spectrumEnabled&&rearState.musicPlaying?"block":"none";c.style.setProperty("--spectrum-color",rearConfig.spectrumColor);}
+  setRearBackground(rearConfig.backgroundColor);
+}
+window.__setWeather=function(description,temperature,city){rearState.weather=[city,description,temperature].filter(Boolean).join(" · ");var n=document.getElementById("rear-weather");if(n)n.textContent=rearState.weather||"天气暂无数据";};
+window.__setBattery=function(level,plugged){rearState.battery=Number(level);rearState.charging=Number(plugged)>0;var n=document.getElementById("rear-battery");if(n)n.textContent=(rearState.charging?"⚡ ":"电量 ")+(isFinite(rearState.battery)?rearState.battery+"%":"暂无数据");};
+window.__setSteps=function(value){var n=document.getElementById("rear-steps"),v=parseInt(String(value==null?"":value).replace(/[^0-9-]/g,""),10);rearState.steps=v;if(n)n.textContent="步数 "+(isFinite(v)?v.toLocaleString():"暂无数据");};
+window.__setMusicState=function(value){rearState.musicPlaying=Number(value)===1;renderRearInfo();};
+window.__setCardConfig=function(weather,battery,steps,bg,wx,wy,ws,bx,by,bs,sx,sy,ss,fontFamily,fontSize,fontColor,spectrumEnabled,spectrumColor){
+  rearConfig.showWeather=Number(weather)!==0;rearConfig.showBattery=Number(battery)!==0;rearConfig.showSteps=Number(steps)!==0;
+  setRearBackground(bg);
+  rearConfig.weatherX=Number(wx)||0;rearConfig.weatherY=Number(wy)||0;rearConfig.weatherScale=Number(ws)||1;
+  rearConfig.batteryX=Number(bx)||0;rearConfig.batteryY=Number(by)||0;rearConfig.batteryScale=Number(bs)||1;
+  rearConfig.stepsX=Number(sx)||0;rearConfig.stepsY=Number(sy)||0;rearConfig.stepsScale=Number(ss)||1;
+  rearConfig.fontFamily=fontFamily||"sans";rearConfig.fontSize=Math.max(8,Math.min(32,Number(fontSize)||14));
+  rearConfig.fontColor=/^#[0-9a-fA-F]{6}$/.test(fontColor||"")?fontColor:"#FFFFFF";
+  rearConfig.spectrumEnabled=Number(spectrumEnabled)!==0;
+  rearConfig.spectrumColor=/^#[0-9a-fA-F]{6}$/.test(spectrumColor||"")?spectrumColor:"#63D9FF";
+  renderRearInfo();
 };
 window.__fit=function(){if(live2dFrame)live2dFrame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;";};
 window.__setAod=function(value){if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-aod",value:value},"*");};
