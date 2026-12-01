@@ -52,7 +52,11 @@ object AvatarImageGenerationClient {
             val data = JSONObject(body).optJSONArray("data")?.optJSONObject(0)
                 ?: throw IllegalStateException("图片生成服务返回内容不完整")
             val encoded = data.optString("b64_json")
-            if (encoded.isNotBlank()) return Base64.decode(encoded, Base64.DEFAULT)
+            if (encoded.isNotBlank()) {
+                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                require(bytes.size <= 20 * 1024 * 1024) { "生成图片超过 20 MB" }
+                return bytes
+            }
             val imageUrl = data.optString("url")
             require(imageUrl.startsWith("https://") || imageUrl.startsWith("http://")) { "图片生成结果缺少可用图片数据" }
             val imageConnection = URL(imageUrl).openConnection() as HttpURLConnection
