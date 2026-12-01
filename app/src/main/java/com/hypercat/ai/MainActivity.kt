@@ -1673,7 +1673,7 @@ private fun HyperCatApp() {
         }
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
         avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
-        avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
+        avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "日和"))?.takeIf { it.isNotBlank() } ?: "日和"
         avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "hiyori")) ?: "hiyori").let { if (it in setOf("hiyori", "mao")) it else "hiyori" }
         mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
@@ -1859,7 +1859,7 @@ private fun HyperCatApp() {
                         }
                         RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                     },
-                    onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "小橘" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
+                    onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "日和" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
                     modelProfiles = modelProfiles.toList(), ttsProfiles = ttsProfiles.toList(), activeModel = model.ifBlank { "未选择模型" },
                     onSelectModel = { p -> provider=p.provider; endpoint=p.endpoint; model=p.model; apiKey=p.apiKey; saved=true; chatPrefs.edit().putString("provider",provider).putString("endpoint",endpoint).putString("model",model).putString("api_key",apiKey).putString("active_realtime_protocol",p.realtimeProtocol).putString("active_realtime_endpoint",p.realtimeEndpoint).apply() },
                     onAddModelProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0, p); val a = org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name", x.name).put("provider", x.provider).put("endpoint", x.endpoint).put("model", x.model).put("apiKey", x.apiKey).put("realtimeProtocol", x.realtimeProtocol).put("realtimeEndpoint", x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles", a.toString()).apply() },
@@ -2277,7 +2277,7 @@ private fun HyperCatApp() {
                                 RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                             },
                             onAvatarNameChange = { value ->
-                                val clean = value.trim().take(16).ifBlank { "小橘" }
+                                val clean = value.trim().take(16).ifBlank { "日和" }
                                 avatarName = clean
                                 chatPrefs.edit().putString("avatar_name", clean).apply()
                             }
@@ -2322,7 +2322,7 @@ private fun HyperCatApp() {
                              },
                              rearProjectionStatus = rearProjectionStatus,
                              onAvatarNameChange = { value ->
-                                 val clean = value.trim().take(16).ifBlank { "小橘" }
+                                 val clean = value.trim().take(16).ifBlank { "日和" }
                                  avatarName = clean
                                  chatPrefs.edit().putString("avatar_name", clean).apply()
                              },
@@ -2411,7 +2411,7 @@ private fun HyperCatApp() {
                              },
                     rearProjectionStatus = rearProjectionStatus,
                     onAvatarNameChange = { value ->
-                        val clean = value.trim().take(16).ifBlank { "小橘" }
+                        val clean = value.trim().take(16).ifBlank { "日和" }
                         avatarName = clean
                         chatPrefs.edit().putString("avatar_name", clean).apply()
                     },
