@@ -91,7 +91,7 @@ function applyCardConfig(d){
     canvas.style.display=rearConfig.spectrumEnabled&&d.music===true?"block":"none";
     var rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
     if(rect.width>0&&rect.height>0){
-      canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
+      var targetW=Math.round(rect.width*ratio),targetH=Math.round(rect.height*ratio);if(canvas.width!==targetW)canvas.width=targetW;if(canvas.height!==targetH)canvas.height=targetH;
       var ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
       var values=Array.isArray(d.music_spectrum)?d.music_spectrum:[];
       if(values.length){ctx.fillStyle=rearConfig.spectrumColor;var gap=2*ratio,w=(canvas.width-gap*(values.length-1))/values.length;
