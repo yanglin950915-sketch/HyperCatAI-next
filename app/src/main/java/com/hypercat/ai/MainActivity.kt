@@ -5526,7 +5526,7 @@ private fun AvatarSettingsPage(
             SettingsSectionHeader("形象与资料", "角色预览、角色选择与资料编辑")
         } else {
             Text(
-                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else if (selectedAvatarCategory == "AI 创建") "描述角色并生成素材，或导入现有图片" else "管理背屏投放与同步状态",
+                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else "描述角色并生成素材，或导入现有图片",
                 color = Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp)
             )
