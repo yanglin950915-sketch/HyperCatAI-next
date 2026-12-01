@@ -52,6 +52,25 @@ fun AvatarWorkshopPage(
     var personalityDraft by remember { mutableStateOf("") }
     var editingModel by remember { mutableStateOf<Live2DModel?>(null) }
     var deletingModel by remember { mutableStateOf<Live2DModel?>(null) }
+    var pendingExportId by remember { mutableStateOf<String?>(null) }
+
+    val exportProjectLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val projectId = pendingExportId
+        pendingExportId = null
+        if (uri != null && projectId != null) scope.launch {
+            busy = true
+            status = "正在导出素材工程…"
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { output ->
+                        AvatarWorkshopStore.exportProject(context, projectId, output)
+                    } ?: error("无法创建导出文件")
+                }
+            }.onSuccess { status = "素材工程 ZIP 已导出，可备份或转移到其他设备" }
+                .onFailure { status = it.message ?: "导出失败" }
+            busy = false
+        }
+    }
 
     val importImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -193,8 +212,16 @@ fun AvatarWorkshopPage(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(model.displayName, fontWeight = FontWeight.Medium)
-                                Text(if (selectedModel.id == model.id) "当前使用 · Live2D 模型" else "结构检查通过 · 待预览",
-                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    when {
+                                        selectedModel.id != model.id -> "已导入 · 尚未验证运行时"
+                                        runtimeError != null -> "运行时加载失败"
+                                        runtimeReady -> "Cubism 运行时已加载"
+                                        else -> "当前角色 · 正在验证运行时"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (selectedModel.id == model.id && runtimeError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             TextButton(onClick = { if (onSelectModel != null) onSelectModel.invoke(model) else Live2DModelStore.select(context, model.id); status = "已切换到 ${model.displayName}" }) {
                                 Text(if (selectedModel.id == model.id) "使用中" else "设为当前")
@@ -231,10 +258,15 @@ fun AvatarWorkshopPage(
                             previewPath = project.imagePath
                             status = "已载入素材工程；可修改名称和描述后保存"
                         }) { Text("编辑") }
-                        TextButton(onClick = {
+                        TextButton(enabled = !busy, onClick = {
+                            pendingExportId = project.id
+                            exportProjectLauncher.launch(project.name.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + ".zip")
+                        }) { Text("导出") }
+                        TextButton(enabled = !busy, onClick = {
                             AvatarWorkshopStore.delete(context, project.id)
                             projects = AvatarWorkshopStore.list(context)
                             if (previewPath == project.imagePath) previewPath = null
+                            if (editingId == project.id) editingId = null
                         }) { Text("删除") }
                     }
                 }
@@ -245,6 +277,7 @@ fun AvatarWorkshopPage(
                 runCatching { AvatarWorkshopStore.update(context, editingId!!, name, prompt) }
                     .onSuccess { projects = AvatarWorkshopStore.list(context); status = "素材工程资料已保存" }
                     .onFailure { status = it.message ?: "保存失败" }
+                editingId = null
             }, modifier = Modifier.fillMaxWidth()) { Text("保存工程资料") }
         }
     }
