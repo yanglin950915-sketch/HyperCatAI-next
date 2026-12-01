@@ -40,7 +40,7 @@ data class AvatarDeviceState(
     val battery: Int = -1, val charging: Boolean = false, val steps: Int = -1,
     val weather: String = "", val temperature: String = "", val music: Boolean = false,
     val track: String = "", val artist: String = "", val lyrics: String = "",
-    val currentLyric: String = "", val musicBeat: Float = 0f
+    val currentLyric: String = "", val musicBeat: Float = 0f, val musicSpectrum: List<Float> = emptyList()
 )
 
 object AvatarDeviceStateStore : SensorEventListener {
@@ -148,7 +148,7 @@ object AvatarDeviceStateStore : SensorEventListener {
         if (!playing) {
             requestedLyricsKey = ""
             lyricLines = emptyList()
-            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicBeat = 0f)
+            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicBeat = 0f, musicSpectrum = emptyList())
             return
         }
         val safeTitle = title.take(100)
@@ -177,6 +177,7 @@ object AvatarDeviceStateStore : SensorEventListener {
     }
 
     fun setMusicLevel(level: Float) { mutable.value = mutable.value.copy(musicBeat = level.coerceIn(0f, 1f)) }
+    fun setMusicSpectrum(values: List<Float>) { mutable.value = mutable.value.copy(musicSpectrum = values.take(40).map { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }) }
 
     private fun parseLrc(value: String): List<Pair<Long, String>> {
         if (value.isBlank()) return emptyList()
