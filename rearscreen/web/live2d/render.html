@@ -18,7 +18,7 @@
   #status-right { right:0; width:21%; }
   .status-chip { box-sizing:border-box; display:block; width:100%; color:#fff; background:rgba(12,18,30,.90); border:1px solid rgba(255,255,255,.34); border-radius:16px; padding:12px 9px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:13px/1.25 system-ui,sans-serif; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.18); }
 
-  </style>
+</style>
 </head>
 <body>
 <div id="stage"></div>
@@ -88,6 +88,7 @@
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
   }
   var initialDeviceState = {};
+  var rearCardConfig = null;
   var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
   var PORTRAIT_CAPTURED = false;
   // Per-model horizontal correction. Default is zero; only Xiaomi Rice receives a tuned value.
@@ -645,11 +646,6 @@
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
     if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
   }
-  function dispatchDeviceAction(action) {
-    if (NATIVE && NATIVE.onAction) NATIVE.onAction(action);
-    else if (NATIVE && NATIVE.doAction) NATIVE.doAction(action);
-    else { try { if (window.parent && window.parent.maml) window.parent.maml.doAction(action); } catch (_) {} }
-  }
   function applyDeviceState(value) {
     if (!value) return;
     initialDeviceState = Object.assign(initialDeviceState, value);
@@ -666,8 +662,30 @@
     setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + d.steps + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-
+    var visibility = rearCardConfig || {weather: d.show_weather !== false && d.show_weather !== 'false',
+      battery: d.show_battery !== false && d.show_battery !== 'false',
+      steps: d.show_steps !== false && d.show_steps !== 'false'};
+    [['weather','status-weather'],['steps','status-steps'],['battery','status-battery']].forEach(function(pair) {
+      var el = document.getElementById(pair[1]); if (el) el.style.display = visibility[pair[0]] ? 'block' : 'none';
+    });
+    var selectedBackground = rearCardConfig && rearCardConfig.backgroundColor
+      ? rearCardConfig.backgroundColor : d.background_color;
+    if (selectedBackground && /^#[0-9a-fA-F]{6}$/.test(String(selectedBackground))) {
+      document.body.style.backgroundColor = String(selectedBackground);
+      var stage = document.getElementById('stage'); if (stage) stage.style.backgroundColor = String(selectedBackground);
+    }
   }
+  window.__setCardConfig = function(weather, battery, steps, colorIndex) {
+    var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
+    var index = Math.max(0, Math.min(colors.length - 1, Number(colorIndex) || 0));
+    rearCardConfig = {
+      weather: Number(weather) === 1,
+      battery: Number(battery) === 1,
+      steps: Number(steps) === 1,
+      backgroundColor: colors[index]
+    };
+    applyDeviceState(initialDeviceState);
+  };
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
     try {

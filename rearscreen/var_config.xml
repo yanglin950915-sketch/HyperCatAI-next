@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WidgetConfig version="1" des="HyperCat AI 背屏卡片设置">
+    <OnOff name="rearShowWeather" default="1" displayTitle="显示天气" group="1">
+        <Language locale="zh_CN" displayTitle="显示天气"/>
+        <Language locale="en_US" displayTitle="Show weather"/>
+    </OnOff>
+    <OnOff name="rearShowBattery" default="1" displayTitle="显示电量" group="1">
+        <Language locale="zh_CN" displayTitle="显示电量"/>
+        <Language locale="en_US" displayTitle="Show battery"/>
+    </OnOff>
+    <OnOff name="rearShowSteps" default="1" displayTitle="显示步数" group="1">
+        <Language locale="zh_CN" displayTitle="显示步数"/>
+        <Language locale="en_US" displayTitle="Show steps"/>
+    </OnOff>
+    <DropDown name="rearBackgroundColor" displayTitle="背屏背景颜色" default="0" group="1" uiType="0">
+        <Language locale="zh_CN" displayTitle="背屏背景颜色"/>
+        <Language locale="en_US" displayTitle="Rear-screen background"/>
+        <item value="0" displayTitle="深夜蓝"/>
+        <item value="1" displayTitle="纯黑"/>
+        <item value="2" displayTitle="海军蓝"/>
+        <item value="3" displayTitle="暮紫"/>
+        <item value="4" displayTitle="森林绿"/>
+        <item value="5" displayTitle="暖棕"/>
+    </DropDown>
+</WidgetConfig>

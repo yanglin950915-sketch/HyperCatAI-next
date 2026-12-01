@@ -14,8 +14,11 @@ class RearAvatarProvider : ContentProvider() {
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         val appContext = requireNotNull(context)
-        if (!RearCallerVerifier.isTrustedUid(appContext, Binder.getCallingUid())) {
-            throw SecurityException("Only Xiaomi Theme Manager may read HyperCat AI avatar state")
+        val callerUid = Binder.getCallingUid()
+        if (!RearCallerVerifier.isTrustedUid(appContext, callerUid)) {
+            val packages = RearCallerVerifier.packagesForUid(appContext, callerUid).sorted().joinToString(",")
+            android.util.Log.w("HyperCatRearBridge", "provider_denied uid=" + callerUid + " packages=" + packages + " uri=" + uri)
+            throw SecurityException("Only verified Xiaomi rear-screen system hosts may read HyperCat AI avatar state")
         }
         if (uri.authority != AUTHORITY || uri.path != "/avatar-state" && uri.path != "/pet-state") {
             throw IllegalArgumentException("Unknown HyperCat avatar-state URI")
@@ -28,6 +31,11 @@ class RearAvatarProvider : ContentProvider() {
         com.hypercat.ai.avatar.AvatarDeviceStateStore.resume(appContext)
         val state = AvatarStateStore.read(appContext)
         val device = com.hypercat.ai.avatar.AvatarDeviceStateStore.state.value
+        val cardSettings = RearCardSettingsStore.read(appContext)
+        val diagnostics = appContext.getSharedPreferences(
+            RearAvatarInteractionReceiver.DIAGNOSTICS_PREFS,
+            android.content.Context.MODE_PRIVATE
+        )
         return JSONObject()
             .put("avatar_name", state.avatarName)
             .put("avatar_id", state.avatarId)
@@ -39,7 +47,10 @@ class RearAvatarProvider : ContentProvider() {
             .put("updated_at", state.updatedAt.toString())
             .put("enabled", state.enabled)
             .put("user_text", state.userText)
-            .put("background_color", state.backgroundColor)
+            .put("background_color", cardSettings.backgroundColor)
+            .put("show_weather", cardSettings.showWeather)
+            .put("show_battery", cardSettings.showBattery)
+            .put("show_steps", cardSettings.showSteps)
             .put("battery", device.battery)
             .put("charging", device.charging)
             .put("steps", device.steps)
@@ -51,6 +62,13 @@ class RearAvatarProvider : ContentProvider() {
             .put("lyrics", device.lyrics)
             .put("current_lyric", device.currentLyric)
             .put("music_beat", device.musicBeat.toDouble())
+            // Diagnostic fields are safe metadata and help distinguish a failed
+            // touch dispatch from an Agent/renderer failure during device testing.
+            .put("bridge_last_event_at", diagnostics.getLong("last_event_at", 0L).toString())
+            .put("bridge_last_sender", diagnostics.getString("last_sender_packages", "").orEmpty())
+            .put("bridge_last_action", diagnostics.getString("last_action", "").orEmpty())
+            .put("bridge_last_accepted", diagnostics.getBoolean("last_accepted", false))
+            .put("bridge_last_result", diagnostics.getString("last_result", "").orEmpty())
             .toString()
     }
 

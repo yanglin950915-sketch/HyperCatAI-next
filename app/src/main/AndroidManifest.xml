@@ -3,6 +3,7 @@
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.android.thememanager" />
+        <package android:name="com.xiaomi.subscreencenter" />
         <package android:name="com.miui.weather2" />
         <package android:name="com.huawei.android.totemweather" />
         <package android:name="com.coloros.weather2" />
@@ -65,6 +66,9 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/hypercat_accessibility_service" />
         </service>
+        <receiver android:name=".rear.RearCardSettingsReceiver" android:exported="true">
+            <intent-filter><action android:name="com.hypercat.ai.rear.CARD_SETTINGS" /></intent-filter>
+        </receiver>
         <receiver
             android:name=".rear.RearAvatarInteractionReceiver"
             android:exported="true">

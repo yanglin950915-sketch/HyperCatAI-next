@@ -126,7 +126,9 @@ val downloadBuiltInAvatar by tasks.registering {
     doLast {
         val outputRoot = builtInAvatarAssets.get().asFile
         val sampleCommit = "b1de66b0b1f1cb881d95fb6158622aeb6a2827bd"
-        val models = listOf("Haru", "Hiyori", "Mao", "Natori", "Rice")
+        val models = listOf("Hiyori", "Mao")
+        val retained = models.map { it.lowercase() }.toSet()
+        outputRoot.resolve("avatar").listFiles()?.filter { it.name !in retained }?.forEach { it.deleteRecursively() }
         val missing = models.filter { name ->
             val folder = outputRoot.resolve("avatar/${name.lowercase()}")
             !folder.resolve("$name.model3.json").isFile || !folder.resolve("$name.moc3").isFile
@@ -182,8 +184,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 187
-        versionName = "0.9.168"
+        versionCode = 191
+        versionName = "0.9.172"
     }
     signingConfigs {
         create("stable") {

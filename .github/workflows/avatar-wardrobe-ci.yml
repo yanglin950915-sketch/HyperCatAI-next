@@ -1,0 +1,56 @@
+name: Avatar wardrobe verification
+on:
+  push:
+    branches: [feature/avatar-sync-ai-generation-maml-settings]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify-wardrobe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate versioned wardrobe catalog and integration
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          catalog = json.loads(Path("app/src/main/assets/avatar_wardrobe/catalog.json").read_text(encoding="utf-8"))
+          assert catalog["schemaVersion"] == 1
+          assert catalog["catalogVersion"] >= 1
+          assert catalog["rendererVersion"] == 1
+          ids = [item["id"] for item in catalog["categories"]]
+          assert ids == ["hair", "hair_color", "eyes", "outfit", "outfit_color", "skin", "accessory", "background"]
+          for category in catalog["categories"]:
+              assert category["options"], category["id"]
+              values = [option["value"] for option in category["options"]]
+              assert len(values) == len(set(values)), category["id"]
+          source = Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDressUp.kt").read_text(encoding="utf-8")
+          page = Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDressUpPage.kt").read_text(encoding="utf-8")
+          store = Path("app/src/main/java/com/hypercat/ai/avatar/Live2DModelStore.kt").read_text(encoding="utf-8")
+          view = Path("app/src/main/java/com/hypercat/ai/avatar/Live2DView.kt").read_text(encoding="utf-8")
+          rear = Path("app/src/main/java/com/hypercat/ai/rear/RearCardPackageBuilder.kt").read_text(encoding="utf-8")
+          html = Path("rearscreen/web/index.html").read_text(encoding="utf-8")
+          assert "AvatarDressUpPainter" in source and "AvatarDressUpStore" in source
+          assert all(label in page for label in ("发型", "发色", "眼睛", "服装", "配饰", "保存并应用", "放弃", "我的形象"))
+          assert "loadWardrobeCatalog" in page and "catalog.json" in page
+          assert "readDressUpModels" in store and "dressUpProfile" in store
+          assert "AvatarDressUpRenderer" in view
+          for file in ("avatar_happy.png", "avatar_sad.png", "avatar_thinking.png", "avatar_speaking.png"):
+              assert file in rear and file in html
+          assert "staticAvatar" in rear and "dressup-avatar" in html
+          assert "AvatarDressUpStore.delete" in page
+          print("Wardrobe catalog and app/rear integration checks passed.")
+          PY
+      - name: Check MAML inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("rearscreen/web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          assert len(scripts) == 1
+          Path("/tmp/hypercat-wardrobe-rear.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/hypercat-wardrobe-rear.js
