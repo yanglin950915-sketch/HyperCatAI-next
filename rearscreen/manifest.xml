@@ -49,7 +49,7 @@
     </VariableBinders>
 
     <Function name="ApplyRearCardConfig">
-        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="backgroundColor" expression="@rearBackgroundHex" type="string"/>
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
