@@ -1,6 +1,5 @@
 package com.hypercat.ai
 
-import com.hypercat.ai.rear.RearAvatarDisplaySettingsDialog
 
 import com.hypercat.ai.audio.OpenAiCompatibleStreamClient
 import com.hypercat.ai.audio.AudioSessionCoordinator
@@ -5502,7 +5501,6 @@ private fun AvatarSettingsPage(
 ) {
     val context = LocalContext.current
     var selectedAvatarCategory by rememberSaveable { mutableStateOf("") }
-    var showRearDisplaySettings by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = selectedAvatarCategory.isNotBlank()) { selectedAvatarCategory = "" }
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
