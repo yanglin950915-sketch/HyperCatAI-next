@@ -16,9 +16,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #load-error .hint{margin-top:5px;color:#b8c6d8}
 #dressup-avatar{position:fixed;inset:2% 4% 1%;width:92%;height:97%;object-fit:contain;touch-action:manipulation}
 #dressup-reply{position:fixed;z-index:4;left:8%;right:8%;bottom:5%;max-height:18%;overflow:hidden;padding:8px 12px;border-radius:14px;background:rgba(20,18,34,.72);color:#fff;font:12px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;display:none}
+
+#rear-info{position:fixed;inset:0;z-index:3;pointer-events:none;font-family:system-ui,sans-serif}
+.rear-info-item{position:absolute;white-space:nowrap;background:transparent;border:0;padding:0;margin:0;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#rear-spectrum{position:absolute;left:15%;right:15%;bottom:3%;height:12%;width:70%;pointer-events:none;opacity:.95}
 </style>
 </head>
 <body>
+<div id="rear-info"><div id="rear-weather" class="rear-info-item"></div><div id="rear-battery" class="rear-info-item"></div><div id="rear-steps" class="rear-info-item"></div><canvas id="rear-spectrum"></canvas></div>
 <div id="load-error" role="alert"><strong>虚拟形象加载失败</strong><div id="load-error-detail"></div><div class="hint">诊断信息位于屏幕下方，避开摄像头区域。</div></div>
 <!-- SAFE_ZONE: BASE_CAM=301 | OUTER.x=321 OK | HEADER.x=344 OK | FACE.x=377 OK | REPLY.x=344 OK | BUTTONS.x=364/538/713 OK | CHILD.x=344 OK | max_x=862 <= 884 OK -->
 <!-- AVAIL: 563x532 ratio=1.06 | OUTER 563x532 fill=100% | CHILD 518x497 fillW=92.01% fillH=93.42% ratio=1.04 deviation=1.5% OK -->
@@ -31,6 +36,8 @@ var live2dFrame=null;
 var dressupImage=null;
 var dressupReply=null;
 var dressupVariants={};
+var rearConfig={showWeather:true,showBattery:true,showSteps:true,backgroundColor:"#080B12",fontFamily:"sans",fontSize:14,fontColor:"#FFFFFF",spectrumColor:"#63D9FF",spectrumEnabled:true};
+var lastAgentSignature="";
 var rearState={name:"小橘",avatar:"",mood:"idle",reply:"你好！我是你的 AI 虚拟形象。",backgroundColor:"#101522"};
 function applyAgentState(name,avatar,mood,reply,bgColor){
   if(name&&name!=="undefined")rearState.name=String(name);
@@ -48,10 +55,54 @@ function applyAgentState(name,avatar,mood,reply,bgColor){
     if(dressupImage.getAttribute("src")!==imageUrl)dressupImage.setAttribute("src",imageUrl);
     dressupImage.style.filter="none";
   }
-  if(dressupReply){dressupReply.textContent=rearState.reply||"";dressupReply.style.display=rearState.reply?"block":"none";}
-  if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");
+  if(dressupReply){var nextReply=rearState.reply||"";if(dressupReply.textContent!==nextReply)dressupReply.textContent=nextReply;if(dressupReply.style.display!==(nextReply?"block":"none"))dressupReply.style.display=nextReply?"block":"none";}
+  var signature=[rearState.name,rearState.avatar,rearState.mood,rearState.reply,rearState.backgroundColor].join("|");
+  if(signature!==lastAgentSignature){lastAgentSignature=signature;if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");}
 }
-function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):json;if(d)applyAgentState(d.avatar_name,d.avatar_id,d.mood,d.reply,d.background_color);}catch(e){}}
+function applyCardConfig(d){
+  if(!d)return;
+  rearConfig.showWeather=d.show_weather!==false;
+  rearConfig.showBattery=d.show_battery!==false;
+  rearConfig.showSteps=d.show_steps!==false;
+  rearConfig.backgroundColor=/^#[0-9a-fA-F]{6}$/.test(d.background_color||"")?d.background_color:rearConfig.backgroundColor;
+  rearConfig.fontFamily=d.font_family||"sans";
+  rearConfig.fontSize=Math.max(8,Math.min(32,Number(d.font_size)||14));
+  rearConfig.fontColor=/^#[0-9a-fA-F]{6}$/.test(d.font_color||"")?d.font_color:"#FFFFFF";
+  rearConfig.spectrumColor=/^#[0-9a-fA-F]{6}$/.test(d.spectrum_color||"")?d.spectrum_color:"#63D9FF";
+  rearConfig.spectrumEnabled=d.spectrum_enabled!==false;
+  var specs=[["weather","天气",d.weather_x,d.weather_y,d.weather_scale],["battery","电量",d.battery_x,d.battery_y,d.battery_scale],["steps","步数",d.steps_x,d.steps_y,d.steps_scale]];
+  specs.forEach(function(item){
+    var node=document.getElementById("rear-"+item[0]);if(!node)return;
+    var enabled=item[0]==="weather"?rearConfig.showWeather:item[0]==="battery"?rearConfig.showBattery:rearConfig.showSteps;
+    node.style.display=enabled?"block":"none";
+    node.style.left=(Math.max(0,Math.min(.94,Number(item[2])||0))*100)+"%";
+    node.style.top=(Math.max(0,Math.min(.94,Number(item[3])||0))*100)+"%";
+    node.style.fontSize=(rearConfig.fontSize*Math.max(.5,Math.min(2,Number(item[4])||1)))+"px";
+    node.style.color=rearConfig.fontColor;
+    node.style.fontFamily=rearConfig.fontFamily==="serif"?"serif":rearConfig.fontFamily==="mono"?"monospace":"system-ui,sans-serif";
+  });
+  var weather=document.getElementById("rear-weather"),battery=document.getElementById("rear-battery"),steps=document.getElementById("rear-steps");
+  var temp=d.temperature?(" "+d.temperature+"°"):"";
+  if(weather)weather.textContent="☀ "+(d.weather||"天气暂无数据")+temp;
+  if(battery)battery.textContent=(d.charging?"⚡ ":"▰ ")+(Number(d.battery)>=0?d.battery+"%":"电量暂无数据");
+  if(steps)steps.textContent="步数 "+(Number(d.steps)>=0?Number(d.steps).toLocaleString():"暂无数据");
+  var canvas=document.getElementById("rear-spectrum");
+  if(canvas){
+    canvas.style.display=rearConfig.spectrumEnabled&&d.music===true?"block":"none";
+    var rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+    if(rect.width>0&&rect.height>0){
+      canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
+      var ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
+      var values=Array.isArray(d.music_spectrum)?d.music_spectrum:[];
+      if(values.length){ctx.fillStyle=rearConfig.spectrumColor;var gap=2*ratio,w=(canvas.width-gap*(values.length-1))/values.length;
+        values.forEach(function(v,i){var h=Math.max(2*ratio,Math.min(1,Number(v)||0)*canvas.height);ctx.fillRect(i*(w+gap),canvas.height-h,w,h);});
+      }
+    }
+  }
+  document.documentElement.style.backgroundColor=rearConfig.backgroundColor;
+  document.body.style.backgroundColor=rearConfig.backgroundColor;
+}
+function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):json;if(d){applyAgentState(d.avatar_name,d.avatar_id,d.mood,d.reply,d.background_color);applyCardConfig(d);}}catch(e){}}
 function syncMamlState(){
   try{var bridge=window.maml;if(!bridge||typeof bridge.getStringByName!=="function")return;
     applyAgentState(bridge.getStringByName("avatarName"),bridge.getStringByName("avatarId"),bridge.getStringByName("mood"),bridge.getStringByName("reply"),bridge.getStringByName("backgroundColor"));
@@ -103,7 +154,7 @@ marker.onload=function(){
 };
 marker.onerror=function(){showLoadError("缺少模型入口：web/models/active/model-entry.js。请重新导出背屏资源包。");};
 document.head.appendChild(marker);
-setInterval(syncMamlState,500);
+setInterval(syncMamlState,2000);
 window.addEventListener("resize",window.__fit);
 window.__rearAction=function(action){try{if(window.maml&&typeof window.maml.doAction==="function")window.maml.doAction(action);}catch(e){}};
 }());
