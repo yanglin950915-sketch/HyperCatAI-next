@@ -11,18 +11,39 @@
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
   #render-error strong { display:block; margin-bottom:10px; color:#ffb8c2; font-size:17px; }
-  /* Keep the top camera island clear; place status and media controls in side rails. */
-  #rear-status { display:none; position:fixed; z-index:40; inset:22% 12px 18%; pointer-events:none; font:13px/1.25 system-ui,sans-serif; }
+  /* Transparent labels: position and scale are supplied by rear-card settings. */
+  #rear-status { display:none; position:fixed; z-index:40; inset:0; pointer-events:none; font:14px/1.2 system-ui,sans-serif; }
   #rear-status.active { display:block; }
-  .status-rail { position:absolute; top:0; display:flex; flex-direction:column; gap:10px; width:19%; max-width:190px; }
-  #status-right { right:0; width:21%; }
-  .status-chip { box-sizing:border-box; display:block; width:100%; color:#fff; background:rgba(12,18,30,.90); border:1px solid rgba(255,255,255,.34); border-radius:16px; padding:12px 9px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:13px/1.25 system-ui,sans-serif; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.18); }
+  .status-rail { position:absolute; inset:0; display:block; }
+  #status-right { inset:0; width:auto; }
+  .status-chip { position:absolute; box-sizing:border-box; display:block; width:auto; color:#fff; background:transparent; border:0; border-radius:0; padding:0; margin:0; min-width:0; overflow:visible; text-overflow:clip; white-space:nowrap; font:14px/1.2 system-ui,sans-serif; text-align:left; text-shadow:0 1px 3px rgba(0,0,0,.5); box-shadow:none; }
+  #rear-spectrum { position:fixed; z-index:39; left:15%; right:15%; bottom:3%; width:70%; height:12%; display:none; pointer-events:none; }
+
+  /* Rear-card appearance is configured by Xiaomi system card settings (var_config.xml), never by an in-card gear panel. */
+  #rear-settings-open, #rear-settings { display:none !important; }
+  html:not(.hypercat-rear-card) #rear-status,
+  html:not(.hypercat-rear-card) #rear-spectrum { display:none !important; }
+  #rear-settings[hidden] { display:none !important; }
+  #rear-settings { position:fixed; z-index:80; inset:3%; border-radius:14px; color:#f7f8fc; background:rgba(12,16,26,.97); border:1px solid rgba(255,255,255,.2); font:13px/1.35 system-ui,sans-serif; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; }
+  #rear-settings header { flex:none; display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.14); }
+  #rear-settings button { color:#fff; background:#26354c; border:0; border-radius:8px; padding:6px 12px; }
+  .settings-scroll { overflow:auto; padding:8px 12px 14px; }
+  .settings-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+  .settings-group>b { grid-column:1/-1; color:#9dd9ff; }
+  .settings-group label { display:flex; align-items:center; gap:6px; min-width:0; }
+  .settings-group input[type=range] { width:100%; min-width:40px; accent-color:#65baff; }
+  .settings-group input[type=color] { width:34px; height:25px; padding:0; border:0; background:transparent; }
+  .settings-group select { max-width:100px; }
+  .settings-group output { min-width:30px; text-align:right; color:#c7d7ea; }
+  .settings-hint { color:#aab6c8; font-size:11px; }
+
 
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="render-error" role="alert"><div><strong>虚拟形象加载失败</strong><span id="render-error-detail">正在检查渲染资源…</span></div></div>
+<canvas id="rear-spectrum" aria-label="音乐频谱"></canvas>
 <div id="rear-status" aria-label="设备状态">
   <div id="status-right" class="status-rail">
     <span id="status-weather" class="status-chip">天气获取中</span>
@@ -30,6 +51,7 @@
     <span id="status-battery" class="status-chip">电量读取中</span>
   </div>
 </div>
+
 <script src="pixi.min.js"></script>
 <script src="live2dcubismcore.min.js"></script>
 <script src="cubism4.min.js"></script>
@@ -83,12 +105,34 @@
   // Keep the horizontal adjustment isolated to the rear display. The same renderer
   // is also used by the main-screen avatar, which must remain centred.
   var IS_REAR_DISPLAY = params.get('rear') === '1' || !!window.maml;
+  // The app avatar background is an explicit user setting. Paint it on the HTML
+  // scene itself so it remains visible even on WebView/WebGL combinations that
+  // do not composite a transparent WebGL surface reliably.
+  function applyMainSceneBackground(value) {
+    var color = String(value || '');
+    if (IS_REAR_DISPLAY || !/^#[0-9a-fA-F]{6}$/.test(color)) return false;
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    var stage = document.getElementById('stage');
+    if (stage) stage.style.backgroundColor = color;
+    // Also set the WebGL clear color: some Android WebView/GPU stacks render
+    // an alpha canvas as opaque black despite transparent DOM/CSS backgrounds.
+    if (app && app.renderer) {
+      app.renderer.backgroundColor = parseInt(color.slice(1), 16);
+      app.renderer.backgroundAlpha = 1;
+    }
+    return true;
+  }
+  var initialAppBackground = params.get('bg');
+  if (initialAppBackground) applyMainSceneBackground(initialAppBackground);
   if (window.maml) {
     var rearStatusPanel = document.getElementById('rear-status');
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
   }
   var initialDeviceState = {};
   var rearCardConfig = null;
+  var rearSpectrumValues = [];
+  var lastRearEmotion = "";
   var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
   var PORTRAIT_CAPTURED = false;
   // Per-model horizontal correction. Default is zero; only Xiaomi Rice receives a tuned value.
@@ -435,6 +479,8 @@
       powerPreference: 'high-performance'
     });
     document.getElementById('stage').appendChild(app.view);
+    if (initialAppBackground) applyMainSceneBackground(initialAppBackground);
+    app.view.style.backgroundColor = 'transparent';
     applyCanvasSize(W, H);
 
     // Keep the requested 60 FPS target. Improve frame pacing without lowering
@@ -564,6 +610,9 @@
   // 直接触摸角色：轻触、长按、拖动分别反馈给 Agent。
   var pointerStart = null;
   window.addEventListener('pointerdown', function (ev) {
+    // Settings interactions belong to the card editor and must never be misrouted
+    // as avatar touches/long presses to the Agent bridge.
+    if (ev.target && ev.target.closest && ev.target.closest('#rear-settings, #rear-settings-open')) return;
     pointerStart = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, at: performance.now(), moved: false };
     try { ev.target.setPointerCapture(ev.pointerId); } catch (_) {}
     target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
@@ -603,7 +652,7 @@
     setMusicPlaying: function (on) { target.musicPlaying = !!on; },
     setDeviceState: function (value) { applyDeviceState(typeof value === 'string' ? JSON.parse(value) : value); },
     setLyrics: function (value) { applyDeviceState({current_lyric: value}); },
-    setBackgroundColor: function (value) { applyAgentState(null, null, null, null, value); },
+    setBackgroundColor: function (value) { return applyMainSceneBackground(value); },
     setGaze: function (x, y) { target.gazeX = Math.max(-1, Math.min(1, x || 0)); target.gazeY = Math.max(-1, Math.min(1, y || 0)); },
     /**
      * 切换构图：半身（只留头与上半身）或全身。
@@ -636,55 +685,216 @@
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
   function applyAgentState(name, avatar, mood, reply, backgroundColor) {
-    if (backgroundColor && /^#[0-9a-fA-F]{6}$/.test(String(backgroundColor))) {
-      document.body.style.backgroundColor = String(backgroundColor);
-      var stage = document.getElementById('stage');
-      if (stage) stage.style.backgroundColor = String(backgroundColor);
-    }
+    // Rear-card background is owned by the card-local editor; ignore Agent avatar theme here.
     if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
-    if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
+    if (expressions[key] && window.__l2d && lastRearEmotion !== expressions[key]) { lastRearEmotion = expressions[key]; window.__l2d.setEmotion(expressions[key]); }
+  }
+  function drawRearSpectrum(canvas, values, color) {
+    var rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
+    var w=Math.max(1,Math.round(rect.width*ratio)), h=Math.max(1,Math.round(rect.height*ratio));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    var ctx=canvas.getContext('2d'); ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(color)?color:'#63D9FF';
+    var gap=2*ratio, barW=(w-gap*(values.length-1))/Math.max(1,values.length);
+    values.forEach(function(value,index){var barH=Math.max(2*ratio,Math.min(1,value)*h);ctx.fillRect(index*(barW+gap),h-barH,barW,barH);});
+  }
+  // MAML exposes media playback state but not FFT bins. Keep a lightweight
+  // playback-synchronised equalizer visible until a real audio-capture source exists.
+  var rearSpectrumFrame = 0;
+  function animateRearSpectrum() {
+    if (!target.musicPlaying || !rearCardConfig || rearCardConfig.spectrumEnabled === false) {
+      rearSpectrumFrame = 0;
+      return;
+    }
+    var canvas = document.getElementById('rear-spectrum');
+    if (canvas) {
+      var t = performance.now() / 1000;
+      var values = [];
+      for (var i = 0; i < 32; i++) {
+        var envelope = 0.22 + 0.55 * Math.abs(Math.sin(i * 0.31 + t * 2.1));
+        var ripple = 0.18 * Math.abs(Math.sin(i * 0.73 - t * 3.4));
+        values.push(Math.min(1, envelope + ripple));
+      }
+      canvas.style.display = 'block';
+      drawRearSpectrum(canvas, values, rearCardConfig.spectrumColor || '#63D9FF');
+    }
+    rearSpectrumFrame = requestAnimationFrame(animateRearSpectrum);
   }
   function applyDeviceState(value) {
     if (!value) return;
     initialDeviceState = Object.assign(initialDeviceState, value);
     var d = initialDeviceState;
-    // Rear avatar no longer exposes music sync or music-reactive controls.
-    // Keep music animation data available only to the main-screen renderer.
-    if (!IS_REAR_DISPLAY) {
-      if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') {
-        target.musicPlaying = d.music === true || d.music === 'true';
-      }
-      if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
-    }
-    var setText = function(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
-    setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
-    setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + d.steps + ' 步' : '👣 步数未授权');
+    if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') target.musicPlaying = d.music === true || d.music === 'true';
+    if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
+    rearSpectrumValues = Array.isArray(d.music_spectrum) ? d.music_spectrum.slice(0,32).map(function(v){return Math.max(0,Math.min(1,Number(v)||0));}) : rearSpectrumValues;
+    var setText = function(id, text) { var el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
+    var weatherTemp = String(d.temperature || '');
+    var weatherTempLabel = weatherTemp ? (/[℃°CF]/.test(weatherTemp) ? weatherTemp : weatherTemp + '°C') : '';
+    setText('status-weather', (d.weather_city ? d.weather_city + ' ' : '') + (d.weather || '天气暂不可用') + (weatherTempLabel ? ' ' + weatherTempLabel : ''));
+    setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-    var visibility = rearCardConfig || {weather: d.show_weather !== false && d.show_weather !== 'false',
-      battery: d.show_battery !== false && d.show_battery !== 'false',
-      steps: d.show_steps !== false && d.show_steps !== 'false'};
-    [['weather','status-weather'],['steps','status-steps'],['battery','status-battery']].forEach(function(pair) {
-      var el = document.getElementById(pair[1]); if (el) el.style.display = visibility[pair[0]] ? 'block' : 'none';
+    if (!rearCardConfig) {
+      rearCardConfig = Object.assign({}, CARD_DEFAULTS, {
+        weather: d.show_weather !== false,
+        battery: d.show_battery !== false,
+        steps: d.show_steps !== false,
+        backgroundColor: validHex(d.background_color, CARD_DEFAULTS.backgroundColor),
+        weatherX: Number.isFinite(Number(d.weather_x)) ? Number(d.weather_x) : CARD_DEFAULTS.weatherX,
+        weatherY: Number.isFinite(Number(d.weather_y)) ? Number(d.weather_y) : CARD_DEFAULTS.weatherY,
+        weatherScale: Number.isFinite(Number(d.weather_scale)) ? Number(d.weather_scale) : CARD_DEFAULTS.weatherScale,
+        batteryX: Number.isFinite(Number(d.battery_x)) ? Number(d.battery_x) : CARD_DEFAULTS.batteryX,
+        batteryY: Number.isFinite(Number(d.battery_y)) ? Number(d.battery_y) : CARD_DEFAULTS.batteryY,
+        batteryScale: Number.isFinite(Number(d.battery_scale)) ? Number(d.battery_scale) : CARD_DEFAULTS.batteryScale,
+        stepsX: Number.isFinite(Number(d.steps_x)) ? Number(d.steps_x) : CARD_DEFAULTS.stepsX,
+        stepsY: Number.isFinite(Number(d.steps_y)) ? Number(d.steps_y) : CARD_DEFAULTS.stepsY,
+        stepsScale: Number.isFinite(Number(d.steps_scale)) ? Number(d.steps_scale) : CARD_DEFAULTS.stepsScale,
+        fontFamily: d.font_family || CARD_DEFAULTS.fontFamily,
+        fontSize: Number(d.font_size) || CARD_DEFAULTS.fontSize,
+        fontColor: validHex(d.font_color, CARD_DEFAULTS.fontColor),
+        spectrumEnabled: d.spectrum_enabled !== false,
+        spectrumColor: validHex(d.spectrum_color, CARD_DEFAULTS.spectrumColor)
+      });
+    }
+    var config = rearCardConfig || {};
+    var items = [
+      ['weather','status-weather',rearCardConfig.weatherX,rearCardConfig.weatherY,.06,.08,rearCardConfig.weatherScale],
+      ['battery','status-battery',rearCardConfig.batteryX,rearCardConfig.batteryY,.70,.08,rearCardConfig.batteryScale],
+      ['steps','status-steps',rearCardConfig.stepsX,rearCardConfig.stepsY,.38,.84,rearCardConfig.stepsScale]
+    ];
+    items.forEach(function(item) {
+      var el = document.getElementById(item[1]); if (!el) return;
+      el.style.display = config[item[0]] !== false ? 'block' : 'none';
+      var x = Number(item[2]); if (!isFinite(x)) x = item[4];
+      var y = Number(item[3]); if (!isFinite(y)) y = item[5];
+      var scale = Number(item[6]); if (!isFinite(scale)) scale = 1;
+      el.style.left = (Math.max(0,Math.min(.94,x))*100)+'%';
+      el.style.top = (Math.max(0,Math.min(.94,y))*100)+'%';
+      el.style.fontSize = (Math.max(8,Math.min(32,Number(rearCardConfig.fontSize)||14))*Math.max(.5,Math.min(2,scale)))+'px';
+      el.style.color = validHex(rearCardConfig.fontColor,'#FFFFFF');
+      el.style.fontFamily = rearCardConfig.fontFamily==='serif'?'serif':rearCardConfig.fontFamily==='mono'?'monospace':'system-ui,sans-serif';
     });
-    var selectedBackground = rearCardConfig && rearCardConfig.backgroundColor
-      ? rearCardConfig.backgroundColor : d.background_color;
+    var spectrum = document.getElementById('rear-spectrum');
+    if (spectrum) {
+      var enabled = rearCardConfig.spectrumEnabled !== false;
+      spectrum.style.display = enabled && target.musicPlaying && rearSpectrumValues.length ? 'block' : 'none';
+      if (spectrum.style.display === 'block') drawRearSpectrum(spectrum,rearSpectrumValues,rearCardConfig.spectrumColor||'#63D9FF');
+    }
+    var selectedBackground = rearCardConfig.backgroundColor || d.background_color;
     if (selectedBackground && /^#[0-9a-fA-F]{6}$/.test(String(selectedBackground))) {
-      document.body.style.backgroundColor = String(selectedBackground);
-      var stage = document.getElementById('stage'); if (stage) stage.style.backgroundColor = String(selectedBackground);
+      if (document.body.style.backgroundColor !== String(selectedBackground)) document.body.style.backgroundColor = String(selectedBackground);
+      var stage = document.getElementById('stage'); if (stage && stage.style.backgroundColor !== String(selectedBackground)) stage.style.backgroundColor = String(selectedBackground);
     }
   }
-  window.__setCardConfig = function(weather, battery, steps, colorIndex) {
-    var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
-    var index = Math.max(0, Math.min(colors.length - 1, Number(colorIndex) || 0));
-    rearCardConfig = {
-      weather: Number(weather) === 1,
-      battery: Number(battery) === 1,
-      steps: Number(steps) === 1,
-      backgroundColor: colors[index]
+  // Card-local editor: all presentation controls live on the rear card, not in the app settings page.
+  var CARD_DEFAULTS = {weather:true,steps:true,battery:true,weatherX:.06,weatherY:.08,weatherScale:1,stepsX:.38,stepsY:.84,stepsScale:1,batteryX:.70,batteryY:.08,batteryScale:1,fontFamily:'sans',fontSize:14,fontColor:'#FFFFFF',backgroundColor:'#080B12',spectrumEnabled:true,spectrumColor:'#63D9FF'};
+  function readCardOverrides() {
+    try { return Object.assign({}, CARD_DEFAULTS, JSON.parse(localStorage.getItem('hypercat.rear.card.settings') || '{}')); }
+    catch (_) { return Object.assign({}, CARD_DEFAULTS); }
+  }
+  function saveCardOverrides() {
+    try { localStorage.setItem('hypercat.rear.card.settings', JSON.stringify(rearCardConfig)); } catch (e) { log('card settings save failed', String(e)); }
+  }
+  function validHex(v, fallback) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback; }
+  function initRearCardEditor() {
+    rearCardConfig = readCardOverrides();
+    var panel=document.getElementById('rear-settings'), open=document.getElementById('rear-settings-open');
+    if(open) open.addEventListener('click',function(){panel.hidden=false;});
+    var close=document.getElementById('rear-settings-close');
+    if(close) close.addEventListener('click',function(){panel.hidden=true;});
+    var bindings={
+      'cfg-weather':['weather','check'],'cfg-steps':['steps','check'],'cfg-battery':['battery','check'],
+      'cfg-weather-x':['weatherX','range',100],'cfg-weather-y':['weatherY','range',100],'cfg-weather-scale':['weatherScale','range',100],
+      'cfg-steps-x':['stepsX','range',100],'cfg-steps-y':['stepsY','range',100],'cfg-steps-scale':['stepsScale','range',100],
+      'cfg-battery-x':['batteryX','range',100],'cfg-battery-y':['batteryY','range',100],'cfg-battery-scale':['batteryScale','range',100],
+      'cfg-font-family':['fontFamily','select'],'cfg-font-size':['fontSize','range',1],
+      'cfg-font-color':['fontColor','color'],'cfg-background':['backgroundColor','color'],
+      'cfg-spectrum-enabled':['spectrumEnabled','check'],'cfg-spectrum-color':['spectrumColor','color']
     };
+    Object.keys(bindings).forEach(function(id){
+      var el=document.getElementById(id), spec=bindings[id]; if(!el)return;
+      var key=spec[0],type=spec[1],factor=spec[2]||1;
+      var v=rearCardConfig[key];
+      if(type==='check')el.checked=!!v; else if(type==='range')el.value=Math.round(Number(v||0)*factor); else el.value=type==='color'?validHex(v,'#FFFFFF').toLowerCase():String(v||'sans');
+      var update=function(){
+        var next=type==='check'?el.checked:type==='range'?Number(el.value)/factor:type==='color'?el.value.toUpperCase():el.value;
+        rearCardConfig[key]=next; saveCardOverrides();
+        var out=document.getElementById('val-'+id.replace('cfg-',''));
+        if(out)out.textContent=type==='range'?(key==='fontSize'?Math.round(next)+'px':Math.round(next*100)+'%'): '';
+        applyDeviceState(initialDeviceState);
+      };
+      el.addEventListener('input',update); el.addEventListener('change',update);
+      if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key==='fontSize'?Math.round(Number(v))+'px':Math.round(Number(v)*100)+'%'; }
+    });
+  }
+  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundColor,
+      weatherX, weatherY, weatherScale, batteryX, batteryY, batteryScale,
+      stepsX, stepsY, stepsScale, fontFamily, fontSize, fontColor, spectrumEnabled, spectrumColor) {
+    // Xiaomi's system card settings (var_config.xml) are the source of truth.
+    if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
+    if (showWeather !== undefined) rearCardConfig.weather = Number(showWeather) !== 0;
+    if (showBattery !== undefined) rearCardConfig.battery = Number(showBattery) !== 0;
+    if (showSteps !== undefined) rearCardConfig.steps = Number(showSteps) !== 0;
+    if (backgroundColor && backgroundColor !== 'auto') rearCardConfig.backgroundColor = validHex(backgroundColor, CARD_DEFAULTS.backgroundColor);
+    else if (backgroundColor === 'auto') rearCardConfig.backgroundColor = CARD_DEFAULTS.backgroundColor;
+    [['weatherX',weatherX],['weatherY',weatherY],['weatherScale',weatherScale],
+     ['batteryX',batteryX],['batteryY',batteryY],['batteryScale',batteryScale],
+     ['stepsX',stepsX],['stepsY',stepsY],['stepsScale',stepsScale]].forEach(function(pair) {
+       if (pair[1] !== undefined && isFinite(Number(pair[1]))) rearCardConfig[pair[0]] = Number(pair[1]);
+     });
+    if (fontFamily) rearCardConfig.fontFamily = ['sans','serif','mono'].indexOf(fontFamily) >= 0 ? fontFamily : 'sans';
+    if (fontSize !== undefined && isFinite(Number(fontSize))) rearCardConfig.fontSize = Math.max(8,Math.min(32,Number(fontSize)));
+    if (fontColor) rearCardConfig.fontColor = validHex(fontColor, CARD_DEFAULTS.fontColor);
+    if (spectrumEnabled !== undefined) rearCardConfig.spectrumEnabled = Number(spectrumEnabled) !== 0;
+    if (spectrumColor) rearCardConfig.spectrumColor = validHex(spectrumColor, CARD_DEFAULTS.spectrumColor);
     applyDeviceState(initialDeviceState);
+  };
+  // Native MAML binders update the rear card directly; they do not depend on
+  // HyperCat AI being foregrounded or on its background service running.
+  window.__setWeather = function(description, temperature, city) {
+    initialDeviceState.weather = String(description || '天气暂不可用');
+    initialDeviceState.temperature = String(temperature || '');
+    initialDeviceState.weather_city = String(city || '');
+    applyDeviceState(initialDeviceState);
+  };
+  window.__setBattery = function(level, plugged) {
+    var n = Number(level);
+    if (isFinite(n) && n >= 0) initialDeviceState.battery = Math.max(0, Math.min(100, n));
+    initialDeviceState.charging = Number(plugged) > 0;
+    applyDeviceState(initialDeviceState);
+  };
+  window.__setSteps = function(count) {
+    var n = parseInt(String(count == null ? '' : count).replace(/[^0-9-]/g, ''), 10);
+    if (isFinite(n) && n >= 0) initialDeviceState.steps = Math.floor(n);
+    applyDeviceState(initialDeviceState);
+  };
+  // The supplied Xiaomi reference card reports a step event, not an absolute count.
+  // Accumulate those events locally and reset the displayed count at local midnight.
+  window.__walk = function(count) {
+    var today = new Date().toLocaleDateString();
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('hypercat.rear.steps') || '{}'); } catch (_) {}
+    var total = saved.day === today ? Math.max(0, Number(saved.total) || 0) : 0;
+    total += Math.max(1, Math.floor(Number(count) || 1));
+    try { localStorage.setItem('hypercat.rear.steps', JSON.stringify({day:today,total:total})); } catch (_) {}
+    initialDeviceState.steps = total;
+    applyDeviceState(initialDeviceState);
+  };
+  window.__setMusicState = function(state) {
+    target.musicPlaying = Number(state) === 1;
+    initialDeviceState.music = target.musicPlaying;
+    if (target.musicPlaying && !rearSpectrumValues.length) {
+      rearSpectrumValues = new Array(32).fill(0.25);
+      initialDeviceState.music_spectrum = rearSpectrumValues;
+    }
+    applyDeviceState(initialDeviceState);
+    if (target.musicPlaying && !rearSpectrumFrame) rearSpectrumFrame = requestAnimationFrame(animateRearSpectrum);
+    if (!target.musicPlaying && rearSpectrumFrame) {
+      cancelAnimationFrame(rearSpectrumFrame);
+      rearSpectrumFrame = 0;
+    }
   };
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
@@ -692,6 +902,13 @@
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
         applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
+        if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
+        // Keep non-system appearance values from the provider; visibility and
+        // background are subsequently overridden by the system var_config values.
+        ['weatherX','weatherY','weatherScale','batteryX','batteryY','batteryScale','stepsX','stepsY','stepsScale','fontFamily','fontSize','fontColor','spectrumEnabled','spectrumColor'].forEach(function(key) {
+          var source = ({weatherX:'weather_x',weatherY:'weather_y',weatherScale:'weather_scale',batteryX:'battery_x',batteryY:'battery_y',batteryScale:'battery_scale',stepsX:'steps_x',stepsY:'steps_y',stepsScale:'steps_scale',fontFamily:'font_family',fontSize:'font_size',fontColor:'font_color',spectrumEnabled:'spectrum_enabled',spectrumColor:'spectrum_color'})[key];
+          if (data[source] !== undefined && data[source] !== null) rearCardConfig[key] = data[source];
+        });
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }
@@ -699,9 +916,10 @@
   window.__fit = function () { onResize(); };
   window.__setAod = function (value) {
     var active = value === true || value === 1 || value === '1';
-    document.body.style.backgroundColor = active ? '#000000' : 'transparent';
+    var bg = active ? '#000000' : ((rearCardConfig && rearCardConfig.backgroundColor) || '#080B12');
+    document.body.style.backgroundColor = bg;
     var stage = document.getElementById('stage');
-    if (stage) stage.style.backgroundColor = active ? '#000000' : 'transparent';
+    if (stage) stage.style.backgroundColor = bg;
   };
   window.__debugSize = function () {
     return [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, location.href].join(' ');
@@ -714,6 +932,21 @@
     fail('unhandled promise: ' + (event.reason && (event.reason.stack || event.reason.message) || event.reason || 'unknown'));
   });
 
+  // The settings editor belongs exclusively to the Xiaomi rear-screen MAML card.
+  // This renderer is also reused by the in-app avatar; rear-card settings belong only to Xiaomi system settings.
+  if (IS_REAR_DISPLAY) {
+    document.documentElement.classList.add('hypercat-rear-card');
+    // Xiaomi system settings list (rearscreen/var_config.xml) owns all card configuration.
+  } else {
+    var rearSettingsButton = document.getElementById('rear-settings-open');
+    var rearSettingsPanel = document.getElementById('rear-settings');
+    var rearStatus = document.getElementById('rear-status');
+    var rearSpectrum = document.getElementById('rear-spectrum');
+    if (rearSettingsButton) rearSettingsButton.style.display = 'none';
+    if (rearSettingsPanel) rearSettingsPanel.style.display = 'none';
+    if (rearStatus) rearStatus.style.display = 'none';
+    if (rearSpectrum) rearSpectrum.style.display = 'none';
+  }
   function startModel() {
     var explicitEntry = params.get('entry');
     if (explicitEntry) {

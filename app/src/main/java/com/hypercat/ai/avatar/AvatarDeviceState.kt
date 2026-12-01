@@ -40,7 +40,7 @@ data class AvatarDeviceState(
     val battery: Int = -1, val charging: Boolean = false, val steps: Int = -1,
     val weather: String = "", val temperature: String = "", val music: Boolean = false,
     val track: String = "", val artist: String = "", val lyrics: String = "",
-    val currentLyric: String = "", val musicBeat: Float = 0f
+    val currentLyric: String = "", val musicBeat: Float = 0f, val musicSpectrum: List<Float> = emptyList()
 )
 
 object AvatarDeviceStateStore : SensorEventListener {
@@ -148,7 +148,7 @@ object AvatarDeviceStateStore : SensorEventListener {
         if (!playing) {
             requestedLyricsKey = ""
             lyricLines = emptyList()
-            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicBeat = 0f)
+            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicBeat = 0f, musicSpectrum = emptyList())
             return
         }
         val safeTitle = title.take(100)
@@ -177,6 +177,7 @@ object AvatarDeviceStateStore : SensorEventListener {
     }
 
     fun setMusicLevel(level: Float) { mutable.value = mutable.value.copy(musicBeat = level.coerceIn(0f, 1f)) }
+    fun setMusicSpectrum(values: List<Float>) { mutable.value = mutable.value.copy(musicSpectrum = values.take(32).map { it.coerceIn(0f, 1f) }) }
 
     private fun parseLrc(value: String): List<Pair<Long, String>> {
         if (value.isBlank()) return emptyList()
@@ -281,8 +282,24 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                         }
                         AvatarDeviceStateStore.setMusicLevel((kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat())
                     }
-                    override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
-                }, Visualizer.getMaxCaptureRate(), true, false)
+                    override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
+                        if (fft.size < 8) return
+                        val bands = 24
+                        val maxBin = fft.size / 2
+                        val values = (0 until bands).map { band ->
+                            val start = (1 + band * (maxBin - 1) / bands).coerceAtLeast(1)
+                            val end = (1 + (band + 1) * (maxBin - 1) / bands).coerceAtLeast(start + 1).coerceAtMost(maxBin)
+                            var energy = 0.0
+                            for (bin in start until end) {
+                                val real = fft[2 * bin].toInt()
+                                val imag = fft[2 * bin + 1].toInt()
+                                energy += real.toDouble() * real + imag.toDouble() * imag
+                            }
+                            (kotlin.math.sqrt(energy / (end - start).coerceAtLeast(1)) / 128.0).coerceIn(0.03, 1.0).toFloat()
+                        }
+                        AvatarDeviceStateStore.setMusicSpectrum(values)
+                    }
+                }, Visualizer.getMaxCaptureRate(), true, true)
                 enabled = true
             }
         }.onSuccess { musicVisualizer = it }
@@ -292,6 +309,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         runCatching { musicVisualizer?.release() }
         musicVisualizer = null
         AvatarDeviceStateStore.setMusicLevel(0f)
+        AvatarDeviceStateStore.setMusicSpectrum(emptyList())
     }
     override fun onListenerConnected() { super.onListenerConnected(); handler.removeCallbacks(poll); handler.post(poll) }
     override fun onNotificationPosted(s: StatusBarNotification?) { refresh() }

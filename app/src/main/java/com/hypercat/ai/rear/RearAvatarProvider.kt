@@ -51,6 +51,11 @@ class RearAvatarProvider : ContentProvider() {
             .put("show_weather", cardSettings.showWeather)
             .put("show_battery", cardSettings.showBattery)
             .put("show_steps", cardSettings.showSteps)
+            .put("weather_x", cardSettings.weatherX).put("weather_y", cardSettings.weatherY).put("weather_scale", cardSettings.weatherScale)
+            .put("battery_x", cardSettings.batteryX).put("battery_y", cardSettings.batteryY).put("battery_scale", cardSettings.batteryScale)
+            .put("steps_x", cardSettings.stepsX).put("steps_y", cardSettings.stepsY).put("steps_scale", cardSettings.stepsScale)
+            .put("font_family", cardSettings.fontFamily).put("font_size", cardSettings.fontSize).put("font_color", cardSettings.fontColor)
+            .put("spectrum_color", cardSettings.spectrumColor).put("spectrum_enabled", cardSettings.spectrumEnabled)
             .put("battery", device.battery)
             .put("charging", device.charging)
             .put("steps", device.steps)
@@ -62,6 +67,7 @@ class RearAvatarProvider : ContentProvider() {
             .put("lyrics", device.lyrics)
             .put("current_lyric", device.currentLyric)
             .put("music_beat", device.musicBeat.toDouble())
+            .put("music_spectrum", org.json.JSONArray(device.musicSpectrum))
             // Diagnostic fields are safe metadata and help distinguish a failed
             // touch dispatch from an Agent/renderer failure during device testing.
             .put("bridge_last_event_at", diagnostics.getLong("last_event_at", 0L).toString())

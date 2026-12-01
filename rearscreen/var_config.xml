@@ -12,14 +12,59 @@
         <Language locale="zh_CN" displayTitle="显示步数"/>
         <Language locale="en_US" displayTitle="Show steps"/>
     </OnOff>
-    <DropDown name="rearBackgroundColor" displayTitle="背屏背景颜色" default="0" group="1" uiType="0">
+    <CustomColor name="rearBackgroundColor" displayTitle="背屏背景颜色" default="#080B12" index="0" group="1">
         <Language locale="zh_CN" displayTitle="背屏背景颜色"/>
         <Language locale="en_US" displayTitle="Rear-screen background"/>
-        <item value="0" displayTitle="深夜蓝"/>
-        <item value="1" displayTitle="纯黑"/>
-        <item value="2" displayTitle="海军蓝"/>
-        <item value="3" displayTitle="暮紫"/>
-        <item value="4" displayTitle="森林绿"/>
-        <item value="5" displayTitle="暖棕"/>
-    </DropDown>
+        <item>auto</item>
+        <item>#080B12</item>
+        <item>#000000</item>
+        <item>#14243D</item>
+        <item>#30213F</item>
+        <item>#18352F</item>
+        <item>#3A3028</item>
+    </CustomColor>
+
+    <Slider name="rearWeatherX" displayTitle="天气横向位置" default="6" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearWeatherY" displayTitle="天气纵向位置" default="8" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearWeatherScale" displayTitle="天气大小" default="100" from="50" to="200" step="1" group="2"/>
+    <Slider name="rearBatteryX" displayTitle="电量横向位置" default="70" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearBatteryY" displayTitle="电量纵向位置" default="8" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearBatteryScale" displayTitle="电量大小" default="100" from="50" to="200" step="1" group="2"/>
+    <Slider name="rearStepsX" displayTitle="步数横向位置" default="38" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearStepsY" displayTitle="步数纵向位置" default="84" from="0" to="94" step="1" group="2"/>
+    <Slider name="rearStepsScale" displayTitle="步数大小" default="100" from="50" to="200" step="1" group="2"/>
+
+    <Spinner name="rearFontFamily" displayTitle="字体" default="0" group="3">
+        <Language locale="zh_CN" displayTitle="字体"/>
+        <Language locale="en_US" displayTitle="Font family"/>
+        <item displayTitle="无衬线" value="sans"/>
+        <item displayTitle="衬线" value="serif"/>
+        <item displayTitle="等宽" value="mono"/>
+    </Spinner>
+    <FontSize name="rearFontSize" displayTitle="字体大小" default="14" from="8" to="32" group="3">
+        <Language locale="zh_CN" displayTitle="字体大小"/>
+        <Language locale="en_US" displayTitle="Font size"/>
+    </FontSize>
+    <CustomColor name="rearFontColor" displayTitle="字体颜色" default="#FFFFFF" index="0" group="3">
+        <Language locale="zh_CN" displayTitle="字体颜色"/>
+        <Language locale="en_US" displayTitle="Font color"/>
+        <item>#FFFFFF</item>
+        <item>#D7E6FF</item>
+        <item>#FFD6E7</item>
+        <item>#D7FFE8</item>
+    </CustomColor>
+
+    <OnOff name="rearSpectrumEnabled" default="1" displayTitle="显示音乐频谱" group="4">
+        <Language locale="zh_CN" displayTitle="显示音乐频谱"/>
+        <Language locale="en_US" displayTitle="Show music spectrum"/>
+    </OnOff>
+    <CustomColor name="rearSpectrumColor" displayTitle="频谱颜色" default="#63D9FF" index="0" group="4">
+        <Language locale="zh_CN" displayTitle="频谱颜色"/>
+        <Language locale="en_US" displayTitle="Spectrum color"/>
+        <item>#63D9FF</item>
+        <item>#FFFFFF</item>
+        <item>#FF77B7</item>
+        <item>#8AFFB2</item>
+        <item>#B58CFF</item>
+    </CustomColor>
 </WidgetConfig>

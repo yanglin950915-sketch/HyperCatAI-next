@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- MAML uses a 976-unit logical canvas; the system scales it to the physical 904x572 rear panel. -->
 <Widget version="2" screenWidth="976" frameRate="30" scaleByDensity="false" transparentSurface="true" useVariableUpdater="DateTime.Second">
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
+    <Var name="rearWeatherCity" type="string" expression="''"/>
+    <Var name="rearWeatherDescription" type="string" expression="''"/>
+    <Var name="rearWeatherTemperature" type="string" expression="''"/>
+    <Var name="rearBatteryLevel" type="number" expression="-1"/>
+    <Var name="rearBatteryPlugged" type="number" expression="0"/>
+    <Var name="rearSteps" type="number" expression="-1"/>
+    <Var name="rearMusicState" type="number" expression="#music_control.music_state">
+        <Trigger><WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#rearMusicState+')'" delay="100"/></Trigger>
+    </Var>
     <Var name="avatarName" type="string" expression="'日和'"/>
     <Var name="avatarId" type="string" expression="'hiyori'"/>
     <Var name="mood" type="string" expression="'normal'"/>
@@ -15,30 +25,72 @@
     <Var name="_rearShowWeather" type="number" expression="eval(@rearShowWeather)"/>
     <Var name="_rearShowBattery" type="number" expression="eval(@rearShowBattery)"/>
     <Var name="_rearShowSteps" type="number" expression="eval(@rearShowSteps)"/>
-    <Var name="_rearBackgroundColor" type="number" expression="eval(@rearBackgroundColor)"/>
-    <Var name="rearBackgroundHex" type="string" expression="ifelse(#_rearBackgroundColor==0,'#080B12',ifelse(#_rearBackgroundColor==1,'#000000',ifelse(#_rearBackgroundColor==2,'#14243D',ifelse(#_rearBackgroundColor==3,'#30213F',ifelse(#_rearBackgroundColor==4,'#18352F','#3A3028')))))"/>
-    <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10+#_rearBackgroundColor" threshold="1">
+    <Var name="_rearBackgroundColor" type="string" expression="@rearBackgroundColor"/>
+    <Var name="rearBackgroundHex" type="string" expression="@rearBackgroundColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearWeatherX" expression="#rearWeatherX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearWeatherY" expression="#rearWeatherY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearWeatherScale" expression="#rearWeatherScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryX" expression="#rearBatteryX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryY" expression="#rearBatteryY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearBatteryScale" expression="#rearBatteryScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsX" expression="#rearStepsX"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsY" expression="#rearStepsY"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearStepsScale" expression="#rearStepsScale"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontFamily" type="string" expression="@rearFontFamily"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontSize" expression="#rearFontSize"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearFontColor" type="string" expression="@rearFontColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearSpectrumEnabled" type="number" expression="eval(@rearSpectrumEnabled)"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="_rearSpectrumColor" type="string" expression="@rearSpectrumColor"><Trigger><FunctionCommand target="ApplyRearCardConfig" delay="100"/></Trigger></Var>
+    <Var name="rearConfigWatcher" expression="#_rearShowWeather*1000+#_rearShowBattery*100+#_rearShowSteps*10" threshold="1">
         <Trigger><FunctionCommand target="ApplyRearCardConfig"/></Trigger>
     </Var>
-    <Var name="refreshTick" expression="#second">
+    <Var name="refreshTick" expression="int(#second/5)">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
+            <FunctionCommand target="ApplyRearCardConfig"/>
         </Trigger>
     </Var>
+
+    <MusicControl name="music_control" autoShow="false" autoRefresh="true"/>
 
     <VariableBinders>
         <ContentProviderBinder name="avatarBinder" uriExp="@avatarUri" columns="result">
             <Variable name="resultJson" column="result" type="string"/>
             <Trigger><FunctionCommand target="parseAvatar"/></Trigger>
         </ContentProviderBinder>
+        <!-- Xiaomi system weather provider; refresh on card resume and pass real provider values to WebView. -->
+        <ContentProviderBinder name="WeatherProvider" uri="content://weather/actualWeatherData/1" columns="city_name,description,temperature">
+            <Variable name="rearWeatherCity" column="city_name" type="string"/>
+            <Variable name="rearWeatherDescription" column="description" type="string"/>
+            <Variable name="rearWeatherTemperature" column="temperature" type="string"/>
+            <Trigger>
+                <WebViewCommand target="wv" command="runjs" params="'__setWeather(&quot;'+@rearWeatherDescription+'&quot;,&quot;'+@rearWeatherTemperature+'&quot;,&quot;'+@rearWeatherCity+'&quot;)'" delay="200"/>
+            </Trigger>
+        </ContentProviderBinder>
+        <!-- Native battery broadcast keeps the card current without relying on app foreground state. -->
+        <BroadcastBinder action="android.intent.action.BATTERY_CHANGED">
+            <Variable name="rearBatteryLevel" type="number" extra="level"/>
+            <Variable name="rearBatteryPlugged" type="number" extra="plugged"/>
+            <Trigger>
+                <WebViewCommand target="wv" command="runjs" params="'__setBattery('+#rearBatteryLevel+','+#rearBatteryPlugged+')'" delay="100"/>
+            </Trigger>
+        </BroadcastBinder>
+        <!-- Official Xiaomi Health daily-step provider; returns today's accumulated step total. -->
+        <ContentProviderBinder name="MiSteps" uri="content://com.mi.health.provider.main/activity/steps/brief" columns="steps,goal,distance,energy,strength_duration,summary" countName="hasSteps">
+            <Variable name="MiSteps_steps" type="string" column="steps"/>
+            <Variable name="MiSteps_goal" type="string" column="goal"/>
+            <Trigger>
+                <WebViewCommand target="wv" command="runjs" params="'__setSteps(&quot;'+@MiSteps_steps+'&quot;)'" delay="100"/>
+            </Trigger>
+        </ContentProviderBinder>
     </VariableBinders>
 
     <Function name="ApplyRearCardConfig">
-        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="backgroundColor" expression="@rearBackgroundHex" type="string"/>
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="100"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+&#39;,&quot;&#39;+@rearBackgroundHex+&#39;&quot;,&#39;+#_rearWeatherX/100+','+#_rearWeatherY/100+','+#_rearWeatherScale/100+','+#_rearBatteryX/100+','+#_rearBatteryY/100+','+#_rearBatteryScale/100+','+#_rearStepsX/100+','+#_rearStepsY/100+','+#_rearStepsScale/100+&#39;,&quot;&#39;+@rearFontFamily+&#39;&quot;,&#39;+#_rearFontSize+&#39;,&quot;&#39;+@rearFontColor+&#39;&quot;,&#39;+#_rearSpectrumEnabled+&#39;,&quot;&#39;+@rearSpectrumColor+&#39;&quot;)'" delay="100"/>
     </Function>
 
     <Function name="parseAvatar">
@@ -46,17 +98,18 @@
         <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
         <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
         <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
-        <VariableCommand name="backgroundColor" expression="#rearBackgroundHex" type="string"/>
+        <VariableCommand name="backgroundColor" expression="@rearBackgroundHex" type="string"/>
         <VariableCommand name="showWeather" expression="ifelse(#_rearShowWeather,'true','false')" type="string"/>
         <VariableCommand name="showBattery" expression="ifelse(#_rearShowBattery,'true','false')" type="string"/>
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+');__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="250"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
+        <FunctionCommand target="ApplyRearCardConfig" delay="350"/>
     </Function>
 
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
-    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html">
+    <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="true" uri="web/live2d/render.html">
         <Triggers>
             <Trigger action="rear_weather_on">
                 <IntentCommand action="com.hypercat.ai.rear.CARD_SETTINGS" package="com.hypercat.ai" broadcast="true">
@@ -175,11 +228,15 @@
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
+            <BinderCommand name="WeatherProvider" command="refresh" delay="2200"/>
+            <BinderCommand name="MiSteps" command="refresh" delay="2300"/>
             <FunctionCommand target="ApplyRearCardConfig" delay="2200"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="250"/>
+            <BinderCommand name="WeatherProvider" command="refresh" delay="350"/>
+            <BinderCommand name="MiSteps" command="refresh" delay="400"/>
             <FunctionCommand target="ApplyRearCardConfig" delay="300"/>
         </Trigger>
         <Trigger action="pause,enterAod">

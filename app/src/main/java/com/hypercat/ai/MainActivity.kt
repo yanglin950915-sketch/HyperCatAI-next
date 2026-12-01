@@ -1,5 +1,6 @@
 package com.hypercat.ai
 
+
 import com.hypercat.ai.audio.OpenAiCompatibleStreamClient
 import com.hypercat.ai.audio.AudioSessionCoordinator
 import com.hypercat.ai.audio.RealtimeAudioEngine
@@ -2196,6 +2197,7 @@ private fun HyperCatApp() {
                     avatarName = avatarName,
                     avatarId = avatarId,
                     avatarMood = avatarMood,
+                    mainAvatarBackgroundColor = mainAvatarBackgroundColor,
                     ttsLanguage = ttsLanguage, ttsRate = ttsRate, ttsPitch = ttsPitch,
                     ttsMode = ttsMode, ttsProfileName = ttsProfileName, ttsModel = ttsModel, ttsVoice = ttsVoice,
                     autoReadReplies = autoReadReplies, onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
@@ -2876,7 +2878,7 @@ private fun ChatPage(
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
     openSettings: () -> Unit, configured: Boolean, avatarName: String, avatarId: String,
-    avatarMood: String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
+    avatarMood: String, mainAvatarBackgroundColor: String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
     ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, avatarVoiceEnabled: Boolean, onAutoReadReplies: (Boolean) -> Unit, onMood: (String) -> Unit, onAvatarInteraction: (String) -> Unit, onAvatarNameChange: (String) -> Unit,
     showSettingsOnEnter: Boolean,
     onSettingsDrawerShown: () -> Unit,
@@ -4702,7 +4704,7 @@ private fun ChatPage(
                             Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-                                        AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false) { _, _ -> }
+                                        AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false, backgroundColor = mainAvatarBackgroundColor) { _, _ -> }
                                         Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { drawerSection = "avatar_settings" })
                                     }
                                     Spacer(Modifier.width(12.dp))
@@ -5357,6 +5359,7 @@ private fun AvatarRenderer(
     model: Live2DModel? = Live2DModelStore.state.value,
     halfBody: Boolean = false,
     showLyrics: Boolean = false,
+    backgroundColor: String = "#FFE6F0",
     onGesture: (String, String) -> Unit = { _, _ -> }
 ) {
     val deviceState by AvatarDeviceStateStore.state.collectAsState()
@@ -5373,6 +5376,7 @@ private fun AvatarRenderer(
         Live2DView(
             model = model, modifier = modifier, mood = realtimeMood, speaking = realtimeSpeaking, musicPlaying = deviceState.music, halfBody = halfBody,
             showLyrics = showLyrics,
+            backgroundColor = backgroundColor,
             onGesture = onGesture,
             onPortrait = { dataUrl ->
                 runCatching {
@@ -5388,7 +5392,7 @@ private fun AvatarRenderer(
         // Never draw the legacy simplified avatar when Live2D is unavailable.
         // Keep the scene visually stable while the model host is being restored.
         Box(
-            modifier = modifier.background(Color(0xFF101522)),
+            modifier = modifier.background(avatarColor(backgroundColor)),
             contentAlignment = Alignment.Center
         ) {
             Text("虚拟形象加载中…", color = Color(0xFFB9D8EA))
@@ -5506,11 +5510,14 @@ private fun AvatarSettingsPage(
     val live2dModel by Live2DModelStore.state.collectAsState()
     val availableModels by Live2DModelStore.modelsState.collectAsState()
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
-    val characters = availableModels.map { Triple(it.id, it.displayName, it.personality) }
+    // Keep the built-in avatar catalogue available immediately while the on-device model scan loads.
+    // An empty async model list must never crash the whole avatar page.
+    val avatarCatalogue = if (availableModels.isNotEmpty()) availableModels else Live2DModelStore.characters
+    val characters = avatarCatalogue.map { Triple(it.id, it.displayName, it.personality) }
     var selectedIndex by rememberSaveable(avatarId, availableModels.size) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
     var nameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
-    val selected = characters[selectedIndex]
+    val selected = characters.getOrElse(selectedIndex.coerceIn(0, (characters.size - 1).coerceAtLeast(0))) { Live2DModelStore.characters.first().let { Triple(it.id, it.displayName, it.personality) } }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -5525,7 +5532,7 @@ private fun AvatarSettingsPage(
             SettingsSectionHeader("形象与资料", "角色预览、角色选择与资料编辑")
         } else {
             Text(
-                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else if (selectedAvatarCategory == "AI 创建") "描述角色并生成素材，或导入现有图片" else "管理背屏投放与同步状态",
+                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else "描述角色并生成素材，或导入现有图片",
                 color = Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp)
             )
@@ -5553,8 +5560,8 @@ private fun AvatarSettingsPage(
                         } else Modifier),
                     contentAlignment = Alignment.Center
                 ) {
-                    val selectedModel = availableModels.firstOrNull { it.id == selected.first } ?: availableModels.first()
-                    AvatarRenderer(selected.first, Modifier.fillMaxSize(), avatarMood, model = selectedModel, showLyrics = true) { action, _ -> onAvatarInteraction(action) }
+                    val selectedModel = avatarCatalogue.firstOrNull { it.id == selected.first } ?: avatarCatalogue.first()
+                    AvatarRenderer(selected.first, Modifier.fillMaxSize(), avatarMood, model = selectedModel, showLyrics = true, backgroundColor = mainAvatarBackgroundColor) { action, _ -> onAvatarInteraction(action) }
                     var visibleBubble by rememberSaveable { mutableStateOf("") }
                     // Ignore the reply already present when this page is first opened.
                     // Replies generated by a new touch interaction have a new ID and remain visible.
@@ -5623,29 +5630,6 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, selected.first)
                     onAvatarIdChange(selected.first)
                     onAvatarNameChange(nameDraft.trim().ifBlank { selected.second })
-                    if (rearAvatarEnabled) {
-                        Live2DModelStore.selectRear(context, selected.first)
-                        AvatarStateStore.update(context, nameDraft.trim().ifBlank { selected.second }, selected.first, avatarMood, avatarInteractionReply)
-                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                        val cardId = prefs.getString("rear_deployed_card_id", null)
-                        if (cardId.isNullOrBlank()) {
-                            Toast.makeText(context, "主屏形象已保存。请先重新开启背屏投放并选择一次目标卡片，之后将自动替换该卡片。", Toast.LENGTH_LONG).show()
-                        } else {
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                runCatching {
-                                    val card = withContext(Dispatchers.IO) {
-                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                            ?: error("找不到上次投放的背屏卡片，请重新开启背屏投放")
-                                    }
-                                    RearProjectionController.deploy(context, card)
-                                }.onSuccess { message ->
-                                    Toast.makeText(context, "背屏卡片已更新，请到手机系统设置重新应用。", Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "背屏卡片自动更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    }
                 }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text("保存虚拟形象")
                 }
@@ -5653,11 +5637,11 @@ private fun AvatarSettingsPage(
         }
         }
         if (selectedAvatarCategory.isBlank()) {
-            SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
+            SettingsSectionHeader("更多设置", "外观定制与背屏投放分别管理")
             SettingsListGroup {
-                SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏和背屏") { selectedAvatarCategory = "AI 创建" }
+                SettingsAction("✦", "AI 创建", "创建并保存应用内虚拟形象") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
-                SettingsAction("▣", "背屏投放", "背屏开关、卡片显示选项与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
+                SettingsAction("▣", "背屏投放", "独立开启背屏投放并选择要替换的系统卡片") { selectedAvatarCategory = "背屏投放" }
             }
         }
         if (selectedAvatarCategory == "AI 创建") {
@@ -5667,32 +5651,27 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, model.id)
                     onAvatarIdChange(model.id)
                     onAvatarNameChange(model.displayName)
-                    AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply, backgroundColor = model.dressUpProfile?.backgroundColor ?: AvatarStateStore.read(context).backgroundColor)
-                    if (rearAvatarEnabled) {
-                        val prefs = context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                        val cardId = prefs.getString("rear_deployed_card_id", null)
-                        if (cardId.isNullOrBlank()) {
-                            Toast.makeText(context, "主屏角色已切换；背屏首次投放后会使用该角色。", Toast.LENGTH_LONG).show()
-                        } else {
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                runCatching {
-                                    val card = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        RearProjectionController.scan(context).firstOrNull { it.cardId == cardId }
-                                            ?: error("找不到上次投放的背屏卡片，请重新选择")
-                                    }
-                                    RearProjectionController.deploy(context, card)
-                                }.onSuccess {
-                                    Toast.makeText(context, "角色已切换，背屏卡片已重新生成，请到系统设置重新应用。", Toast.LENGTH_LONG).show()
-                                }.onFailure { error ->
-                                    Toast.makeText(context, "主屏角色已切换，背屏更新失败：" + (error.message ?: "未知错误"), Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    } else {
-                        Toast.makeText(context, "已将 " + model.displayName + " 设为当前虚拟形象。", Toast.LENGTH_SHORT).show()
-                    }
+                    Toast.makeText(context, "已将 " + model.displayName + " 设为应用内虚拟形象。", Toast.LENGTH_SHORT).show()
                 }
             )
+        }
+        if (selectedAvatarCategory == "背屏投放") {
+            Text("背屏虚拟形象投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
+            Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("开启背屏投放", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (rearAvatarEnabled) "已开启" else "关闭状态；不影响应用内虚拟形象", color = Muted, fontSize = 11.sp)
+                        }
+                        HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
+                    }
+                    Text("操作步骤：打开背屏投放开关 → 选择要替换的系统背屏卡片 → 等待替换完成 → 打开系统「壁纸与签名」，找到该卡片并重新应用。", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("适用机型：Xiaomi 17 Pro / 17 Pro Max、Xiaomi 18 Pro / 18 Pro Max。", color = Muted, fontSize = 11.sp)
+                    Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp)
+                    HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth()) { Text("恢复原始背屏卡片") }
+                }
+            }
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
@@ -5706,24 +5685,6 @@ private fun AvatarSettingsPage(
                     )
                 }
             }
-        }
-        if (selectedAvatarCategory == "背屏投放") {
-        Text("背屏投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("虚拟形象投放到背屏", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (rearAvatarEnabled) "已开启" else "关闭状态 · 不影响主屏虚拟形象", color = Muted, fontSize = 11.sp)
-                    }
-                    HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
-                }
-                Text("天气、电量、步数显示开关和背景颜色，请直接在背屏卡片的「背屏设置」中调整。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
-                Text("仅支持具备背屏的 Xiaomi Pro 系列设备。需要先启动 Shizuku 并授权。首次部署后，还需在系统背屏卡片管理中重新应用卡片。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
-            }
-        }
         }
         Spacer(Modifier.height(24.dp))
     }
