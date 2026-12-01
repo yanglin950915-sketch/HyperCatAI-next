@@ -2207,7 +2207,7 @@ private fun HyperCatApp() {
                             modifier = drawerModifier,
                             avatarName = avatarName,
                             avatarId = avatarId,
-                            onAvatarIdChange = { value -> avatarId = value; chatPrefs.edit().putString("avatar_id", value).apply() },
+                            onAvatarIdChange = { value -> avatarId = value; Live2DModelStore.select(context, value); chatPrefs.edit().putString("avatar_id", value).apply() },
                             avatarMood = avatarMood,
                             avatarInteractionReply = avatarInteractionReply,
                             avatarInteractionReplyId = avatarInteractionReplyId,
