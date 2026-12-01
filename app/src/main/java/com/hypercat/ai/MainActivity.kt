@@ -5645,7 +5645,6 @@ private fun AvatarSettingsPage(
                     Live2DModelStore.select(context, model.id)
                     onAvatarIdChange(model.id)
                     onAvatarNameChange(model.displayName)
-                    AvatarStateStore.update(context, model.displayName, model.id, avatarMood, avatarInteractionReply, backgroundColor = model.dressUpProfile?.backgroundColor ?: AvatarStateStore.read(context).backgroundColor)
                     Toast.makeText(context, "已将 " + model.displayName + " 设为应用内虚拟形象。", Toast.LENGTH_SHORT).show()
                 }
             )
