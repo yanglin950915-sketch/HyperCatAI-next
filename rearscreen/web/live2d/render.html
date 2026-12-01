@@ -679,6 +679,28 @@
     var gap=2*ratio, barW=(w-gap*(values.length-1))/Math.max(1,values.length);
     values.forEach(function(value,index){var barH=Math.max(2*ratio,Math.min(1,value)*h);ctx.fillRect(index*(barW+gap),h-barH,barW,barH);});
   }
+  // MAML exposes media playback state but not FFT bins. Keep a lightweight
+  // playback-synchronised equalizer visible until a real audio-capture source exists.
+  var rearSpectrumFrame = 0;
+  function animateRearSpectrum() {
+    if (!target.musicPlaying || !rearCardConfig || rearCardConfig.spectrumEnabled === false) {
+      rearSpectrumFrame = 0;
+      return;
+    }
+    var canvas = document.getElementById('rear-spectrum');
+    if (canvas) {
+      var t = performance.now() / 1000;
+      var values = [];
+      for (var i = 0; i < 32; i++) {
+        var envelope = 0.22 + 0.55 * Math.abs(Math.sin(i * 0.31 + t * 2.1));
+        var ripple = 0.18 * Math.abs(Math.sin(i * 0.73 - t * 3.4));
+        values.push(Math.min(1, envelope + ripple));
+      }
+      canvas.style.display = 'block';
+      drawRearSpectrum(canvas, values, rearCardConfig.spectrumColor || '#63D9FF');
+    }
+    rearSpectrumFrame = requestAnimationFrame(animateRearSpectrum);
+  }
   function applyDeviceState(value) {
     if (!value) return;
     initialDeviceState = Object.assign(initialDeviceState, value);
@@ -823,6 +845,20 @@
     var n = Number(count);
     if (isFinite(n) && n >= 0) initialDeviceState.steps = Math.floor(n);
     applyDeviceState(initialDeviceState);
+  };
+  window.__setMusicState = function(state) {
+    target.musicPlaying = Number(state) === 1;
+    initialDeviceState.music = target.musicPlaying;
+    if (target.musicPlaying && !rearSpectrumValues.length) {
+      rearSpectrumValues = new Array(32).fill(0.25);
+      initialDeviceState.music_spectrum = rearSpectrumValues;
+    }
+    applyDeviceState(initialDeviceState);
+    if (target.musicPlaying && !rearSpectrumFrame) rearSpectrumFrame = requestAnimationFrame(animateRearSpectrum);
+    if (!target.musicPlaying && rearSpectrumFrame) {
+      cancelAnimationFrame(rearSpectrumFrame);
+      rearSpectrumFrame = 0;
+    }
   };
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
