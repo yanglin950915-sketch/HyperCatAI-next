@@ -97,7 +97,7 @@ fun AvatarWorkshopPage(
                     } ?: error("无法读取模型压缩包")
                 }
                 val imported = withContext(Dispatchers.IO) {
-                    Live2DModelPackageImporter.import(context, archive, name, prompt)
+                    Live2DModelPackageImporter.install(context, archive, name, prompt)
                 }
                 Live2DModelStore.reload(context)
                 status = "模型验证通过，已加入角色列表。可以预览并设为当前角色。"
