@@ -67,6 +67,7 @@ class RearAvatarProvider : ContentProvider() {
             .put("lyrics", device.lyrics)
             .put("current_lyric", device.currentLyric)
             .put("music_beat", device.musicBeat.toDouble())
+            .put("music_spectrum", org.json.JSONArray(device.musicSpectrum))
             // Diagnostic fields are safe metadata and help distinguish a failed
             // touch dispatch from an Agent/renderer failure during device testing.
             .put("bridge_last_event_at", diagnostics.getLong("last_event_at", 0L).toString())
