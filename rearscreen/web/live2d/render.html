@@ -672,12 +672,7 @@
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
   function applyAgentState(name, avatar, mood, reply, backgroundColor) {
-    if (backgroundColor && /^#[0-9a-fA-F]{6}$/.test(String(backgroundColor))) {
-      document.body.style.backgroundColor = String(backgroundColor);
-      var stage = document.getElementById('stage');
-      if (stage) stage.style.backgroundColor = String(backgroundColor);
-    }
-    if (!mood || mood === 'undefined') return;
+    // Rear-card background is owned by the card-local editor; ignore Agent avatar theme here.\n    if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
     if (expressions[key] && window.__l2d && lastRearEmotion !== expressions[key]) { lastRearEmotion = expressions[key]; window.__l2d.setEmotion(expressions[key]); }
@@ -775,11 +770,9 @@
       if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key.toLowerCase().indexOf('scale')>=0?(Number(v)*100).toFixed(0)+'%':Math.round(Number(v)*100)+'%'; }
     });
   }
-  window.__setCardConfig = function(weather, battery, steps, colorIndex) {
-    if (rearCardConfig && rearCardConfig.fromProvider) { applyDeviceState(initialDeviceState); return; }
-    var colors = ['#080B12','#000000','#14243D','#30213F','#18352F','#3A3028'];
-    var index = Math.max(0, Math.min(colors.length - 1, Number(colorIndex) || 0));
-    rearCardConfig = {weather:Number(weather)===1,battery:Number(battery)===1,steps:Number(steps)===1,backgroundColor:colors[index],fromProvider:false};
+  window.__setCardConfig = function() {
+    // Legacy MAML presets must not overwrite the card-local editor's saved settings.
+    if (!rearCardConfig) rearCardConfig = readCardOverrides();
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
