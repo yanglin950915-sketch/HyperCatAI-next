@@ -31,6 +31,8 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var prompt by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("我的虚拟形象") }
+    val prefs = remember { context.getSharedPreferences("hypercat_agent_config", android.content.Context.MODE_PRIVATE) }
+    var imageModel by remember { mutableStateOf(prefs.getString("image_generation_model", "").orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("描述角色，或直接导入一张角色图片。") }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
@@ -61,6 +63,7 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
         Text("AI 生成或导入图片，素材会保存在手机本地。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(value = name, onValueChange = { name = it.take(32) }, label = { Text("角色名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = prompt, onValueChange = { prompt = it.take(1000) }, label = { Text("描述角色") }, placeholder = { Text("例如：银色长发、蓝色眼睛、温柔的科幻少女…") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = imageModel, onValueChange = { imageModel = it; prefs.edit().putString("image_generation_model", it.trim()).apply() }, label = { Text("图片模型名称（可选）") }, placeholder = { Text("留空则尝试当前模型") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(
             enabled = !busy && prompt.isNotBlank(),
             onClick = {
