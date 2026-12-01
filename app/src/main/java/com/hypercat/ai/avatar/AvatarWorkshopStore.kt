@@ -66,6 +66,14 @@ object AvatarWorkshopStore {
     }
 
     @Synchronized
+    fun update(context: Context, id: String, name: String, prompt: String) {
+        require(name.isNotBlank()) { "名称不能为空" }
+        saveIndex(context, list(context).map {
+            if (it.id == id) it.copy(name = name.trim().take(32), prompt = prompt.take(1000), updatedAt = System.currentTimeMillis()) else it
+        })
+    }
+
+    @Synchronized
     fun delete(context: Context, id: String) {
         val projects = list(context)
         projects.firstOrNull { it.id == id }?.let { File(it.imagePath).parentFile?.deleteRecursively() }
