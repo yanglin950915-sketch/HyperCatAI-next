@@ -703,19 +703,12 @@
     setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
     setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-    if (!rearCardConfig || !rearCardConfig.fromProvider) {
-      rearCardConfig = Object.assign({}, rearCardConfig || {}, {
-        weather: d.show_weather !== false && d.show_weather !== 'false',
-        battery: d.show_battery !== false && d.show_battery !== 'false',
-        steps: d.show_steps !== false && d.show_steps !== 'false',
-        backgroundColor: d.background_color || '#080B12'
-      });
-    }
+    if (!rearCardConfig) rearCardConfig = readCardOverrides();
     var config = rearCardConfig || {};
     var items = [
-      ['weather','status-weather',d.weather_x,.06,.08,d.weather_scale],
-      ['battery','status-battery',d.battery_x,.70,.08,d.battery_scale],
-      ['steps','status-steps',d.steps_x,.38,.84,d.steps_scale]
+      ['weather','status-weather',rearCardConfig.weatherX,.06,.08,rearCardConfig.weatherScale],
+      ['battery','status-battery',rearCardConfig.batteryX,.70,.08,rearCardConfig.batteryScale],
+      ['steps','status-steps',rearCardConfig.stepsX,.38,.84,rearCardConfig.stepsScale]
     ];
     items.forEach(function(item) {
       var el = document.getElementById(item[1]); if (!el) return;
@@ -725,15 +718,15 @@
       var scale = Number(item[5]); if (!isFinite(scale)) scale = 1;
       el.style.left = (Math.max(0,Math.min(.94,x))*100)+'%';
       el.style.top = (Math.max(0,Math.min(.94,y))*100)+'%';
-      el.style.fontSize = (Math.max(8,Math.min(32,Number(d.font_size)||14))*Math.max(.5,Math.min(2,scale)))+'px';
-      el.style.color = /^#[0-9a-fA-F]{6}$/.test(d.font_color||'') ? d.font_color : '#FFFFFF';
-      el.style.fontFamily = d.font_family==='serif'?'serif':d.font_family==='mono'?'monospace':'system-ui,sans-serif';
+      el.style.fontSize = (Math.max(8,Math.min(32,Number(rearCardConfig.fontSize)||14))*Math.max(.5,Math.min(2,scale)))+'px';
+      el.style.color = validHex(rearCardConfig.fontColor,'#FFFFFF');
+      el.style.fontFamily = rearCardConfig.fontFamily==='serif'?'serif':rearCardConfig.fontFamily==='mono'?'monospace':'system-ui,sans-serif';
     });
     var spectrum = document.getElementById('rear-spectrum');
     if (spectrum) {
-      var enabled = d.spectrum_enabled !== false && d.spectrum_enabled !== 'false';
+      var enabled = rearCardConfig.spectrumEnabled !== false;
       spectrum.style.display = enabled && target.musicPlaying && rearSpectrumValues.length ? 'block' : 'none';
-      if (spectrum.style.display === 'block') drawRearSpectrum(spectrum,rearSpectrumValues,d.spectrum_color||'#63D9FF');
+      if (spectrum.style.display === 'block') drawRearSpectrum(spectrum,rearSpectrumValues,rearCardConfig.spectrumColor||'#63D9FF');
     }
     var selectedBackground = rearCardConfig.backgroundColor || d.background_color;
     if (selectedBackground && /^#[0-9a-fA-F]{6}$/.test(String(selectedBackground))) {
@@ -795,13 +788,7 @@
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
         applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
-        rearCardConfig = Object.assign({}, rearCardConfig || {}, {
-          weather: data.show_weather !== false && data.show_weather !== 'false',
-          battery: data.show_battery !== false && data.show_battery !== 'false',
-          steps: data.show_steps !== false && data.show_steps !== 'false',
-          backgroundColor: data.background_color || '#080B12',
-          fromProvider: true
-        });
+        if (!rearCardConfig) rearCardConfig = readCardOverrides();
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }
