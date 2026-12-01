@@ -799,7 +799,13 @@
       var data = typeof value === 'string' ? JSON.parse(value) : value;
       if (data) {
         applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, data.background_color);
-        if (!rearCardConfig) rearCardConfig = readCardOverrides();
+        if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
+        // Keep non-system appearance values from the provider; visibility and
+        // background are subsequently overridden by the system var_config values.
+        ['weatherX','weatherY','weatherScale','batteryX','batteryY','batteryScale','stepsX','stepsY','stepsScale','fontFamily','fontSize','fontColor','spectrumEnabled','spectrumColor'].forEach(function(key) {
+          var source = ({weatherX:'weather_x',weatherY:'weather_y',weatherScale:'weather_scale',batteryX:'battery_x',batteryY:'battery_y',batteryScale:'battery_scale',stepsX:'steps_x',stepsY:'steps_y',stepsScale:'steps_scale',fontFamily:'font_family',fontSize:'font_size',fontColor:'font_color',spectrumEnabled:'spectrum_enabled',spectrumColor:'spectrum_color'})[key];
+          if (data[source] !== undefined && data[source] !== null) rearCardConfig[key] = data[source];
+        });
         applyDeviceState(data);
       }
     } catch (error) { log('MAML state JSON', String(error)); }
