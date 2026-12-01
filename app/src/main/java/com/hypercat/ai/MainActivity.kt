@@ -5658,7 +5658,6 @@ private fun AvatarSettingsPage(
             SettingsListGroup {
                 SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏和背屏") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
-                SettingsAction("▣", "背屏投放", "背屏开关、卡片显示选项与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
         }
         if (selectedAvatarCategory == "AI 创建") {
@@ -5707,26 +5706,6 @@ private fun AvatarSettingsPage(
                     )
                 }
             }
-        }
-        if (selectedAvatarCategory == "背屏投放") {
-        Text("背屏投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("虚拟形象投放到背屏", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (rearAvatarEnabled) "已开启" else "关闭状态 · 不影响主屏虚拟形象", color = Muted, fontSize = 11.sp)
-                    }
-                    HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
-                }
-                Text("背屏显示项目、布局和颜色请直接在背屏卡片右下角点击 ⚙ 设置，不需要进入应用设置。", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
-                Text("适用范围：Xiaomi 17 Pro / 17 Pro Max，以及 Xiaomi 18 Pro / 18 Pro Max。需使用支持背屏卡片的 HyperOS 系统版本；不同地区型号及系统版本的卡片管理入口可能不同。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("卡片替换步骤：1. 开启背屏虚拟形象并部署卡片；2. 在系统主题/背屏卡片管理中找到 HyperCat AI；3. 移除旧卡片后重新添加或应用新卡片；4. 返回应用检查显示。若列表未更新，先关闭背屏卡片管理再重新进入。部署前请确认已授权 Shizuku。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("提示：17/18 Pro 系列的系统版本、地区 ROM 和主题管理器版本可能影响卡片入口与刷新方式；此处列出目标机型，不代表未经实机验证的每个系统版本都已兼容。", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
-                Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
-            }
-        }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -6001,6 +5980,7 @@ private fun SettingsPage(
             }
             SettingsSectionHeader("设备与应用", "权限、版本与帮助")
             SettingsListGroup {
+                SettingsAction("▣", "背屏投放", "开启背屏虚拟形象并选择要替换的系统卡片") { selectedSettingsCategory = "背屏投放" }
                 SettingsAction("⬡", "安全与权限", "隐私设置与设备能力授权") { selectedSettingsCategory = "安全与权限" }
                 SettingsAction("ⓘ", "应用与帮助", "版本更新、项目文档与问题反馈") { selectedSettingsCategory = "应用与帮助" }
             }
@@ -6012,6 +5992,7 @@ private fun SettingsPage(
                     "天气服务" -> "选择数据来源，并配置对应服务"
                     "国内服务适配" -> "国内服务优先，国际服务与本地能力作为备用"
                     "Clash 代理" -> "导入订阅或 YAML 配置，让 Agent 网络请求通过 Mihomo 代理"
+                    "背屏投放" -> "开启背屏虚拟形象，选择系统卡片并完成替换"
                     "外观与主题" -> "让 HyperCat 拥有自己的视觉个性"
                     "安全与权限" -> "明确每项能力的授权范围"
                     "Agent 偏好与数据" -> "管理回复方式与长期资料"
@@ -6319,6 +6300,25 @@ private fun SettingsPage(
             }
         }
         Spacer(Modifier.height(22.dp))
+        }
+        if (selectedSettingsCategory == "背屏投放") {
+            SettingsSectionHeader("背屏虚拟形象投放", "这里只负责开启投放和选择要替换的系统卡片；显示样式在系统卡片设置列表中调整。")
+            SettingsListGroup {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("开启背屏投放", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (rearAvatarEnabled) "已开启" else "关闭状态，不影响应用内虚拟形象", color = Muted, fontSize = 11.sp)
+                        }
+                        HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
+                    }
+                    Text("投放步骤：打开背屏投放开关 → 选择要替换的系统背屏卡片 → 等待卡片替换完成 → 打开系统「壁纸与签名」，在背屏卡片列表中找到该卡片并重新应用。", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("适用机型：Xiaomi 17 Pro / 17 Pro Max、Xiaomi 18 Pro / 18 Pro Max。需系统提供背屏卡片管理能力；不同地区和 HyperOS 版本可能存在差异。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp)
+                    HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth()) { Text("恢复原始背屏卡片") }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
         }
         if (selectedSettingsCategory == "Clash 代理") {
             SettingsSectionHeader("Clash 代理", "将 Clash/Mihomo 内核集成到 HyperCat AI，一个应用完成配置与连接。")
