@@ -13,7 +13,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #load-error{display:none;position:fixed;z-index:2147483647;left:6%;right:6%;bottom:5%;max-height:30%;overflow:auto;padding:12px 15px;border:1px solid rgba(255,170,180,.65);border-radius:12px;background:rgba(10,14,24,.96);color:#ffe2e6;font:12px/1.45 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}
 #load-error strong{display:block;font-size:14px;margin-bottom:4px;color:#ffb8c2}
 #load-error-detail{margin-top:4px}
-#load-error .hint{margin-top:5px;color:#b8c6d8}\n#dressup-avatar{position:fixed;inset:2% 4% 1%;width:92%;height:97%;object-fit:contain;touch-action:manipulation}\n#dressup-reply{position:fixed;z-index:4;left:8%;right:8%;bottom:5%;max-height:18%;overflow:hidden;padding:8px 12px;border-radius:14px;background:rgba(20,18,34,.72);color:#fff;font:12px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;display:none}
+#load-error .hint{margin-top:5px;color:#b8c6d8}
+#dressup-avatar{position:fixed;inset:2% 4% 1%;width:92%;height:97%;object-fit:contain;touch-action:manipulation}
+#dressup-reply{position:fixed;z-index:4;left:8%;right:8%;bottom:5%;max-height:18%;overflow:hidden;padding:8px 12px;border-radius:14px;background:rgba(20,18,34,.72);color:#fff;font:12px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;display:none}
 </style>
 </head>
 <body>
@@ -25,7 +27,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 (function(){
 "use strict";
 var BASE_W=976,BASE_H=596;
-var live2dFrame=null;\nvar dressupImage=null;\nvar dressupReply=null;
+var live2dFrame=null;
+var dressupImage=null;
+var dressupReply=null;
 var dressupVariants={};
 var rearState={name:"小橘",avatar:"",mood:"idle",reply:"你好！我是你的 AI 虚拟形象。",backgroundColor:"#101522"};
 function applyAgentState(name,avatar,mood,reply,bgColor){
@@ -43,7 +47,9 @@ function applyAgentState(name,avatar,mood,reply,bgColor){
     var imageUrl="models/active/"+imageName;
     if(dressupImage.getAttribute("src")!==imageUrl)dressupImage.setAttribute("src",imageUrl);
     dressupImage.style.filter="none";
-  }\n  if(dressupReply){dressupReply.textContent=rearState.reply||"";dressupReply.style.display=rearState.reply?"block":"none";}\n  if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");
+  }
+  if(dressupReply){dressupReply.textContent=rearState.reply||"";dressupReply.style.display=rearState.reply?"block":"none";}
+  if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage({type:"hypercat-agent-state",state:rearState},"*");
 }
 function applyAgentJson(json){try{var d=typeof json==="string"?JSON.parse(json):json;if(d)applyAgentState(d.avatar_name,d.avatar_id,d.mood,d.reply,d.background_color);}catch(e){}}
 function syncMamlState(){
@@ -73,11 +79,19 @@ var marker=document.createElement("script");
 marker.src="models/active/model-entry.js";
 marker.onload=function(){
   var info=window.HyperCatLive2DModel;
-  if(info&&info.staticAvatar===true){\n    if(info.image!=="avatar.png"){showLoadError("自定义形象图片入口无效");return;}\n    dressupVariants=info.variants||{};
+  if(info&&info.staticAvatar===true){
+    if(info.image!=="avatar.png"){showLoadError("自定义形象图片入口无效");return;}
+    dressupVariants=info.variants||{};
     var allowed=["avatar.png","avatar_happy.png","avatar_sad.png","avatar_thinking.png","avatar_speaking.png"];
     Object.keys(dressupVariants).forEach(function(key){if(allowed.indexOf(dressupVariants[key])<0)delete dressupVariants[key];});
     dressupVariants.normal="avatar.png";
-    dressupImage=document.createElement("img");dressupImage.id="dressup-avatar";dressupImage.alt="自定义虚拟形象";dressupImage.src="models/active/avatar.png";\n    dressupImage.onerror=function(){showLoadError("无法读取自定义形象图片");};\n    dressupImage.addEventListener("click",function(){window.__rearAction("avatar_touch");});\n    dressupReply=document.createElement("div");dressupReply.id="dressup-reply";\n    document.body.appendChild(dressupImage);document.body.appendChild(dressupReply);syncMamlState();return;\n  }\n  if(!info||typeof info.entry!=="string"||!info.entry||!info.entry.toLowerCase().endsWith(".model3.json")||info.entry.split("/").indexOf("..")>=0){showLoadError("模型入口文件无效：model-entry.js 未提供有效的 .model3.json 路径");return;}
+    dressupImage=document.createElement("img");dressupImage.id="dressup-avatar";dressupImage.alt="自定义虚拟形象";dressupImage.src="models/active/avatar.png";
+    dressupImage.onerror=function(){showLoadError("无法读取自定义形象图片");};
+    dressupImage.addEventListener("click",function(){window.__rearAction("avatar_touch");});
+    dressupReply=document.createElement("div");dressupReply.id="dressup-reply";
+    document.body.appendChild(dressupImage);document.body.appendChild(dressupReply);syncMamlState();return;
+  }
+  if(!info||typeof info.entry!=="string"||!info.entry||!info.entry.toLowerCase().endsWith(".model3.json")||info.entry.split("/").indexOf("..")>=0){showLoadError("模型入口文件无效：model-entry.js 未提供有效的 .model3.json 路径");return;}
   var frame=document.createElement("iframe");
   frame.id="live2d-stage";
   frame.title="HyperCat AI Live2D";
