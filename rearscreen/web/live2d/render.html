@@ -649,33 +649,63 @@
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
     if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
   }
+  function drawRearSpectrum(canvas, values, color) {
+    var rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
+    var w=Math.max(1,Math.round(rect.width*ratio)), h=Math.max(1,Math.round(rect.height*ratio));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    var ctx=canvas.getContext('2d'); ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(color)?color:'#63D9FF';
+    var gap=2*ratio, barW=(w-gap*(values.length-1))/Math.max(1,values.length);
+    values.forEach(function(value,index){var barH=Math.max(2*ratio,Math.min(1,value)*h);ctx.fillRect(index*(barW+gap),h-barH,barW,barH);});
+  }
   function applyDeviceState(value) {
     if (!value) return;
     initialDeviceState = Object.assign(initialDeviceState, value);
     var d = initialDeviceState;
-    // Rear avatar no longer exposes music sync or music-reactive controls.
-    // Keep music animation data available only to the main-screen renderer.
-    if (!IS_REAR_DISPLAY) {
-      if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') {
-        target.musicPlaying = d.music === true || d.music === 'true';
-      }
-      if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
-    }
-    var setText = function(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+    if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') target.musicPlaying = d.music === true || d.music === 'true';
+    if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
+    rearSpectrumValues = Array.isArray(d.music_spectrum) ? d.music_spectrum.slice(0,32).map(function(v){return Math.max(0,Math.min(1,Number(v)||0));}) : rearSpectrumValues;
+    var setText = function(id, text) { var el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
     setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
-    setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + d.steps + ' 步' : '👣 步数未授权');
+    setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + Number(d.steps).toLocaleString() + ' 步' : '👣 步数未授权');
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
-    var visibility = rearCardConfig || {weather: d.show_weather !== false && d.show_weather !== 'false',
-      battery: d.show_battery !== false && d.show_battery !== 'false',
-      steps: d.show_steps !== false && d.show_steps !== 'false'};
-    [['weather','status-weather'],['steps','status-steps'],['battery','status-battery']].forEach(function(pair) {
-      var el = document.getElementById(pair[1]); if (el) el.style.display = visibility[pair[0]] ? 'block' : 'none';
+    if (!rearCardConfig || !rearCardConfig.fromProvider) {
+      rearCardConfig = Object.assign({}, rearCardConfig || {}, {
+        weather: d.show_weather !== false && d.show_weather !== 'false',
+        battery: d.show_battery !== false && d.show_battery !== 'false',
+        steps: d.show_steps !== false && d.show_steps !== 'false',
+        backgroundColor: d.background_color || '#080B12'
+      });
+    }
+    var config = rearCardConfig || {};
+    var items = [
+      ['weather','status-weather',d.weather_x,.06,.08,d.weather_scale],
+      ['battery','status-battery',d.battery_x,.70,.08,d.battery_scale],
+      ['steps','status-steps',d.steps_x,.38,.84,d.steps_scale]
+    ];
+    items.forEach(function(item) {
+      var el = document.getElementById(item[1]); if (!el) return;
+      el.style.display = config[item[0]] !== false ? 'block' : 'none';
+      var x = Number(item[2]); if (!isFinite(x)) x = item[3];
+      var y = Number(item[4]); if (!isFinite(y)) y = item[4];
+      var scale = Number(item[5]); if (!isFinite(scale)) scale = 1;
+      el.style.left = (Math.max(0,Math.min(.94,x))*100)+'%';
+      el.style.top = (Math.max(0,Math.min(.94,y))*100)+'%';
+      el.style.fontSize = (Math.max(8,Math.min(32,Number(d.font_size)||14))*Math.max(.5,Math.min(2,scale)))+'px';
+      el.style.color = /^#[0-9a-fA-F]{6}$/.test(d.font_color||'') ? d.font_color : '#FFFFFF';
+      el.style.fontFamily = d.font_family==='serif'?'serif':d.font_family==='mono'?'monospace':'system-ui,sans-serif';
     });
-    var selectedBackground = rearCardConfig && rearCardConfig.backgroundColor
-      ? rearCardConfig.backgroundColor : d.background_color;
+    var spectrum = document.getElementById('rear-spectrum');
+    if (spectrum) {
+      var enabled = d.spectrum_enabled !== false && d.spectrum_enabled !== 'false';
+      spectrum.style.display = enabled && target.musicPlaying && rearSpectrumValues.length ? 'block' : 'none';
+      if (spectrum.style.display === 'block') drawRearSpectrum(spectrum,rearSpectrumValues,d.spectrum_color||'#63D9FF');
+    }
+    var selectedBackground = config.backgroundColor || d.background_color;
     if (selectedBackground && /^#[0-9a-fA-F]{6}$/.test(String(selectedBackground))) {
-      document.body.style.backgroundColor = String(selectedBackground);
-      var stage = document.getElementById('stage'); if (stage) stage.style.backgroundColor = String(selectedBackground);
+      if (document.body.style.backgroundColor !== String(selectedBackground)) document.body.style.backgroundColor = String(selectedBackground);
+      var stage = document.getElementById('stage'); if (stage && stage.style.backgroundColor !== String(selectedBackground)) stage.style.backgroundColor = String(selectedBackground);
     }
   }
   window.__setCardConfig = function(weather, battery, steps, colorIndex) {
