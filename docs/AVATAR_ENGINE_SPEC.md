@@ -19,7 +19,7 @@
 - 构建产物将模型写入 APK assets 的 `avatar/hiyori/` 与 `avatar/mao/`；首次安装无需网络下载或导入模型 ZIP。
 - `Live2DModelStore` 管理两个 APK 内置模型与用户导入的 Cubism 模型；主屏 WebGL Host 和背屏 MAML 部署共用当前选中模型。
 - 背屏部署器从 APK assets 读取模型目录并打入本机生成的 MAML 部署包。
-- 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-haru-sample-NOTICE.txt`。
+- 模型素材使用必须遵守 Live2D Free Material License Agreement 与 Cubism Sample Data Terms of Use，并保留版权声明。素材来源和许可说明见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/live2d-sample-NOTICE.txt`。
 
 
 ## Agent 与形象的交互协议
