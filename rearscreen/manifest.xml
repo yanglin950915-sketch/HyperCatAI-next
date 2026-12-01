@@ -2,8 +2,8 @@
 <Widget version="2" screenWidth="976" frameRate="30" scaleByDensity="false" transparentSurface="true" useVariableUpdater="DateTime.Second">
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
-    <Var name="avatarName" type="string" expression="'小橘'"/>
-    <Var name="avatarId" type="string" expression="'sakura'"/>
+    <Var name="avatarName" type="string" expression="'日和'"/>
+    <Var name="avatarId" type="string" expression="'hiyori'"/>
     <Var name="mood" type="string" expression="'normal'"/>
     <Var name="reply" type="string" expression="'你好！我是你的 AI 虚拟形象。'"/>
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
@@ -52,7 +52,7 @@
         <VariableCommand name="showSteps" expression="ifelse(#_rearShowSteps,'true','false')" type="string"/>
         <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
         <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
+        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+');__setCardConfig('+#_rearShowWeather+','+#_rearShowBattery+','+#_rearShowSteps+','+#_rearBackgroundColor+')'" delay="250"/>
     </Function>
 
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
@@ -175,10 +175,12 @@
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
+            <FunctionCommand target="ApplyRearCardConfig" delay="2200"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="250"/>
+            <FunctionCommand target="ApplyRearCardConfig" delay="300"/>
         </Trigger>
         <Trigger action="pause,enterAod">
             <WebViewCommand target="wv" command="runjs" params="'__setAod(1)'"/>
