@@ -266,7 +266,10 @@ fun AvatarWorkshopPage(
             },
             confirmButton = { TextButton(onClick = {
                 runCatching { Live2DModelStore.renameUserModel(context, target.id, renameDraft, personalityDraft) }
-                    .onSuccess { status = "角色资料已更新" }
+                    .onSuccess {
+                        status = "角色资料已更新"
+                        if (selectedModel.id == target.id) onSelectModel?.invoke(Live2DModelStore.current(context))
+                    }
                     .onFailure { status = it.message ?: "保存失败" }
                 editingModel = null
             }) { Text("保存") } },
@@ -280,7 +283,10 @@ fun AvatarWorkshopPage(
             text = { Text("“${target.displayName}”的模型文件会从本机删除。此操作不可撤销。") },
             confirmButton = { TextButton(onClick = {
                 runCatching { Live2DModelStore.deleteUserModel(context, target.id) }
-                    .onSuccess { status = "角色已删除" }
+                    .onSuccess {
+                        status = "角色已删除"
+                        if (selectedModel.id == target.id) onSelectModel?.invoke(Live2DModelStore.current(context))
+                    }
                     .onFailure { status = it.message ?: "删除失败" }
                 deletingModel = null
             }) { Text("删除") } },
