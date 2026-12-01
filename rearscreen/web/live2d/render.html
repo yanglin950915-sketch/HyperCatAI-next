@@ -790,9 +790,10 @@
   window.__fit = function () { onResize(); };
   window.__setAod = function (value) {
     var active = value === true || value === 1 || value === '1';
-    document.body.style.backgroundColor = active ? '#000000' : 'transparent';
+    var bg = active ? '#000000' : ((rearCardConfig && rearCardConfig.backgroundColor) || '#080B12');
+    document.body.style.backgroundColor = bg;
     var stage = document.getElementById('stage');
-    if (stage) stage.style.backgroundColor = active ? '#000000' : 'transparent';
+    if (stage) stage.style.backgroundColor = bg;
   };
   window.__debugSize = function () {
     return [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, location.href].join(' ');
