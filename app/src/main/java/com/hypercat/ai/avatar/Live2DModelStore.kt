@@ -25,7 +25,9 @@ object Live2DModelStore {
         Live2DModel("mao", "file:///android_asset/avatar/mao/", "Mao.model3.json", "真央", "自信俏皮、富有创造力。喜欢尝试新点子，偶尔有些小傲娇，但总会认真回应你的想法。")
     )
     @Volatile private var userCharacters: List<Live2DModel> = emptyList()
-    val characters: List<Live2DModel> get() = builtInCharacters + userCharacters
+    private val mutableCharacters = MutableStateFlow(builtInCharacters)
+    val modelsState = mutableCharacters.asStateFlow()
+    val characters: List<Live2DModel> get() = mutableCharacters.value
 
     private fun modelFor(id: String?): Live2DModel =
         characters.firstOrNull { it.id == id } ?: builtInCharacters.first()
@@ -35,6 +37,7 @@ object Live2DModelStore {
 
     fun load(context: Context) {
         userCharacters = readUserModels(context)
+        mutableCharacters.value = builtInCharacters + userCharacters
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val id = prefs.getString(KEY_MODEL, null)
             ?.takeIf { candidate -> characters.any { it.id == candidate } }
@@ -108,8 +111,6 @@ object Live2DModelStore {
             val installPath = item.optString("installPath")
             val id = item.optString("id")
             if (!id.startsWith("user_") || directory.isBlank() || entry.isBlank() || installPath.isBlank()) continue
-            val root = File(installPath)
-            val modelFile = File(root, entry)
             // Model entry may be nested. Resolve it from the stored model directory URI.
             val uri = runCatching { android.net.Uri.parse(directory).path }.getOrNull()
             val dir = uri?.let(::File) ?: continue
