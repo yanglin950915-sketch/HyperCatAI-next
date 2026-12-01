@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ fun AvatarWorkshopPage(
     onSelectModel: ((Live2DModel) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val activeModel by Live2DModelStore.state.collectAsState()
     var draft by remember { mutableStateOf(AvatarDressUpProfile()) }
     var selectedId by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(WardrobeCategory.HAIR) }
@@ -37,6 +39,10 @@ fun AvatarWorkshopPage(
     var status by remember { mutableStateOf("选择素材，自由搭配你的虚拟形象。") }
     var showSaved by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeModel.id) {
+        activeModel.dressUpProfile?.let { if (selectedId.isBlank()) { draft = it; selectedId = it.id } }
+    }
 
     val colors = listOf(
         "#563B55", "#2E344D", "#A65D78", "#D28A65", "#E5C27A",
@@ -96,6 +102,19 @@ fun AvatarWorkshopPage(
         }
 
         if (!showSaved) {
+            Text("基础角色", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("hiyori" to "日和", "mao" to "真央").forEach { (id, label) ->
+                    OutlinedButton(
+                        onClick = {
+                            val model = Live2DModelStore.characters.first { it.id == id }
+                            if (onSelectModel != null) onSelectModel.invoke(model) else Live2DModelStore.select(context, id)
+                            status = "已切换到基础角色「$label」。"
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (activeModel.id == id) "$label · 使用中" else label) }
+                }
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 shape = RoundedCornerShape(22.dp),
@@ -194,10 +213,15 @@ fun AvatarWorkshopPage(
                         }) { Text("编辑") }
                         TextButton(onClick = {
                             runCatching {
+                                val wasActive = Live2DModelStore.current(context).id == profile.id
                                 AvatarDressUpStore.delete(context, profile.id)
                                 if (selectedId == profile.id) { selectedId = ""; draft = AvatarDressUpProfile() }
                                 profiles = AvatarDressUpStore.list(context)
                                 Live2DModelStore.reload(context)
+                                if (wasActive) {
+                                    val fallback = Live2DModelStore.current(context)
+                                    if (onSelectModel != null) onSelectModel.invoke(fallback) else Live2DModelStore.select(context, fallback.id)
+                                }
                                 status = "已删除「${profile.name}」。"
                             }.onFailure { status = it.message ?: "删除失败" }
                         }) { Text("删除") }
