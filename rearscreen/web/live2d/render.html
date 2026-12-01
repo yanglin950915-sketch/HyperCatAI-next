@@ -805,7 +805,8 @@
     fail('unhandled promise: ' + (event.reason && (event.reason.stack || event.reason.message) || event.reason || 'unknown'));
   });
 
-  initRearCardEditor();\n  function startModel() {
+  initRearCardEditor();
+  function startModel() {
     var explicitEntry = params.get('entry');
     if (explicitEntry) {
       initPixi();
