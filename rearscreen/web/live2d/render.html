@@ -604,6 +604,9 @@
   // 直接触摸角色：轻触、长按、拖动分别反馈给 Agent。
   var pointerStart = null;
   window.addEventListener('pointerdown', function (ev) {
+    // Settings interactions belong to the card editor and must never be misrouted
+    // as avatar touches/long presses to the Agent bridge.
+    if (ev.target && ev.target.closest && ev.target.closest('#rear-settings, #rear-settings-open')) return;
     pointerStart = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, at: performance.now(), moved: false };
     try { ev.target.setPointerCapture(ev.pointerId); } catch (_) {}
     target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
