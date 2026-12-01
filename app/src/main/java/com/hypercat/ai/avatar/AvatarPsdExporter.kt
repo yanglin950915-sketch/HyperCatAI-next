@@ -85,8 +85,7 @@ object AvatarPsdExporter {
     }
 
     private fun recordLength(layer: Layer): Int {
-        val nameBytes = layer.name.toByteArray(Charsets.UTF_8).take(255).toByteArray()
-        val pascalLength = ((1 + nameBytes.size + 3) / 4) * 4
+        val pascalLength = ((1 + "Layer".length + 3) / 4) * 4
         val unicodeLength = layer.name.take(255).length
         val unicodeBlockLength = 12 + 4 + unicodeLength * 2
         val extraLength = 4 + 4 + pascalLength + unicodeBlockLength
