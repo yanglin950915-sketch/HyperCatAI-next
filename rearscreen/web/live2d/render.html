@@ -783,7 +783,9 @@
       if(type==='range') { var out=document.getElementById('val-'+id.replace('cfg-','')); if(out)out.textContent=key==='fontSize'?Math.round(Number(v))+'px':Math.round(Number(v)*100)+'%'; }
     });
   }
-  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundColor) {
+  window.__setCardConfig = function(showWeather, showBattery, showSteps, backgroundColor,
+      weatherX, weatherY, weatherScale, batteryX, batteryY, batteryScale,
+      stepsX, stepsY, stepsScale, fontFamily, fontSize, fontColor, spectrumEnabled, spectrumColor) {
     // Xiaomi's system card settings (var_config.xml) are the source of truth.
     if (!rearCardConfig) rearCardConfig = Object.assign({}, CARD_DEFAULTS);
     if (showWeather !== undefined) rearCardConfig.weather = Number(showWeather) !== 0;
@@ -791,6 +793,16 @@
     if (showSteps !== undefined) rearCardConfig.steps = Number(showSteps) !== 0;
     if (backgroundColor && backgroundColor !== 'auto') rearCardConfig.backgroundColor = validHex(backgroundColor, CARD_DEFAULTS.backgroundColor);
     else if (backgroundColor === 'auto') rearCardConfig.backgroundColor = CARD_DEFAULTS.backgroundColor;
+    [['weatherX',weatherX],['weatherY',weatherY],['weatherScale',weatherScale],
+     ['batteryX',batteryX],['batteryY',batteryY],['batteryScale',batteryScale],
+     ['stepsX',stepsX],['stepsY',stepsY],['stepsScale',stepsScale]].forEach(function(pair) {
+       if (pair[1] !== undefined && isFinite(Number(pair[1]))) rearCardConfig[pair[0]] = Number(pair[1]);
+     });
+    if (fontFamily) rearCardConfig.fontFamily = ['sans','serif','mono'].indexOf(fontFamily) >= 0 ? fontFamily : 'sans';
+    if (fontSize !== undefined && isFinite(Number(fontSize))) rearCardConfig.fontSize = Math.max(8,Math.min(32,Number(fontSize)));
+    if (fontColor) rearCardConfig.fontColor = validHex(fontColor, CARD_DEFAULTS.fontColor);
+    if (spectrumEnabled !== undefined) rearCardConfig.spectrumEnabled = Number(spectrumEnabled) !== 0;
+    if (spectrumColor) rearCardConfig.spectrumColor = validHex(spectrumColor, CARD_DEFAULTS.spectrumColor);
     applyDeviceState(initialDeviceState);
   };
   window.__setAgentState = applyAgentState;
