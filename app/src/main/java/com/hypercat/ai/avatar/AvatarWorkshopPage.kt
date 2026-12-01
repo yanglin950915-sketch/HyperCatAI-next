@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,46 +23,101 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Simple, phone-first entry point: describe or import, then save a local draft. */
+/** Phone-first avatar workshop. Draft artwork and runnable Cubism models stay separate. */
 @Composable
-fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
+fun AvatarWorkshopPage(
+    modifier: Modifier = Modifier,
+    onSelectModel: (Live2DModel) -> Unit = { model -> Live2DModelStore.select(LocalContext.current, model.id) }
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("hypercat_agent_config", android.content.Context.MODE_PRIVATE) }
+    val models by Live2DModelStore.modelsState.collectAsState()
+    val selectedModel by Live2DModelStore.state.collectAsState()
+    val installedModels = models.filterNot { it.id == "hiyori" || it.id == "mao" }
     var prompt by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("我的虚拟形象") }
-    val prefs = remember { context.getSharedPreferences("hypercat_agent_config", android.content.Context.MODE_PRIVATE) }
     var imageModel by remember { mutableStateOf(prefs.getString("image_generation_model", "").orEmpty()) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("描述角色，或直接导入一张角色图片。") }
+    var status by remember { mutableStateOf("描述角色生成素材，或导入现成 Live2D 模型。") }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
     var previewPath by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) }
-    var renameTarget by remember { mutableStateOf<AvatarDraftProject?>(null) }
     var renameDraft by remember { mutableStateOf("") }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    var personalityDraft by remember { mutableStateOf("") }
+    var editingModel by remember { mutableStateOf<Live2DModel?>(null) }
+    var deletingModel by remember { mutableStateOf<Live2DModel?>(null) }
+
+    val importImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             busy = true
             status = "正在导入图片…"
             runCatching {
-                val bytes = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取图片") }
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取图片")
+                }
+                require(bytes.size <= 20 * 1024 * 1024) { "图片不能超过 20 MB" }
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("不支持的图片格式")
-                val png = java.io.ByteArrayOutputStream().use { out -> bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray() }
+                val png = java.io.ByteArrayOutputStream().use { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray()
+                }
                 withContext(Dispatchers.IO) { AvatarWorkshopStore.importImage(context, png, name, prompt) }
             }.onSuccess {
                 previewPath = it.imagePath
                 projects = AvatarWorkshopStore.list(context)
-                status = "素材工程已保存。下一步需要拆分图层并完成 Live2D 绑定。"
+                status = "素材工程已保存。它还不是可运行的 Live2D 模型。"
             }.onFailure { status = it.message ?: "导入失败" }
             busy = false
         }
     }
+    val importModelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            status = "正在检查 Live2D 模型文件…"
+            val archive = File.createTempFile("hypercat-avatar-", ".zip", context.cacheDir)
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        archive.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 120L * 1024 * 1024) { "模型压缩包不能超过 120 MB" }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    } ?: error("无法读取模型压缩包")
+                }
+                val imported = withContext(Dispatchers.IO) {
+                    Live2DModelPackageImporter.import(context, archive, name, prompt)
+                }
+                Live2DModelStore.reload(context)
+                status = "模型验证通过，已加入角色列表。可以预览并设为当前角色。"
+                imported
+            }.onSuccess { imported ->
+                onSelectModel(imported)
+            }.onFailure { status = it.message ?: "模型导入失败" }
+            archive.delete()
+            busy = false
+        }
+    }
 
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("创建虚拟形象", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("AI 生成或导入图片，素材会保存在手机本地。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("虚拟形象工坊", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("先创建素材；真正的 Live2D 模型可从模型 ZIP 导入。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(value = name, onValueChange = { name = it.take(32) }, label = { Text("角色名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = prompt, onValueChange = { prompt = it.take(1000) }, label = { Text("描述角色") }, placeholder = { Text("例如：银色长发、蓝色眼睛、温柔的科幻少女…") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(value = imageModel, onValueChange = { imageModel = it; prefs.edit().putString("image_generation_model", it.trim()).apply() }, label = { Text("图片模型名称（可选）") }, placeholder = { Text("留空则尝试当前模型") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = prompt, onValueChange = { prompt = it.take(1000) }, label = { Text("角色描述") }, placeholder = { Text("例如：银色长发、蓝色眼睛、温柔的科幻少女…") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = imageModel,
+            onValueChange = { imageModel = it; prefs.edit().putString("image_generation_model", it.trim()).apply() },
+            label = { Text("图片模型名称（可选）") },
+            placeholder = { Text("留空则尝试当前模型") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         Button(
             enabled = !busy && prompt.isNotBlank(),
             onClick = {
@@ -73,55 +127,83 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
                     runCatching {
                         val bytes = withContext(Dispatchers.IO) { AvatarImageGenerationClient.generate(context, prompt) }
                         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("生成结果不是有效图片")
-                        val png = java.io.ByteArrayOutputStream().use { out -> bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray() }
+                        val png = java.io.ByteArrayOutputStream().use { out ->
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out); out.toByteArray()
+                        }
                         withContext(Dispatchers.IO) { AvatarWorkshopStore.importImage(context, png, name, prompt) }
                     }.onSuccess {
                         previewPath = it.imagePath
                         projects = AvatarWorkshopStore.list(context)
-                        status = "角色素材已保存到手机。当前是立绘工程，还不是可运行的 Live2D 模型。"
+                        status = "立绘素材已保存。还需拆分图层、绑定和编译，才能成为 Live2D。"
                     }.onFailure { status = it.message ?: "生成失败" }
                     busy = false
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (busy) "处理中…" else "AI 生成角色素材") }
-        OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-            Text("从手机导入图片")
+        OutlinedButton(enabled = !busy, onClick = { importImageLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+            Text("导入图片素材")
         }
-        if (editingId != null) {
-            OutlinedButton(onClick = {
-                runCatching { AvatarWorkshopStore.update(context, editingId!!, name, prompt) }
-                    .onSuccess { projects = AvatarWorkshopStore.list(context); status = "工程修改已保存" }
-                    .onFailure { status = it.message ?: "保存失败" }
-            }, modifier = Modifier.fillMaxWidth()) { Text("保存工程修改") }
+        OutlinedButton(enabled = !busy, onClick = { importModelLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
+            Text("导入真正的 Live2D 模型 ZIP")
         }
         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         previewPath?.let { path ->
             val bitmap = remember(path) { BitmapFactory.decodeFile(path) }
             if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "角色素材预览",
-                modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Fit)
         }
         HorizontalDivider()
+        Text("已安装 Live2D 角色（${installedModels.size}）", fontWeight = FontWeight.SemiBold)
+        if (installedModels.isEmpty()) {
+            Text("尚无自定义模型。导入包含 .model3.json、.moc3 和纹理的模型 ZIP 后，会显示在这里。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 240.dp)) {
+            items(installedModels, key = { it.id }) { model ->
+                Card {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(model.displayName, fontWeight = FontWeight.Medium)
+                                Text(if (selectedModel.id == model.id) "当前使用 · Cubism 模型" else "已验证文件结构 · Cubism 模型",
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { onSelectModel(model); status = "已切换到 ${model.displayName}" }) {
+                                Text(if (selectedModel.id == model.id) "使用中" else "设为当前")
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = {
+                                editingModel = model
+                                renameDraft = model.displayName
+                                personalityDraft = model.personality
+                            }) { Text("编辑资料") }
+                            TextButton(onClick = { deletingModel = model }) { Text("删除") }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider()
         Text("本地素材工程（${projects.size}）", fontWeight = FontWeight.SemiBold)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f, fill = false)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 260.dp)) {
             items(projects, key = { it.id }) { project ->
                 Card {
                     Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         val bitmap = remember(project.imagePath) { BitmapFactory.decodeFile(project.imagePath) }
-                        if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                             Text(project.name, fontWeight = FontWeight.Medium)
-                            Text("素材工程 · 待拆分和绑定", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("素材工程 · 尚未编译成 Live2D", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         TextButton(onClick = {
                             editingId = project.id
                             name = project.name
                             prompt = project.prompt
                             previewPath = project.imagePath
-                            status = "已载入工程，可修改名称和描述后保存"
+                            status = "已载入素材工程；可修改名称和描述后保存"
                         }) { Text("编辑") }
-                        TextButton(onClick = { renameTarget = project; renameDraft = project.name }) { Text("重命名") }
                         TextButton(onClick = {
                             AvatarWorkshopStore.delete(context, project.id)
                             projects = AvatarWorkshopStore.list(context)
@@ -131,19 +213,45 @@ fun AvatarWorkshopPage(modifier: Modifier = Modifier) {
                 }
             }
         }
+        if (editingId != null) {
+            OutlinedButton(onClick = {
+                runCatching { AvatarWorkshopStore.update(context, editingId!!, name, prompt) }
+                    .onSuccess { projects = AvatarWorkshopStore.list(context); status = "素材工程资料已保存" }
+                    .onFailure { status = it.message ?: "保存失败" }
+            }, modifier = Modifier.fillMaxWidth()) { Text("保存工程资料") }
+        }
     }
-    renameTarget?.let { target ->
+    editingModel?.let { target ->
         AlertDialog(
-            onDismissRequest = { renameTarget = null },
-            title = { Text("重命名角色工程") },
-            text = { OutlinedTextField(value = renameDraft, onValueChange = { renameDraft = it.take(32) }, singleLine = true, label = { Text("角色名称") }) },
+            onDismissRequest = { editingModel = null },
+            title = { Text("编辑角色资料") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = renameDraft, onValueChange = { renameDraft = it.take(32) }, label = { Text("角色名称") }, singleLine = true)
+                    OutlinedTextField(value = personalityDraft, onValueChange = { personalityDraft = it.take(500) }, label = { Text("性格介绍") }, minLines = 3)
+                }
+            },
             confirmButton = { TextButton(onClick = {
-                runCatching { AvatarWorkshopStore.rename(context, target.id, renameDraft) }
-                    .onSuccess { projects = AvatarWorkshopStore.list(context); status = "名称已更新" }
-                    .onFailure { status = it.message ?: "重命名失败" }
-                renameTarget = null
+                runCatching { Live2DModelStore.renameUserModel(context, target.id, renameDraft, personalityDraft) }
+                    .onSuccess { status = "角色资料已更新" }
+                    .onFailure { status = it.message ?: "保存失败" }
+                editingModel = null
             }) { Text("保存") } },
-            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("取消") } }
+            dismissButton = { TextButton(onClick = { editingModel = null }) { Text("取消") } }
+        )
+    }
+    deletingModel?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingModel = null },
+            title = { Text("删除这个角色？") },
+            text = { Text("“${target.displayName}”的模型文件会从本机删除。此操作不可撤销。") },
+            confirmButton = { TextButton(onClick = {
+                runCatching { Live2DModelStore.deleteUserModel(context, target.id) }
+                    .onSuccess { status = "角色已删除" }
+                    .onFailure { status = it.message ?: "删除失败" }
+                deletingModel = null
+            }) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { deletingModel = null }) { Text("取消") } }
         )
     }
 }
