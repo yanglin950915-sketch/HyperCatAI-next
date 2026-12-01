@@ -18,6 +18,7 @@ object RearCardPackageBuilder {
         try {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 addAsset(context, zip, "manifest.xml", "manifest.xml")
+                addAsset(context, zip, "var_config.xml", "var_config.xml")
                 addTree(context, zip, "web", "web")
                 addImportedLive2DModel(context, zip)
             }
