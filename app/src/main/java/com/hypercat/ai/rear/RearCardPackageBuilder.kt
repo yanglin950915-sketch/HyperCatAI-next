@@ -49,6 +49,7 @@ object RearCardPackageBuilder {
                 require(root + path in names) { "背屏资源包缺少模型文件：$path" }
             }
             require("manifest.xml" in names) { "背屏资源包缺少 manifest.xml" }
+            require("var_config.xml" in names) { "背屏资源包缺少卡片设置配置 var_config.xml" }
             require("web/index.html" in names) { "背屏资源包缺少 web/index.html" }
             require("web/live2d/render.html" in names) { "背屏资源包缺少 Live2D 渲染器" }
             require("web/models/active/model-entry.js" in names) { "背屏资源包缺少模型入口脚本" }
