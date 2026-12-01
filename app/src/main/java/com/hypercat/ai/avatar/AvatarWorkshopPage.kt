@@ -34,7 +34,6 @@ fun AvatarWorkshopPage(
     val prefs = remember { context.getSharedPreferences("hypercat_agent_config", android.content.Context.MODE_PRIVATE) }
     val models by Live2DModelStore.modelsState.collectAsState()
     val selectedModel by Live2DModelStore.state.collectAsState()
-    LaunchedEffect(selectedModel.id) { runtimeReady = false; runtimeError = null }
     val installedModels = models.filterNot { it.id == "hiyori" || it.id == "mao" }
     var prompt by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("我的虚拟形象") }
@@ -45,6 +44,7 @@ fun AvatarWorkshopPage(
     var status by remember { mutableStateOf("描述角色生成素材，或导入现成 Live2D 模型。") }
     var runtimeReady by remember { mutableStateOf(false) }
     var runtimeError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selectedModel.id) { runtimeReady = false; runtimeError = null }
     var projects by remember { mutableStateOf(AvatarWorkshopStore.list(context)) }
     var previewPath by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) }
@@ -122,7 +122,8 @@ fun AvatarWorkshopPage(
             placeholder = { Text("留空则尝试当前模型") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
-        )        TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "收起高级设置" else "高级设置（可选）") }
+        )
+        TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "收起高级设置" else "高级设置（可选）") }
         if (showAdvanced) {
             OutlinedTextField(
                 value = imageEndpoint,
