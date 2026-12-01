@@ -19,7 +19,7 @@ object Live2DModelPackageImporter {
     private const val MAX_ENTRY_BYTES = 80L * 1024 * 1024
     private const val MAX_ENTRIES = 2500
 
-    fun import(context: Context, archive: File, displayName: String, personality: String = ""): Live2DModel {
+    fun install(context: Context, archive: File, displayName: String, personality: String = ""): Live2DModel {
         require(displayName.isNotBlank()) { "请填写角色名称" }
         require(archive.isFile && archive.length() in 1..MAX_ARCHIVE_BYTES) { "模型压缩包不存在或超过 120 MB" }
         val root = File(context.filesDir, "avatar_models")
