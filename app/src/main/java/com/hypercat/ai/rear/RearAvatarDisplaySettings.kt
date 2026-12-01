@@ -23,18 +23,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 
-data class RearCardSettings(
-    val showWeather: Boolean = true,
-    val showBattery: Boolean = true,
-    val showSteps: Boolean = true,
-    val backgroundColor: String = "#080B12",
-    val weatherX: Float = .06f, val weatherY: Float = .08f, val weatherScale: Float = 1f,
-    val batteryX: Float = .70f, val batteryY: Float = .08f, val batteryScale: Float = 1f,
-    val stepsX: Float = .38f, val stepsY: Float = .84f, val stepsScale: Float = 1f,
-    val fontFamily: String = "sans", val fontSize: Float = 14f, val fontColor: String = "#FFFFFF",
-    val spectrumColor: String = "#63D9FF", val spectrumEnabled: Boolean = true
-)
-
 
 @Composable
 fun RearAvatarDisplaySettingsDialog(onDismiss: () -> Unit) {
