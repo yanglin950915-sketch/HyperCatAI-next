@@ -18,6 +18,7 @@ object RearCardPackageBuilder {
         try {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 addAsset(context, zip, "manifest.xml", "manifest.xml")
+                addAsset(context, zip, "var_config.xml", "var_config.xml")
                 addTree(context, zip, "web", "web")
                 addImportedLive2DModel(context, zip)
             }
@@ -48,6 +49,7 @@ object RearCardPackageBuilder {
                 require(root + path in names) { "背屏资源包缺少模型文件：$path" }
             }
             require("manifest.xml" in names) { "背屏资源包缺少 manifest.xml" }
+            require("var_config.xml" in names) { "背屏资源包缺少 var_config.xml（系统卡片设置配置）" }
             require("web/index.html" in names) { "背屏资源包缺少 web/index.html" }
             require("web/live2d/render.html" in names) { "背屏资源包缺少 Live2D 渲染器" }
             require("web/models/active/model-entry.js" in names) { "背屏资源包缺少模型入口脚本" }
