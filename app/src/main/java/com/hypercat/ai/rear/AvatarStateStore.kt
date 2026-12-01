@@ -54,7 +54,7 @@ object AvatarStateStore {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val next = AvatarState(
             avatarName = name.ifBlank { "日和" }.take(16),
-            avatarId = avatarId.ifBlank { "sakura" }.take(32),
+            avatarId = avatarId.ifBlank { "hiyori" }.take(32),
             mood = mood.ifBlank { "normal" }.take(24),
             reply = reply.take(240),
             // Only genuine interaction/reply events advance this timestamp. Presentation-only
