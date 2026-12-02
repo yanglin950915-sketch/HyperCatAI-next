@@ -89,6 +89,7 @@ jobs:
           assert "Visualizer" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "TTS waveform mouth driver missing"
           audio_source = Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDeviceState.kt").read_text(encoding="utf-8")
           assert "Visualizer(0)" in audio_source and "onFftDataCapture" in audio_source, "real output-mix FFT capture missing"
+          assert "val captureRate = Visualizer.getMaxCaptureRate()" in audio_source, "Visualizer callback rate must use the platform maximum"
           assert "RECORD_AUDIO" in audio_source and "MODIFY_AUDIO_SETTINGS" in Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"), "Visualizer permissions missing"
           assert "com.xiaomi.subscreencenter" in audio_source and "com.android.thememanager" in audio_source, "MAML broadcast host packages missing"
           assert "MUSIC_SPECTRUM" in manifest.read_text(encoding="utf-8") and "music_spectrum_json" in manifest.read_text(encoding="utf-8"), "MAML live spectrum BroadcastBinder missing"
