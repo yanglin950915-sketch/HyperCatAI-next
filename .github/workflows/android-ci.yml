@@ -62,9 +62,9 @@ jobs:
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
           assert "downloadBuiltInAvatar" in gradle and "CubismWebSamples" in gradle and "b1de66b0b1f1cb881d95fb6158622aeb6a2827bd" in gradle, "pinned official Live2D sample build task missing"
           assert "addAssetTree" in package_builder, "rear package must include built-in Live2D model from APK assets"
-          assert "Live2DView" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8") and "Live2DView" in rear_activity, "main/rear Live2D host integration missing"
+          assert "Live2DView" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "main-screen Live2D host integration missing"
           assert "model-entry.js" in package_builder and "Live2DModelStore.current" in package_builder, "rear package must bundle imported Live2D model"
-          assert "onGesture" in (live2d / "render.html").read_text(encoding="utf-8"), "Live2D touch gesture bridge missing"
+          assert "NATIVE.onGesture" not in (live2d / "render.html").read_text(encoding="utf-8"), "rear renderer must not forward gestures to Agent"
           assert "Visualizer" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "TTS waveform mouth driver missing"
           assert "Live2D Cubism Core" in Path("THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"), "Live2D proprietary license notice missing"
           # Exhaustively scan every tracked text file and path, including README/docs/assets metadata.
