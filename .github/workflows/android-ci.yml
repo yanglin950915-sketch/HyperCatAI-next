@@ -31,8 +31,8 @@ jobs:
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
-          assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
-          assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
+          assert (webview.attrib.get("uri") or "").split("?")[0] == "web/live2d/render.html" and "rear=1" in (webview.attrib.get("uri") or ""), "MAML must load the shared Live2D renderer directly in rear-display mode"
+          assert root.attrib.get("screenWidth") == "904", "target rear width mismatch"
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
