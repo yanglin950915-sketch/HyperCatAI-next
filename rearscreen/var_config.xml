@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <WidgetConfig version="1" des="妙享背屏卡片显示与布局设置">
   <OnOff name="showWeather" default="1" displayTitle="显示天气"/>
-  <SeekBar name="weatherSize" displayTitle="天气文字大小" from="10" to="30" default="16" group="1" uiType="1"/>
-  <SeekBar name="weatherX" displayTitle="天气横向位置" from="35" to="70" default="67" group="1" uiType="1"/>
-  <SeekBar name="weatherY" displayTitle="天气纵向位置" from="5" to="88" default="23" group="1" uiType="1"/>
+  <FontSize name="weatherSize" displayTitle="天气文字大小" from="10" to="30" default="16"/>
+  <FontSize name="weatherX" displayTitle="天气横向位置" from="35" to="70" default="67"/>
+  <FontSize name="weatherY" displayTitle="天气纵向位置" from="5" to="88" default="23"/>
   <OnOff name="showSteps" default="1" displayTitle="显示步数"/>
-  <SeekBar name="stepsSize" displayTitle="步数字体大小" from="10" to="30" default="16" group="1" uiType="1"/>
-  <SeekBar name="stepsX" displayTitle="步数横向位置" from="35" to="70" default="67" group="1" uiType="1"/>
-  <SeekBar name="stepsY" displayTitle="步数纵向位置" from="5" to="88" default="33" group="1" uiType="1"/>
+  <FontSize name="stepsSize" displayTitle="步数字体大小" from="10" to="30" default="16"/>
+  <FontSize name="stepsX" displayTitle="步数横向位置" from="35" to="70" default="67"/>
+  <FontSize name="stepsY" displayTitle="步数纵向位置" from="5" to="88" default="33"/>
   <OnOff name="showBattery" default="1" displayTitle="显示电量"/>
-  <SeekBar name="batterySize" displayTitle="电量文字大小" from="10" to="30" default="16" group="1" uiType="1"/>
-  <SeekBar name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67" group="1" uiType="1"/>
-  <SeekBar name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43" group="1" uiType="1"/>
+  <FontSize name="batterySize" displayTitle="电量文字大小" from="10" to="30" default="16"/>
+  <FontSize name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67"/>
+  <FontSize name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
   <!-- Continuous HSV controls: 0-360 hue, 0-100 saturation and brightness. -->
-  <SeekBar name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="195" group="1" uiType="1"/>
-  <SeekBar name="spectrumSaturation" displayTitle="频谱饱和度" from="0" to="100" default="60" group="1" uiType="1"/>
-  <SeekBar name="spectrumValue" displayTitle="频谱亮度" from="0" to="100" default="100" group="1" uiType="1"/>
-  <SeekBar name="cardBackgroundHue" displayTitle="卡片背景色相" from="0" to="360" default="220" group="1" uiType="1"/>
-  <SeekBar name="cardBackgroundSaturation" displayTitle="卡片背景饱和度" from="0" to="100" default="56" group="1" uiType="1"/>
-  <SeekBar name="cardBackgroundValue" displayTitle="卡片背景亮度" from="0" to="100" default="7" group="1" uiType="1"/>
+  <FontSize name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="195"/>
+  <FontSize name="spectrumSaturation" displayTitle="频谱饱和度" from="0" to="100" default="60"/>
+  <FontSize name="spectrumValue" displayTitle="频谱亮度" from="0" to="100" default="100"/>
+  <FontSize name="cardBackgroundHue" displayTitle="卡片背景色相" from="0" to="360" default="220"/>
+  <FontSize name="cardBackgroundSaturation" displayTitle="卡片背景饱和度" from="0" to="100" default="56"/>
+  <FontSize name="cardBackgroundValue" displayTitle="卡片背景亮度" from="0" to="100" default="7"/>
 </WidgetConfig>
