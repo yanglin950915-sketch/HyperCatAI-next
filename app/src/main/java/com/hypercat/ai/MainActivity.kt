@@ -290,7 +290,8 @@ private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0x
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
 // Reuse one compiled parser for every chat rendering and selection operation.
-private val ChatCodeBlockPattern = Regex("(?s)\\x60\\x60\\x60([^\\n]*)\\n(.*?)\\x60\\x60\\x60")
+// Markdown fenced-code parser: supports backtick/tilde fences, CRLF, and fences longer than 3 chars.
+private val ChatCodeBlockPattern = Regex("(?ms)^[ \\t]*(`{3,}|~{3,})([^\\r\\n]*)\\r?\\n(.*?)^[ \\t]*\\\\1[ \\t]*$")
 
 class MainActivity : ComponentActivity() {
 
@@ -2607,8 +2608,8 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
         matches.forEach { match ->
             val prose = text.substring(cursor, match.range.first).trim()
             if (prose.isNotBlank()) Text(prose, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
-            val language = match.groupValues[1].trim().ifBlank { "CODE" }
-            val code = match.groupValues[2].trimEnd()
+            val language = match.groupValues[2].trim().ifBlank { "CODE" }
+            val code = match.groupValues[3].trimEnd()
             Surface(color = if (appDarkState) Color(0xFF090D12) else Color(0xFFF0F3F7), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2646,6 +2647,31 @@ private fun SelectableMarkdownMessage(
         factory = { context ->
             object : android.widget.TextView(context) {
                 var selectionCallback: (String) -> Unit = {}
+                private var lastTouchY = 0f
+
+                override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                    if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN ||
+                        event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
+                        lastTouchY = event.y
+                    }
+                    return super.onTouchEvent(event)
+                }
+
+                // Select exactly the visual line under the finger instead of Android's
+                // default word/paragraph expansion on long press.
+                override fun performLongClick(): Boolean {
+                    val textLayout = layout ?: return true
+                    val value = text as? android.text.Spannable ?: return true
+                    val vertical = (lastTouchY - totalPaddingTop + scrollY).toInt()
+                        .coerceIn(0, (textLayout.height - 1).coerceAtLeast(0))
+                    val line = textLayout.getLineForVertical(vertical)
+                    val start = textLayout.getLineStart(line).coerceIn(0, value.length)
+                    var end = textLayout.getLineEnd(line).coerceIn(start, value.length)
+                    while (end > start && (value[end - 1] == '\n' || value[end - 1] == '\r')) end--
+                    if (end > start) android.text.Selection.setSelection(value, start, end)
+                    return true
+                }
+
                 override fun onSelectionChanged(selStart: Int, selEnd: Int) {
                     super.onSelectionChanged(selStart, selEnd)
                     val value = this.text ?: return
@@ -2659,8 +2685,14 @@ private fun SelectableMarkdownMessage(
                 setLineSpacing(0f, 1.35f)
                 includeFontPadding = true
                 setTextIsSelectable(true)
-                // Make the selected range clearly visible on both light and dark bubbles.
-                highlightColor = android.graphics.Color.argb(150, 48, 132, 255)
+                // Strong, opaque blue selection highlight (TextView's default is too faint).
+                highlightColor = android.graphics.Color.rgb(20, 110, 255)
+                customSelectionActionModeCallback = object : android.view.ActionMode.Callback {
+                    override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = false
+                    override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = false
+                    override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean = false
+                    override fun onDestroyActionMode(mode: android.view.ActionMode) {}
+                }
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
                 setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
@@ -4400,7 +4432,7 @@ private fun ChatPage(
                 val selectedMessageCodeBlocks = remember(activeMessageSelectionIndex, messages) {
                     ChatCodeBlockPattern
                         .findAll(messages.getOrNull(activeMessageSelectionIndex)?.text.orEmpty())
-                        .map { it.groupValues[2].trimEnd() }
+                        .map { it.groupValues[3].trimEnd() }
                         .filter { it.isNotBlank() }
                         .toList()
                 }
@@ -4416,6 +4448,10 @@ private fun ChatPage(
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            HyperCatOutlineButton(
+                                onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)); Toast.makeText(context, "已复制选中文字", Toast.LENGTH_SHORT).show() },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) { Text("复制选中", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = {
                                 val spoken = speechText(selectedMessageText)
                                 val profile = selectedTtsProfile
