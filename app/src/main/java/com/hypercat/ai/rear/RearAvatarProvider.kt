@@ -46,6 +46,7 @@ class RearAvatarProvider : ContentProvider() {
             .put("weather", device.weather)
             .put("temperature", device.temperature)
             .put("music", device.music)
+            .put("music_active", device.musicActive)
             .put("track", device.track)
             .put("artist", device.artist)
             .put("lyrics", device.lyrics)
