@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -194,8 +195,17 @@ object AvatarDeviceStateStore : SensorEventListener {
         )
     }
 
-    fun setMusicLevel(level: Float) { mutable.value = mutable.value.copy(musicBeat = level.coerceIn(0f, 1f)) }
-    fun setMusicSpectrum(values: List<Float>) { mutable.value = mutable.value.copy(musicSpectrum = values.take(40).map { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }) }
+    fun setMusicLevel(level: Float) {
+        val safe = if (level.isFinite()) level.coerceIn(0f, 1f) else 0f
+        mutable.update { it.copy(musicBeat = safe) }
+    }
+
+    fun setMusicSpectrum(values: List<Float>) {
+        val clean = values.take(40).map { value ->
+            if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
+        }
+        mutable.update { it.copy(musicSpectrum = clean) }
+    }
 
     private fun parseLrc(value: String): List<Pair<Long, String>> {
         if (value.isBlank()) return emptyList()
@@ -290,104 +300,247 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             startMusicVisualizer()
         }.onFailure { AvatarDeviceStateStore.setMusic(false); stopMusicVisualizer() }
     }
+    private var lastFallbackAt = 0L
+    @Volatile private var spectrumPeak = 0.08f
+
     private fun startMusicVisualizer() {
         if (musicVisualizer != null) return
-        // Android's Visualizer requires RECORD_AUDIO for privacy protection even
-        // when it visualizes playback rather than recording microphone input.
-        // Session 0 additionally requires MODIFY_AUDIO_SETTINGS.
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.RECORD_AUDIO
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
             AvatarDeviceStateStore.setMusicSpectrum(emptyList())
-            Log.w("HyperCatSpectrum", "FFT capture skipped: RECORD_AUDIO runtime permission is not granted")
+            Log.w("HyperCatSpectrum", "Capture skipped: RECORD_AUDIO permission is not granted")
             return
         }
-        runCatching {
-            Visualizer(0).apply {
-                captureSize = Visualizer.getCaptureSizeRange()[1]
+
+        var candidate: Visualizer? = null
+        val listener = object : Visualizer.OnDataCaptureListener {
+            override fun onWaveFormDataCapture(
+                visualizer: Visualizer,
+                waveform: ByteArray,
+                samplingRate: Int
+            ) {
+                if (waveform.isEmpty()) return
+
+                var energy = 0.0
+                for (sample in waveform) {
+                    val normalized = ((sample.toInt() and 0xFF) - 128) / 128.0
+                    energy += normalized * normalized
+                }
+                AvatarDeviceStateStore.setMusicLevel(
+                    (kotlin.math.sqrt(energy / waveform.size) * 2.6)
+                        .coerceIn(0.02, 1.0).toFloat()
+                )
+
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastFftAt > 800L && now - lastFallbackAt >= 200L) {
+                    lastFallbackAt = now
+                    val fallback = spectrumFromWaveform(waveform)
+                    if (fallback.isNotEmpty()) {
+                        AvatarDeviceStateStore.setMusicSpectrum(fallback)
+                    }
+                }
+            }
+
+            override fun onFftDataCapture(
+                visualizer: Visualizer,
+                fft: ByteArray,
+                samplingRate: Int
+            ) {
+                val bands = fftToBands(fft) ?: return
+                lastFftAt = SystemClock.elapsedRealtime()
+                AvatarDeviceStateStore.setMusicSpectrum(bands)
+            }
+        }
+
+        try {
+            // Keep a strong reference before configuring: any later failure must
+            // still release the partially initialized native Visualizer.
+            candidate = Visualizer(0)
+            musicVisualizer = candidate
+            candidate.apply {
+                val range = Visualizer.getCaptureSizeRange()
+                captureSize = range[1]
                 scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                    override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
-                        if (waveform.isEmpty()) return
-                        var energy = 0.0
-                        waveform.forEach { sample ->
-                            val normalized = ((sample.toInt() and 0xFF) - 128) / 128.0
-                            energy += normalized * normalized
-                        }
-                        AvatarDeviceStateStore.setMusicLevel((kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat())
-                        // Some OEM audio HALs deliver waveform callbacks but omit FFT callbacks.
-                        // Derive a real frequency spectrum from the captured playback waveform
-                        // in that case, rather than leaving the rear-card bars permanently empty.
-                        if (SystemClock.elapsedRealtime() - lastFftAt > 1200L) {
-                            AvatarDeviceStateStore.setMusicSpectrum(spectrumFromWaveform(waveform))
-                        }
-                    }
-                    override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
-                        lastFftAt = SystemClock.elapsedRealtime()
-                        val maxBin = fft.size / 2 - 1
-                        if (maxBin < 2) return
-                        val bands = ArrayList<Float>(40)
-                        val maxLog = kotlin.math.ln(maxBin.toDouble())
-                        for (band in 0 until 40) {
-                            val start = kotlin.math.max(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
-                            val end = kotlin.math.min(maxBin + 1, kotlin.math.max(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
-                            var peak = 0.0
-                            for (bin in start until end) {
-                                val offset = bin * 2
-                                if (offset + 1 >= fft.size) break
-                                val magnitude = kotlin.math.hypot(fft[offset].toDouble(), fft[offset + 1].toDouble())
-                                if (magnitude > peak) peak = magnitude
-                            }
-                            bands += (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).coerceIn(0.0, 1.0).toFloat()
-                        }
-                        AvatarDeviceStateStore.setMusicSpectrum(bands)
-                    }
-                }, Visualizer.getMaxCaptureRate(), true, true)
+                val status = setDataCaptureListener(
+                    listener,
+                    (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1),
+                    true,
+                    true
+                )
+                if (status != Visualizer.SUCCESS) {
+                    throw IllegalStateException("setDataCaptureListener failed: $status")
+                }
                 enabled = true
             }
-        }.onSuccess {
-            musicVisualizer = it
-            Log.i("HyperCatSpectrum", "Visualizer started; captureSize=${it.captureSize}")
-        }.onFailure { error ->
+            lastFftAt = 0L
+            lastFallbackAt = 0L
+            Log.i(
+                "HyperCatSpectrum",
+                "Visualizer(0) enabled; captureSize=${candidate.captureSize}"
+            )
+        } catch (error: Throwable) {
+            Log.e("HyperCatSpectrum", "Visualizer(0) initialization failed", error)
+            runCatching { candidate?.enabled = false }
+            runCatching { candidate?.release() }
+            musicVisualizer = null
+            lastFftAt = 0L
+            lastFallbackAt = 0L
+            AvatarDeviceStateStore.setMusicLevel(0f)
             AvatarDeviceStateStore.setMusicSpectrum(emptyList())
-            Log.e("HyperCatSpectrum", "Visualizer/FFT initialization failed", error)
         }
     }
+
     /**
-     * Fallback spectrum calculation for ROMs that provide waveform capture but
-     * suppress the Visualizer FFT callback. This is a windowed DFT over the
-     * actual playback waveform, not an invented beat animation.
+     * Android Visualizer FFT data stores signed real/imaginary byte pairs for
+     * bins 1..N/2-1. Byte 0 and byte 1 are the special DC and Nyquist values;
+     * they are deliberately excluded from the complex-bin loop.
+     */
+    private fun fftToBands(fft: ByteArray): List<Float>? {
+        val maxBin = fft.size / 2 - 1
+        if (maxBin < 2) return null
+
+        val maxLog = kotlin.math.ln(maxBin.toDouble())
+        val raw = FloatArray(40)
+
+        for (band in 0 until 40) {
+            val start = kotlin.math.floor(
+                kotlin.math.exp(maxLog * band / 40.0)
+            ).toInt().coerceIn(1, maxBin)
+            val end = kotlin.math.floor(
+                kotlin.math.exp(maxLog * (band + 1) / 40.0)
+            ).toInt().coerceIn(start + 1, maxBin + 1)
+
+            var peakMagnitude = 0.0
+            for (bin in start until end) {
+                val offset = bin * 2
+                if (offset + 1 >= fft.size) break
+                val real = fft[offset].toDouble()
+                val imaginary = fft[offset + 1].toDouble()
+                val magnitude = kotlin.math.hypot(real, imaginary)
+                if (magnitude > peakMagnitude) peakMagnitude = magnitude
+            }
+
+            // Convert linear complex magnitude to a stable 0..1 display value.
+            val normalizedMagnitude = (peakMagnitude / 181.0).coerceIn(0.0, 1.0)
+            raw[band] = (
+                kotlin.math.ln(1.0 + normalizedMagnitude * 12.0) /
+                    kotlin.math.ln(13.0)
+                ).toFloat()
+        }
+
+        val framePeak = raw.maxOrNull() ?: 0f
+        spectrumPeak = maxOf(framePeak, spectrumPeak * 0.92f).coerceAtLeast(0.06f)
+        val gain = (0.90f / spectrumPeak).coerceIn(1f, 4f)
+        return raw.map { value ->
+            val amplified = (value * gain).coerceIn(0f, 1f)
+            if (amplified < 0.025f) 0f else amplified
+        }
+    }
+
+    /**
+     * Low-cost radix-2 FFT fallback for devices that provide waveform callbacks
+     * but no Visualizer FFT callbacks. Uses 512 samples and runs at most 5 Hz.
      */
     private fun spectrumFromWaveform(waveform: ByteArray): List<Float> {
-        val size = minOf(waveform.size, 512)
-        if (size < 64) return emptyList()
-        val samples = DoubleArray(size) { index ->
+        val size = 512
+        if (waveform.size < 64) return emptyList()
+
+        val real = DoubleArray(size)
+        val imaginary = DoubleArray(size)
+        for (index in 0 until size) {
             val sourceIndex = index * waveform.size / size
-            val value = ((waveform[sourceIndex].toInt() and 0xFF) - 128) / 128.0
-            value * (0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * index / (size - 1)))
+            val sample = ((waveform[sourceIndex].toInt() and 0xFF) - 128) / 128.0
+            val window = 0.5 - 0.5 * kotlin.math.cos(
+                2.0 * Math.PI * index / (size - 1)
+            )
+            real[index] = sample * window
         }
-        val maxBin = size / 2
+
+        // In-place iterative radix-2 Cooley-Tukey FFT.
+        var j = 0
+        for (i in 1 until size) {
+            var bit = size shr 1
+            while ((j and bit) != 0) {
+                j = j xor bit
+                bit = bit shr 1
+            }
+            j = j xor bit
+            if (i < j) {
+                val tempReal = real[i]
+                real[i] = real[j]
+                real[j] = tempReal
+                val tempImaginary = imaginary[i]
+                imaginary[i] = imaginary[j]
+                imaginary[j] = tempImaginary
+            }
+        }
+
+        var length = 2
+        while (length <= size) {
+            val angle = -2.0 * Math.PI / length
+            val stepReal = kotlin.math.cos(angle)
+            val stepImaginary = kotlin.math.sin(angle)
+            val half = length / 2
+            var base = 0
+            while (base < size) {
+                var twiddleReal = 1.0
+                var twiddleImaginary = 0.0
+                for (offset in 0 until half) {
+                    val even = base + offset
+                    val odd = even + half
+                    val oddReal = real[odd] * twiddleReal -
+                        imaginary[odd] * twiddleImaginary
+                    val oddImaginary = real[odd] * twiddleImaginary +
+                        imaginary[odd] * twiddleReal
+                    real[odd] = real[even] - oddReal
+                    imaginary[odd] = imaginary[even] - oddImaginary
+                    real[even] += oddReal
+                    imaginary[even] += oddImaginary
+                    val nextTwiddleReal =
+                        twiddleReal * stepReal - twiddleImaginary * stepImaginary
+                    twiddleImaginary =
+                        twiddleReal * stepImaginary + twiddleImaginary * stepReal
+                    twiddleReal = nextTwiddleReal
+                }
+                base += length
+            }
+            length = length shl 1
+        }
+
+        val maxBin = size / 2 - 1
         val maxLog = kotlin.math.ln(maxBin.toDouble())
         return List(40) { band ->
-            val start = maxOf(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
-            val end = minOf(maxBin + 1, maxOf(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
+            val start = kotlin.math.floor(
+                kotlin.math.exp(maxLog * band / 40.0)
+            ).toInt().coerceIn(1, maxBin)
+            val end = kotlin.math.floor(
+                kotlin.math.exp(maxLog * (band + 1) / 40.0)
+            ).toInt().coerceIn(start + 1, maxBin + 1)
+
             var peak = 0.0
             for (bin in start until end) {
-                var real = 0.0
-                var imaginary = 0.0
-                for (sampleIndex in samples.indices) {
-                    val angle = 2.0 * Math.PI * bin * sampleIndex / size
-                    real += samples[sampleIndex] * kotlin.math.cos(angle)
-                    imaginary -= samples[sampleIndex] * kotlin.math.sin(angle)
-                }
-                peak = maxOf(peak, kotlin.math.hypot(real, imaginary) * 2.0 / size)
+                val magnitude = kotlin.math.hypot(real[bin], imaginary[bin]) * 2.0 / size
+                if (magnitude > peak) peak = magnitude
             }
-            (kotlin.math.ln(1.0 + peak * 9.0) / kotlin.math.ln(10.0)).coerceIn(0.0, 1.0).toFloat()
+            val normalized = (
+                kotlin.math.ln(1.0 + peak * 12.0) / kotlin.math.ln(13.0)
+            ).coerceIn(0.0, 1.0).toFloat()
+            if (normalized < 0.025f) 0f else normalized
         }
     }
 
     private fun stopMusicVisualizer() {
-        runCatching { musicVisualizer?.enabled = false }
-        runCatching { musicVisualizer?.release() }
+        val current = musicVisualizer
         musicVisualizer = null
+        runCatching { current?.enabled = false }
+        runCatching { current?.release() }
+        lastFftAt = 0L
+        lastFallbackAt = 0L
+        spectrumPeak = 0.08f
         AvatarDeviceStateStore.setMusicLevel(0f)
         AvatarDeviceStateStore.setMusicSpectrum(emptyList())
     }
