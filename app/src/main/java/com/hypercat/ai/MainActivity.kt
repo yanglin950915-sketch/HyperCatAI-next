@@ -162,6 +162,7 @@ import java.net.URL
 import android.webkit.URLUtil
 import com.hypercat.ai.avatar.AvatarInteractionStateStore
 import com.hypercat.ai.avatar.AvatarInteractionDispatcher
+import com.hypercat.ai.rear.RearCardPreferences
 import com.hypercat.ai.rear.RearProjectionController
 import com.hypercat.ai.rear.RearCard
 import com.hypercat.ai.avatar.Live2DModel
@@ -171,7 +172,7 @@ import com.hypercat.ai.avatar.Live2DModelStore
 import com.hypercat.ai.avatar.Live2DView
 import com.hypercat.ai.avatar.Live2DControllerHub
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
-import com.hypercat.ai.avatar.RealtimeAvatarInteractionStateStore
+import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
@@ -1329,7 +1330,8 @@ private fun HyperCatApp() {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    val initialRearState = remember { AvatarInteractionStateStore.read(context) }
+    val initialAvatarState = remember { AvatarInteractionStateStore.read(context) }
+    val initialRearState = remember { RearCardPreferences.read(context) }
     // Main-screen avatar identity is persisted independently; never seed it from rear-card state.
     val initialMainAvatarPrefs = remember { context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE) }
     val avatarInteractionState by AvatarInteractionStateStore.state.collectAsState()
@@ -1363,8 +1365,8 @@ private fun HyperCatApp() {
     var draft by remember { mutableStateOf("") }
     var avatarName by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_name", "小橘")?.takeIf { it.isNotBlank() } ?: "小橘") }
     var avatarId by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_id", "haru")?.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$")) } ?: "haru") }
-    var avatarMood by remember { mutableStateOf(initialRearState.mood) }
-    var avatarReply by remember { mutableStateOf(initialRearState.reply) }
+    var avatarMood by remember { mutableStateOf(initialAvatarState.mood) }
+    var avatarReply by remember { mutableStateOf(initialAvatarState.reply) }
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
     var avatarInteractionReply by remember { mutableStateOf("") }
     var avatarInteractionReplyId by remember { mutableLongStateOf(0L) }
@@ -1406,7 +1408,7 @@ private fun HyperCatApp() {
     fun setRearProjectionEnabled(enabled: Boolean) {
         if (!enabled) {
             rearAvatarEnabled = false
-            AvatarInteractionStateStore.setEnabled(context, false)
+            RearCardPreferences.setEnabled(context, false)
             rearProjectionStatus = "正在关闭背屏虚拟形象…"
             scope.launch { rearProjectionStatus = withContext(Dispatchers.IO) { RearProjectionController.hide(context) } }
             return
@@ -1711,8 +1713,8 @@ private fun HyperCatApp() {
     }
 
     LaunchedEffect(avatarInteractionState.updatedAt) {
-        val isInitialPersistedSnapshot = !hasObservedRearAvatarSnapshot
-        hasObservedRearAvatarSnapshot = true
+        val isInitialPersistedSnapshot = !hasObservedAvatarInteractionSnapshot
+        hasObservedAvatarInteractionSnapshot = true
         if (avatarInteractionState.updatedAt > 0L) {
             val isAvatarInteractionEvent = avatarInteractionState.userText.startsWith("[互动")
             if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
@@ -2503,7 +2505,7 @@ private fun HyperCatApp() {
                                         try {
                                             rearProjectionStatus = if (rearPickerMode == "deploy") RearProjectionController.deploy(context, card) else RearProjectionController.restore(context, card.cardId)
                                             rearAvatarEnabled = rearPickerMode == "deploy"
-                                            AvatarInteractionStateStore.setEnabled(context, rearAvatarEnabled)
+                                            RearCardPreferences.setEnabled(context, rearAvatarEnabled)
                                             if (rearPickerMode == "deploy") {
                                                 context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
                                                     .edit().putString("rear_deployed_card_id", card.cardId).apply()
@@ -2996,7 +2998,7 @@ private fun ChatPage(
         if (!callActive) {
             realtimeVisionController?.close()
             realtimeVisionController = null
-            RealtimeAvatarInteractionStateStore.set(RealtimeAvatarPhase.IDLE)
+            RealtimeAvatarStateStore.set(RealtimeAvatarPhase.IDLE)
         }
     }
     var callPcmCaptureController by remember { mutableStateOf<CallPcmCaptureController?>(null) }
@@ -3545,7 +3547,7 @@ private fun ChatPage(
             return true
         }
         callActive = true; micEnabled = true; videoEnabled = false
-        RealtimeAvatarInteractionStateStore.set(RealtimeAvatarPhase.CONNECTING)
+        RealtimeAvatarStateStore.set(RealtimeAvatarPhase.CONNECTING)
         showCallInfo = true
         // Snapshot the last historical reply before call startup so call TTS cannot replay chat history.
         lastCallSpokenText = messages.lastOrNull { !it.fromUser }?.text.orEmpty()
@@ -3566,7 +3568,7 @@ private fun ChatPage(
         val session = RealtimeAgentSession(context, engine, adapter, object : RealtimeAgentSession.Listener {
             override fun onStateChanged(state: RealtimeAgentSession.State) {
                 Handler(Looper.getMainLooper()).post {
-                    RealtimeAvatarInteractionStateStore.set(
+                    RealtimeAvatarStateStore.set(
                         when (state) {
                             RealtimeAgentSession.State.CONNECTING -> RealtimeAvatarPhase.CONNECTING
                             RealtimeAgentSession.State.LISTENING -> RealtimeAvatarPhase.LISTENING
@@ -5342,7 +5344,7 @@ private fun AvatarRenderer(
     onGesture: (String, String) -> Unit = { _, _ -> }
 ) {
     val deviceState by AvatarDeviceStateStore.state.collectAsState()
-    val realtimePhase by RealtimeAvatarInteractionStateStore.state.collectAsState()
+    val realtimePhase by RealtimeAvatarStateStore.state.collectAsState()
     val realtimeMood = when (realtimePhase) {
         RealtimeAvatarPhase.CONNECTING -> "thinking"
         RealtimeAvatarPhase.LISTENING -> "happy"
