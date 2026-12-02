@@ -378,7 +378,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             lastFallbackAt = 0L
             Log.i(
                 "HyperCatSpectrum",
-                "Visualizer(0) enabled; captureSize=${candidate.captureSize}"
+                "Visualizer(0) enabled; captureSize=${visualizer.captureSize}"
             )
         } catch (error: Exception) {
             Log.e("HyperCatSpectrum", "Visualizer(0) initialization failed", error)
