@@ -330,7 +330,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             Visualizer(0).apply {
                 captureSize = Visualizer.getCaptureSizeRange()[1]
                 scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                val captureRate = minOf(Visualizer.getMaxCaptureRate(), 10000)
+                val captureRate = Visualizer.getMaxCaptureRate()
                 setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                     override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
                         if (waveform.size < 64) return
@@ -381,7 +381,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             }
         }.onSuccess {
             musicVisualizer = it
-            Log.i("HyperCatSpectrum", "Playback-mix Visualizer started; captureSize=${it.captureSize}, rate=${it.getEnabled()}")
+            Log.i("HyperCatSpectrum", "Playback-mix Visualizer started; captureSize=${it.captureSize}, maxRate=${Visualizer.getMaxCaptureRate()}mHz")
         }.onFailure { error ->
             AvatarDeviceStateStore.setMusicSpectrum(emptyList())
             Log.e("HyperCatSpectrum", "Playback-mix Visualizer/FFT initialization failed", error)
