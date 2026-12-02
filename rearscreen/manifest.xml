@@ -13,8 +13,12 @@
     <Var name="batteryX" type="number"/>
     <Var name="batteryY" type="number"/>
     <Var name="showSpectrum" type="number"/>
-    <Var name="spectrumColor" type="string"/>
-    <Var name="cardBackgroundColor" type="string"/>
+    <Var name="spectrumHue" type="number"/>
+    <Var name="spectrumSaturation" type="number"/>
+    <Var name="spectrumValue" type="number"/>
+    <Var name="cardBackgroundHue" type="number"/>
+    <Var name="cardBackgroundSaturation" type="number"/>
+    <Var name="cardBackgroundValue" type="number"/>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
     <Var name="avatarName" type="string" expression="'小橘'"/>
