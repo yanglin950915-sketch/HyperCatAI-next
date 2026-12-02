@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 212
-        versionName = "0.9.193"
-    // 0.9.193 rear-card repair: reference-style music fallback and in-card HSV color picker.
+        versionCode = 213
+        versionName = "0.9.194"
+    // 0.9.194 rear-card spectrum: use MAML MusicControl state like rearscreen(12).zip.
     }
     signingConfigs {
         create("stable") {
