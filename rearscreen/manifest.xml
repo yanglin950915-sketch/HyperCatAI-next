@@ -115,12 +115,16 @@
     <ExternalCommands>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
-            <FunctionCommand target="pushCardConfig" delay="2200"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
+        </Trigger>
+        <Trigger action="init" delay="2200">
+            <FunctionCommand target="pushCardConfig"/>
+        </Trigger>
+        <Trigger action="resume,exitAod" delay="350">
+            <FunctionCommand target="pushCardConfig"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
-            <FunctionCommand target="pushCardConfig" delay="350"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="250"/>
         </Trigger>
         <Trigger action="pause,enterAod">
