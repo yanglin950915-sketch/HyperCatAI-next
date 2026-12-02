@@ -4391,6 +4391,13 @@ private fun ChatPage(
                 }
             }
             if (activeMessageSelectionIndex >= 0 && selectedMessageText.isNotBlank()) {
+                val selectedMessageCodeBlocks = remember(activeMessageSelectionIndex, messages) {
+                    Regex("(?s)\\x60\\x60\\x60[^\\n]*\\n(.*?)\\x60\\x60\\x60")
+                        .findAll(messages.getOrNull(activeMessageSelectionIndex)?.text.orEmpty())
+                        .map { it.groupValues[1].trimEnd() }
+                        .filter { it.isNotBlank() }
+                        .toList()
+                }
                 Surface(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shadowElevation = 4.dp) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4422,6 +4429,12 @@ private fun ChatPage(
                             }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
+                            selectedMessageCodeBlocks.forEachIndexed { codeIndex, code ->
+                                HyperCatOutlineButton(
+                                    onClick = { clipboardManager.setText(AnnotatedString(code)) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                ) { Text(if (selectedMessageCodeBlocks.size == 1) "复制代码" else "复制代码 ${codeIndex + 1}", fontSize = 12.sp) }
+                            }
                         }
                     }
                 }
