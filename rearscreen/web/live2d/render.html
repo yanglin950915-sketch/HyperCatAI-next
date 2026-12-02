@@ -889,7 +889,7 @@
         }
       }
       if(spectrumSmooth[i]===undefined)spectrumSmooth[i]=0;
-      spectrumSmooth[i]+=(raw-spectrumSmooth[i])*(raw>spectrumSmooth[i]?.35:.18);
+      spectrumSmooth[i]+=(raw-spectrumSmooth[i])*(raw > spectrumSmooth[i] ? 0.35 : 0.18);
     }
     if(spectrumAlpha<.01)return;
     for(var j=0;j<count;j++){
