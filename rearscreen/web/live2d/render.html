@@ -906,6 +906,10 @@
     applyRearSettings();
     drawRearSpectrum();
   }
+  window.__setDeviceJson = function (value) {
+    try { applyDeviceState(typeof value === "string" ? JSON.parse(value) : value); }
+    catch (error) { log("MAML device state", String(error)); }
+  };
   window.__fit = function () { onResize(); };
   window.__setAod = function (value) {
     var active = value === true || value === 1 || value === '1';
