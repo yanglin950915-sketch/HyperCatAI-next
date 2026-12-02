@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
-        <package android:name="moe.shizuku.privileged.api" />
-        <package android:name="com.android.thememanager" />
         <package android:name="com.miui.weather2" />
         <package android:name="com.huawei.android.totemweather" />
         <package android:name="com.coloros.weather2" />
@@ -47,8 +45,6 @@
         </service>
         <receiver android:name=".agent.AgentReminderReceiver" android:exported="false" />
         <service android:name=".avatar.AvatarMediaNotificationListener" android:label="HyperCat AI 音乐状态同步" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>
-        <provider android:name=".rear.RearDeviceStateProvider" android:authorities="com.hypercat.ai.rear.provider" android:exported="true" />
-        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <activity android:name=".ShareChooserActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".MainActivity" android:theme="@style/Theme.HyperCat.Starting" android:exported="true" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
@@ -63,13 +59,6 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/hypercat_accessibility_service" />
         </service>
-        <receiver
-            android:name=".rear.RearMediaControlReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.hypercat.ai.rear.MEDIA_CONTROL" />
-            </intent-filter>
-        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -77,7 +66,7 @@
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/rear_widget_file_paths" />
+                android:resource="@xml/share_file_paths" />
         </provider>
     </application>
 </manifest>
