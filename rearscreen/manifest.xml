@@ -104,10 +104,10 @@
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
         </Trigger>
         <Trigger action="init">
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumColorNumber+','+#cardBackgroundColorNumber+')'" delay="2200"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="2200"/>
         </Trigger>
         <Trigger action="resume,exitAod">
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumColorNumber+','+#cardBackgroundColorNumber+')'" delay="350"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="350"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
