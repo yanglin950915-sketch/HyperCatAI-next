@@ -8,21 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect reference music signal path
+      - name: Extract exact reference implementation sections
         run: |
           python3 - <<'PY'
-          import zipfile,re
+          import zipfile
           with zipfile.ZipFile("rearscreen(12).zip") as z:
-              for name in ["manifest.xml","web/index.html","web/js/app_personal.js"]:
-                  s=z.read(name).decode("utf-8")
-                  print("\\n===== "+name+" : music references =====")
-                  lines=s.splitlines()
-                  hits=[i for i,line in enumerate(lines) if re.search(r"music_state|musicState|__sig|dancing|MusicControl|spectrum|频谱|音频",line,re.I)]
-                  shown=set()
-                  for i in hits:
-                      for j in range(max(0,i-4),min(len(lines),i+7)):
-                          if j not in shown:
-                              print(f"{j+1}: {lines[j]}")
-                              shown.add(j)
-                      print("---")
+              for name, ranges in {
+                "web/index.html":[(1,20),(220,270)],
+                "web/js/app_personal.js":[(1290,1335),(1317,1555),(1736,1820)]
+              }.items():
+                lines=z.read(name).decode("utf-8").splitlines()
+                for a,b in ranges:
+                  print(f"\\n===== {name}:{a}-{b} =====")
+                  for i in range(a-1,min(b,len(lines))): print(f"{i+1}: {lines[i]}")
           PY
