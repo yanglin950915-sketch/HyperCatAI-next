@@ -1297,6 +1297,10 @@ private fun HyperCatApp() {
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val activityRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE).edit()
+            .putBoolean("permission_granted", granted).apply()
+    }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 29 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED &&
@@ -1304,6 +1308,17 @@ private fun HyperCatApp() {
         ) {
             context.getSharedPreferences("hypercat_avatar_steps", Context.MODE_PRIVATE).edit().putBoolean("permission_asked", true).apply()
             activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+        }
+    }
+    // The rear-card FFT uses Android's Visualizer API, which requires the runtime
+    // RECORD_AUDIO grant even though the app never records or uploads microphone audio.
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE)
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("permission_asked", false)
+        ) {
+            prefs.edit().putBoolean("permission_asked", true).apply()
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
     LaunchedEffect(Unit) {
