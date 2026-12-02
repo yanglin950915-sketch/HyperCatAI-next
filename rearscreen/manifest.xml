@@ -10,15 +10,6 @@
             <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
         </Trigger>
     </Var>
-    <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
-    <Var name="resultJson" type="string" expression="'{}'"/>
-    <Var name="avatarName" type="string" expression="'小橘'"/>
-    <Var name="avatarId" type="string" expression="'sakura'"/>
-    <Var name="mood" type="string" expression="'normal'"/>
-    <Var name="reply" type="string" expression="'你好！我是你的 AI 虚拟形象。'"/>
-    <Var name="backgroundColor" type="string" expression="'#080B12'"/>
-    <Var name="updatedAt" type="string" expression="'0'"/>
-    <Var name="enabled" type="string" expression="'false'"/>
     <!-- Match rearscreen(12).zip: let MAML report playback state directly. -->
     <MusicControl name="music_control" autoShow="false" autoRefresh="true" x="0" y="0"/>
     <Var name="music_state" type="number" expression="#music_control.music_state"/>
@@ -27,30 +18,6 @@
             <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
         </Trigger>
     </Var>
-    <Var name="refreshTick" expression="#second">
-        <Trigger>
-            <BinderCommand name="avatarBinder" command="refresh"/>
-        </Trigger>
-    </Var>
-
-    <VariableBinders>
-        <ContentProviderBinder name="avatarBinder" uriExp="@avatarUri" columns="result">
-            <Variable name="resultJson" column="result" type="string"/>
-            <Trigger><FunctionCommand target="parseAvatar"/></Trigger>
-        </ContentProviderBinder>
-    </VariableBinders>
-
-    <Function name="parseAvatar">
-        <VariableCommand name="avatarName" expression="jsonGetString(strToJson(@resultJson), 'avatar_name')" type="string"/>
-        <VariableCommand name="avatarId" expression="jsonGetString(strToJson(@resultJson), 'avatar_id')" type="string"/>
-        <VariableCommand name="mood" expression="jsonGetString(strToJson(@resultJson), 'mood')" type="string"/>
-        <VariableCommand name="reply" expression="jsonGetString(strToJson(@resultJson), 'reply')" type="string"/>
-        <VariableCommand name="backgroundColor" expression="jsonGetString(strToJson(@resultJson), 'background_color')" type="string"/>
-        <VariableCommand name="updatedAt" expression="jsonGetString(strToJson(@resultJson), 'updated_at')" type="string"/>
-        <VariableCommand name="enabled" expression="jsonGetString(strToJson(@resultJson), 'enabled')" type="string"/>
-        <WebViewCommand target="wv" command="runjs" params="'__setAgentJson('+@resultJson+')'" delay="250"/>
-    </Function>
-
     <!-- Local offline Live2D renderer; full-panel background with an 18% top camera-safe avatar area. -->
     <WebView name="wv" x="0" y="0" w="#view_width" h="#view_height" local="true" cachePage="false" uri="web/live2d/render.html?rear=1">
         <Triggers>
@@ -116,7 +83,6 @@
         </Trigger>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
-            <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
         </Trigger>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="2200"/>
@@ -126,7 +92,6 @@
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
-            <BinderCommand name="avatarBinder" command="refresh" delay="250"/>
         </Trigger>
         <Trigger action="pause,enterAod">
             <WebViewCommand target="wv" command="runjs" params="'__setAod(1)'"/>
