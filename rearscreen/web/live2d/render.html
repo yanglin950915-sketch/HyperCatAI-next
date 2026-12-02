@@ -857,6 +857,7 @@
     setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
     if (IS_REAR_DISPLAY) applyRearSettings();
   }
+  var mamlMusicPlaying=false;
   var spectrumSmooth=[],spectrumPhase=0,spectrumBeat=0,spectrumLastFrame=0,spectrumAlpha=0;
   function drawRearSpectrum(){
     if(!IS_REAR_DISPLAY)return;
@@ -869,11 +870,12 @@
     var ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     var bands=Array.isArray(initialDeviceState.music_spectrum)?initialDeviceState.music_spectrum:[];
     var hasReal=bands.length>0&&bands.some(function(v){return Number(v)>0.012;});
-    var active=initialDeviceState.music_active===true||initialDeviceState.music_active==='true'||initialDeviceState.music_active===1;
+    var active=mamlMusicPlaying||initialDeviceState.music_active===true||initialDeviceState.music_active==='true'||initialDeviceState.music_active===1;
     var playing=active||hasReal,now=(window.performance&&performance.now)?performance.now():Date.now();
     var dt=spectrumLastFrame?Math.min(.05,Math.max(0,(now-spectrumLastFrame)/1000)):1/30;spectrumLastFrame=now;
     spectrumAlpha+=((playing?1:0)-spectrumAlpha)*Math.min(1,dt*4);
     var count=28,gap=Math.max(2,Math.round(w*.003)),blockH=Math.max(4,Math.min(13,h*.024));
+    if(spectrumSmooth.length!==count)spectrumSmooth.length=count;
     var barGap=Math.max(2,Math.round(w*.005)),barW=Math.max(1,(w-barGap*(count+1))/count),maxH=h*.40;
     var maxBlocks=Math.max(1,Math.floor((maxH+gap)/(blockH+gap))),color=normalizeCardColor(rearSettings.spectrum.color,'#66CCFF');
     if(playing&&!hasReal){spectrumPhase+=dt;spectrumBeat=Math.max(0,spectrumBeat-dt*3);if(Math.random()<dt*2.4)spectrumBeat=1;}
@@ -950,6 +952,10 @@
       } else if (message.type === 'hypercat-agent-state' && message.state) {
         var state = message.state;
         applyAgentState(state.name, state.avatar, state.mood, state.reply, null);
+      } else if (message.type === 'hypercat-music-state') {
+        var value = message.value;
+        mamlMusicPlaying = value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+        drawRearSpectrum();
       } else if (message.type === 'hypercat-aod') {
         window.__setAod(message.value);
       }
