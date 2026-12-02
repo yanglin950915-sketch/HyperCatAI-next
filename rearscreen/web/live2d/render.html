@@ -858,6 +858,14 @@
     if (IS_REAR_DISPLAY) applyRearSettings();
   }
   var mamlMusicPlaying=false;
+  // MAML WebViewCommand invokes this function on the renderer itself.
+  // Do not rely on index.html postMessage forwarding: the Xiaomi card loads
+  // render.html directly, so the previous bridge silently dropped music state.
+  window.__setMusicState=function(value){
+    var numeric=Number(value);
+    mamlMusicPlaying=value===true||(isFinite(numeric)&&numeric>0)||String(value).toLowerCase()==='true';
+    drawRearSpectrum();
+  };
   var spectrumSmooth=[],spectrumPhase=0,spectrumBeat=0,spectrumLastFrame=0,spectrumAlpha=0;
   function drawRearSpectrum(){
     if(!IS_REAR_DISPLAY)return;
