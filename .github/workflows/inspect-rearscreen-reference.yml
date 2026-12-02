@@ -1,24 +1,28 @@
-name: Inspect rear-screen reference archive
+name: Validate rear-screen reference port
 on:
   push:
     paths:
       - ".github/workflows/inspect-rearscreen-reference.yml"
 jobs:
-  inspect:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract exact reference implementation sections
+      - name: Validate MAML XML and WebView JavaScript
         run: |
           python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("rearscreen(12).zip") as z:
-              for name, ranges in {
-                "web/index.html":[(1,20),(220,270)],
-                "web/js/app_personal.js":[(1290,1335),(1317,1555),(1736,1820)]
-              }.items():
-                lines=z.read(name).decode("utf-8").splitlines()
-                for a,b in ranges:
-                  print(f"\\n===== {name}:{a}-{b} =====")
-                  for i in range(a-1,min(b,len(lines))): print(f"{i+1}: {lines[i]}")
+          import re, xml.etree.ElementTree as ET
+          for path in ["rearscreen/manifest.xml", "rearscreen/var_config.xml"]:
+              ET.parse(path)
+              print("XML OK:", path)
+          html = open("rearscreen/web/live2d/render.html", encoding="utf-8").read()
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S)
+          assert scripts and scripts[-1].strip(), "No inline renderer script found"
+          open("/tmp/rear-render.js", "w", encoding="utf-8").write(scripts[-1])
+          print("Extracted renderer JS:", len(scripts[-1]), "characters")
           PY
+          node --check /tmp/rear-render.js
+          echo "Renderer JavaScript syntax OK"
+          grep -q 'music_active' app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt
+          grep -q 'setMusicMetadataUnavailable(musicActive)' app/src/main/java/com/hypercat/ai/avatar/AvatarDeviceState.kt
+          echo "Music-active bridge checks OK"
