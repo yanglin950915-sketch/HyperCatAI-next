@@ -258,23 +258,28 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
     companion object {
         private const val ACTION_MUSIC_SPECTRUM = "com.hypercat.ai.rear.MUSIC_SPECTRUM"
         private const val EXTRA_MUSIC_SPECTRUM = "music_spectrum_json"
-        // The MAML card is hosted by Xiaomi's rear-screen center, not the theme editor.
-        private const val REAR_SCREEN_HOST_PACKAGE = "com.xiaomi.subscreencenter"
+        // MAML can be hosted by the rear-display service or the theme process,
+        // depending on the HyperOS card entry point. Send only to these two system hosts.
+        private val REAR_SCREEN_HOST_PACKAGES = arrayOf(
+            "com.xiaomi.subscreencenter",
+            "com.android.thememanager"
+        )
     }
     @Volatile private var lastSpectrumBroadcastAt = 0L
     private fun publishSpectrumToRear(values: List<Float>) {
         // MAML's DateTime.Second provider refresh is too slow for an audio visualizer.
-        // BroadcastBinder is registered in com.xiaomi.subscreencenter (the MAML host).
         // Keep updates near the card's 30 fps and always allow the empty/stop event through.
         val now = SystemClock.elapsedRealtime()
         if (values.isNotEmpty() && now - lastSpectrumBroadcastAt < 33L) return
         lastSpectrumBroadcastAt = now
         val payload = org.json.JSONArray(values).toString()
-        val intent = Intent(ACTION_MUSIC_SPECTRUM)
-            .setPackage(REAR_SCREEN_HOST_PACKAGE)
-            .putExtra(EXTRA_MUSIC_SPECTRUM, payload)
-        runCatching { sendBroadcast(intent) }
-            .onFailure { Log.w("HyperCatSpectrum", "Unable to publish spectrum to MAML host", it) }
+        REAR_SCREEN_HOST_PACKAGES.forEach { hostPackage ->
+            val intent = Intent(ACTION_MUSIC_SPECTRUM)
+                .setPackage(hostPackage)
+                .putExtra(EXTRA_MUSIC_SPECTRUM, payload)
+            runCatching { sendBroadcast(intent) }
+                .onFailure { Log.w("HyperCatSpectrum", "Unable to publish spectrum to $hostPackage", it) }
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
