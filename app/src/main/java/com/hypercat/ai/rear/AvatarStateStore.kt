@@ -17,10 +17,11 @@ data class AvatarState(
     val backgroundColor: String = "#080B12"
 )
 
-/** Shared virtual-avatar state for the Agent UI and the Xiaomi rear-screen provider. */
+/** Rear-card state is stored separately from the in-app avatar preferences. */
 object AvatarStateStore {
-    private const val PREFS = "hypercat_avatar"
+    private const val PREFS = "hypercat_rear_avatar_state"
     private const val LEGACY_PREFS = "hypercat_rear_pet"
+    private const val OLD_SHARED_PREFS = "hypercat_avatar"
     private const val KEY_NAME = "avatar_name"
     private const val KEY_ID = "avatar_id"
     private const val KEY_MOOD = "mood"
@@ -35,7 +36,7 @@ object AvatarStateStore {
     val LEGACY_URI: Uri = Uri.parse("content://com.hypercat.ai.rear.provider/pet-state")
 
     private val mutableState = MutableStateFlow(
-        AvatarState("小橘", "sakura", "normal", "你好！我是你的 AI 虚拟形象。", 0L, false)
+        AvatarState("小橘", "haru", "normal", "你好！我是你的 AI 虚拟形象。", 0L, false)
     )
     val state: StateFlow<AvatarState> = mutableState.asStateFlow()
 
@@ -51,16 +52,15 @@ object AvatarStateStore {
         updatedAt: Long? = null
     ) {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val oldShared = context.getSharedPreferences(OLD_SHARED_PREFS, Context.MODE_PRIVATE)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val next = AvatarState(
             avatarName = name.ifBlank { "小橘" }.take(16),
-            avatarId = avatarId.ifBlank { "sakura" }.take(32),
+            avatarId = avatarId.ifBlank { "haru" }.take(32),
             mood = mood.ifBlank { "normal" }.take(24),
             reply = reply.take(240),
-            // Only genuine interaction/reply events advance this timestamp. Presentation-only
-            // updates must preserve it so observers never replay an old reply as a new event.
             updatedAt = updatedAt ?: System.currentTimeMillis(),
-            enabled = enabled ?: prefs.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false)),
+            enabled = enabled ?: prefs.getBoolean(KEY_ENABLED, oldShared.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false))),
             userText = userText.take(1000),
             backgroundColor = if (backgroundColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) backgroundColor else "#080B12"
         )
@@ -93,15 +93,26 @@ object AvatarStateStore {
     fun read(context: Context): AvatarState {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        val oldShared = context.getSharedPreferences(OLD_SHARED_PREFS, Context.MODE_PRIVATE)
         val result = AvatarState(
-            avatarName = prefs.getString(KEY_NAME, null) ?: legacy.getString("pet_name", "小橘") ?: "小橘",
-            avatarId = prefs.getString(KEY_ID, null) ?: legacy.getString("pet_emoji", "sakura") ?: "sakura",
-            mood = prefs.getString(KEY_MOOD, null) ?: legacy.getString(KEY_MOOD, "normal") ?: "normal",
-            reply = prefs.getString(KEY_REPLY, null) ?: legacy.getString(KEY_REPLY, "你好！我是你的 AI 虚拟形象。") ?: "",
-            updatedAt = prefs.getLong(KEY_UPDATED, legacy.getLong(KEY_UPDATED, 0L)),
-            enabled = prefs.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false)),
-            userText = prefs.getString(KEY_USER_TEXT, legacy.getString(KEY_USER_TEXT, "")) ?: "",
-            backgroundColor = prefs.getString(KEY_BACKGROUND, legacy.getString(KEY_BACKGROUND, "#080B12")) ?: "#080B12"
+            avatarName = prefs.getString(KEY_NAME, null)
+                ?: oldShared.getString("rear_avatar_name", null)
+                ?: "小橘",
+            avatarId = prefs.getString(KEY_ID, null)
+                ?: oldShared.getString("rear_avatar_id", null)
+                ?: "haru",
+            mood = prefs.getString(KEY_MOOD, null)
+                ?: oldShared.getString("rear_mood", null)
+                ?: legacy.getString(KEY_MOOD, "normal")
+                ?: "normal",
+            reply = prefs.getString(KEY_REPLY, null)
+                ?: oldShared.getString("rear_reply", null)
+                ?: legacy.getString(KEY_REPLY, "你好！我是你的 AI 虚拟形象。")
+                ?: "",
+            updatedAt = prefs.getLong(KEY_UPDATED, oldShared.getLong("rear_updated_at", legacy.getLong(KEY_UPDATED, 0L))),
+            enabled = prefs.getBoolean(KEY_ENABLED, oldShared.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false))),
+            userText = prefs.getString(KEY_USER_TEXT, oldShared.getString("rear_user_text", legacy.getString(KEY_USER_TEXT, ""))) ?: "",
+            backgroundColor = prefs.getString(KEY_BACKGROUND, oldShared.getString("rear_background_color", oldShared.getString(KEY_BACKGROUND, "#080B12"))) ?: "#080B12"
         )
         mutableState.value = result
         return result
