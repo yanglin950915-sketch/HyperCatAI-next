@@ -27,6 +27,10 @@ jobs:
           assert webview is not None, "MAML WebView element missing"
           assert webview.attrib.get("local") == "true", "WebView must load local assets"
           assert webview.attrib.get("cachePage") == "false", "rear WebView must not retain stale avatar page cache"
+          assert "AVATAR_INTERACTION" not in manifest.read_text(encoding="utf-8") and 'action="avatar_touch"' not in manifest.read_text(encoding="utf-8"), "rear MAML must not dispatch avatar gestures to Agent"
+          assert "RearAgentInteraction" not in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "main UI must not depend on rear Agent dispatcher"
+          assert "window.__setAgentJson" not in Path("rearscreen/web/live2d/render.html").read_text(encoding="utf-8") and "NATIVE.onGesture" not in Path("rearscreen/web/live2d/render.html").read_text(encoding="utf-8"), "rear renderer must not bridge Agent state or gestures"
+          assert "AvatarWorkshopPage" not in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8") and not Path("app/src/main/java/com/hypercat/ai/avatar/AvatarWorkshopPage.kt").exists(), "avatar workshop must be removed"
           assert "backgroundColor" in Path("rearscreen/web/live2d/render.html").read_text(encoding="utf-8"), "rear card background setting support missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
