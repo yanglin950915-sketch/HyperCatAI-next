@@ -177,6 +177,22 @@ object AvatarDeviceStateStore : SensorEventListener {
         }
     }
 
+    /**
+     * Some players produce output audio without publishing a MediaSession.
+     * In that case keep the output-mix Visualizer's FFT samples alive while
+     * clearing only track metadata; setMusic(false) intentionally clears FFT
+     * for a real stop and must not be used for this metadata-only condition.
+     */
+    fun setMusicMetadataUnavailable() {
+        mutable.value = mutable.value.copy(
+            music = false,
+            track = "",
+            artist = "",
+            lyrics = "",
+            currentLyric = ""
+        )
+    }
+
     fun setMusicLevel(level: Float) { mutable.value = mutable.value.copy(musicBeat = level.coerceIn(0f, 1f)) }
     fun setMusicSpectrum(values: List<Float>) { mutable.value = mutable.value.copy(musicSpectrum = values.take(40).map { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }) }
 
@@ -252,7 +268,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             if (controller == null) {
                 // Output-mix FFT does not depend on a MediaSession. Keep capture
                 // alive so apps with limited media metadata still animate the card.
-                AvatarDeviceStateStore.setMusic(false)
+                AvatarDeviceStateStore.setMusicMetadataUnavailable()
                 startMusicVisualizer()
                 return
             }
