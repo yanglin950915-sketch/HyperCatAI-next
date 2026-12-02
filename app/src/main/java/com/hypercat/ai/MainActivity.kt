@@ -289,6 +289,9 @@ private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Co
 private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
+// Reuse one compiled parser for every chat rendering and selection operation.
+private val ChatCodeBlockPattern = Regex("(?s)\\x60\\x60\\x60([^\\n]*)\\n(.*?)\\x60\\x60\\x60")
+
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -2595,8 +2598,7 @@ private fun HyperCatApp() {
 @Composable
 private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: androidx.compose.ui.platform.ClipboardManager) {
     val fence = "```"
-    val codePattern = Regex("(?s)" + fence + "([^\\n]*)\\n(.*?)" + fence)
-    val matches = codePattern.findAll(text).toList()
+    val matches = remember(text) { ChatCodeBlockPattern.findAll(text).toList() }
     if (matches.isEmpty()) {
         Text(text, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
         return
@@ -2681,9 +2683,8 @@ private fun SelectableMarkdownMessage(
 
 private fun buildSelectableMarkdown(source: String, textColor: Color): android.text.SpannableStringBuilder {
     val result = android.text.SpannableStringBuilder()
-    val codePattern = Regex("(?s)\\x60\\x60\\x60([^\\n]*)\\n(.*?)\\x60\\x60\\x60")
     var cursor = 0
-    codePattern.findAll(source).forEach { match ->
+    ChatCodeBlockPattern.findAll(source).forEach { match ->
         if (match.range.first > cursor) result.append(source.substring(cursor, match.range.first))
         val code = match.groupValues[2].trimEnd()
         val start = result.length
@@ -4398,9 +4399,9 @@ private fun ChatPage(
             }
             if (activeMessageSelectionIndex >= 0 && selectedMessageText.isNotBlank()) {
                 val selectedMessageCodeBlocks = remember(activeMessageSelectionIndex, messages) {
-                    Regex("(?s)\\x60\\x60\\x60[^\\n]*\\n(.*?)\\x60\\x60\\x60")
+                    ChatCodeBlockPattern
                         .findAll(messages.getOrNull(activeMessageSelectionIndex)?.text.orEmpty())
-                        .map { it.groupValues[1].trimEnd() }
+                        .map { it.groupValues[2].trimEnd() }
                         .filter { it.isNotBlank() }
                         .toList()
                 }
