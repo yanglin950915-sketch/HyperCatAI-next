@@ -13,11 +13,32 @@
   <FontSize name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67"/>
   <FontSize name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
-  <!-- Continuous HSV controls: 0-360 hue, 0-100 saturation and brightness. -->
-  <FontSize name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="200"/>
-  <FontSize name="spectrumSaturation" displayTitle="频谱饱和度" from="0" to="100" default="60"/>
-  <FontSize name="spectrumValue" displayTitle="频谱亮度" from="0" to="100" default="100"/>
-  <FontSize name="cardBackgroundHue" displayTitle="卡片背景色相" from="0" to="360" default="220"/>
-  <FontSize name="cardBackgroundSaturation" displayTitle="卡片背景饱和度" from="0" to="100" default="56"/>
-  <FontSize name="cardBackgroundValue" displayTitle="卡片背景亮度" from="0" to="100" default="7"/>
+  <Color name="spectrumColor" displayTitle="频谱颜色">
+    <item>#66CCFF</item>
+    <item>#FFFFFF</item>
+    <item>#00E5FF</item>
+    <item>#00E676</item>
+    <item>#AEEA00</item>
+    <item>#FFEA00</item>
+    <item>#FF9100</item>
+    <item>#FF5252</item>
+    <item>#FF4081</item>
+    <item>#E040FB</item>
+    <item>#7C4DFF</item>
+    <item>#448AFF</item>
+  </Color>
+  <Color name="cardBackgroundColor" displayTitle="卡片背景颜色">
+    <item>#080B12</item>
+    <item>#000000</item>
+    <item>#101820</item>
+    <item>#172554</item>
+    <item>#1E1B4B</item>
+    <item>#312E81</item>
+    <item>#164E63</item>
+    <item>#064E3B</item>
+    <item>#3F1D2E</item>
+    <item>#451A03</item>
+    <item>#292524</item>
+    <item>#374151</item>
+  </Color>
 </WidgetConfig>
