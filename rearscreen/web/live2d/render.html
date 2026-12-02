@@ -110,6 +110,10 @@
     if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
     if (/^#[0-9a-fA-F]{8}$/.test(raw)) return ('#' + raw.slice(-6)).toUpperCase();
     if (/^0x[0-9a-fA-F]{6,8}$/.test(raw)) return ('#' + raw.slice(-6)).toUpperCase();
+    if (/^-?\\d+$/.test(raw)) {
+      var numeric = Number(raw);
+      if (isFinite(numeric)) return '#' + (numeric >>> 0).toString(16).toUpperCase().slice(-6).padStart(6, '0');
+    }
     if (typeof value === 'number' && isFinite(value)) {
       var hex = (Math.round(value) >>> 0).toString(16).toUpperCase();
       return '#' + hex.slice(-6).padStart(6, '0');
@@ -796,6 +800,24 @@
       applyRearSettings();
     }
   };
+  // MAML commands target the outer web/index.html page. Forward its settings,
+  // provider snapshot and AOD state across the iframe boundary to this renderer.
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+    var message = event.data;
+    try {
+      if (message.type === 'hypercat-card-config' && Array.isArray(message.args)) {
+        window.__setCardConfig.apply(null, message.args);
+      } else if (message.type === 'hypercat-device-state' && message.state) {
+        applyDeviceState(message.state);
+      } else if (message.type === 'hypercat-agent-state' && message.state) {
+        var state = message.state;
+        applyAgentState(state.name, state.avatar, state.mood, state.reply, null);
+      } else if (message.type === 'hypercat-aod') {
+        window.__setAod(message.value);
+      }
+    } catch (error) { log('Rear iframe bridge error', String(error)); }
+  });
   window.__debugSize = function () {
     return [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, location.href].join(' ');
   };
