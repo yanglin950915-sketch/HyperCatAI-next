@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 206
-        versionName = "0.9.187"
-    // 0.9.187 rear-card repair: HSV controls and output-mix FFT independent of media metadata.
+        versionCode = 207
+        versionName = "0.9.188"
+    // 0.9.188 rear-card repair: bind WidgetConfig variables without shadow declarations; use 904px panel geometry.
     }
     signingConfigs {
         create("stable") {
