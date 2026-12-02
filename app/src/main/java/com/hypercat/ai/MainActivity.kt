@@ -2656,19 +2656,10 @@ private fun SelectableMarkdownMessage(
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
                 setText(buildSelectableMarkdown(text, textColor), android.widget.TextView.BufferType.SPANNABLE)
-                // Enter selection mode immediately: select the message initially so Android
-                // displays its native selection handles and contextual toolbar without an
-                // extra tap. The user can then drag either handle to refine the range.
+                // Let Android start selection at the long-pressed word/range.
+                // Never preselect the whole message; users can drag the handles freely.
+                isFocusable = true
                 isFocusableInTouchMode = true
-                post {
-                    requestFocus()
-                    // Use the TextView's actual Spannable buffer. The composable's
-                    // `text` parameter is a String and must never be cast to Spannable.
-                    val selectableText = this.text
-                    if (selectableText is android.text.Spannable && selectableText.isNotEmpty()) {
-                        android.text.Selection.setSelection(selectableText, 0, selectableText.length)
-                    }
-                }
             }
         },
         update = { view ->
