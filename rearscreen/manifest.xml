@@ -10,6 +10,19 @@
             <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
         </Trigger>
     </Var>
+    <Var name="deviceStateUri" type="string" expression="'content://com.hypercat.ai.rear.provider/device-state'" const="true"/>
+    <Var name="deviceStateJson" type="string" expression="'{}'"/>
+    <Var name="deviceStateTick" expression="#second">
+        <Trigger><BinderCommand name="deviceStateBinder" command="refresh"/></Trigger>
+    </Var>
+    <VariableBinders>
+        <ContentProviderBinder name="deviceStateBinder" uriExp="@deviceStateUri" columns="result">
+            <Variable name="deviceStateJson" column="result" type="string"/>
+            <Trigger>
+                <WebViewCommand target="wv" command="runjs" params="'__setDeviceJson('+@deviceStateJson+')'" delay="160"/>
+            </Trigger>
+        </ContentProviderBinder>
+    </VariableBinders>
     <!-- Match rearscreen(12).zip: let MAML report playback state directly. -->
     <MusicControl name="music_control" autoShow="false" autoRefresh="true" x="0" y="0"/>
     <Var name="music_state" type="number" expression="#music_control.music_state"/>
@@ -83,6 +96,7 @@
         </Trigger>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
+            <BinderCommand name="deviceStateBinder" command="refresh" delay="2100"/>
         </Trigger>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="2200"/>
@@ -92,6 +106,7 @@
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
+            <BinderCommand name="deviceStateBinder" command="refresh" delay="250"/>
         </Trigger>
         <Trigger action="pause,enterAod">
             <WebViewCommand target="wv" command="runjs" params="'__setAod(1)'"/>
