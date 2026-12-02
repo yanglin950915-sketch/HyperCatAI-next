@@ -256,6 +256,7 @@ object AvatarDeviceStateStore : SensorEventListener {
 class AvatarMediaNotificationListener : NotificationListenerService() {
     private val handler = Handler(Looper.getMainLooper())
     private var musicVisualizer: Visualizer? = null
+    @Volatile private var lastFftAt = 0L
     private val poll = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1200L) }
     }
@@ -313,8 +314,15 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                             energy += normalized * normalized
                         }
                         AvatarDeviceStateStore.setMusicLevel((kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat())
+                        // Some OEM audio HALs deliver waveform callbacks but omit FFT callbacks.
+                        // Derive a real frequency spectrum from the captured playback waveform
+                        // in that case, rather than leaving the rear-card bars permanently empty.
+                        if (SystemClock.elapsedRealtime() - lastFftAt > 1200L) {
+                            AvatarDeviceStateStore.setMusicSpectrum(spectrumFromWaveform(waveform))
+                        }
                     }
                     override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
+                        lastFftAt = SystemClock.elapsedRealtime()
                         val maxBin = fft.size / 2 - 1
                         if (maxBin < 2) return
                         val bands = ArrayList<Float>(40)
@@ -344,6 +352,39 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             Log.e("HyperCatSpectrum", "Visualizer/FFT initialization failed", error)
         }
     }
+    /**
+     * Fallback spectrum calculation for ROMs that provide waveform capture but
+     * suppress the Visualizer FFT callback. This is a windowed DFT over the
+     * actual playback waveform, not an invented beat animation.
+     */
+    private fun spectrumFromWaveform(waveform: ByteArray): List<Float> {
+        val size = minOf(waveform.size, 512)
+        if (size < 64) return emptyList()
+        val samples = DoubleArray(size) { index ->
+            val sourceIndex = index * waveform.size / size
+            val value = ((waveform[sourceIndex].toInt() and 0xFF) - 128) / 128.0
+            value * (0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * index / (size - 1)))
+        }
+        val maxBin = size / 2
+        val maxLog = kotlin.math.ln(maxBin.toDouble())
+        return List(40) { band ->
+            val start = maxOf(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
+            val end = minOf(maxBin + 1, maxOf(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
+            var peak = 0.0
+            for (bin in start until end) {
+                var real = 0.0
+                var imaginary = 0.0
+                for (sampleIndex in samples.indices) {
+                    val angle = 2.0 * Math.PI * bin * sampleIndex / size
+                    real += samples[sampleIndex] * kotlin.math.cos(angle)
+                    imaginary -= samples[sampleIndex] * kotlin.math.sin(angle)
+                }
+                peak = maxOf(peak, kotlin.math.hypot(real, imaginary) * 2.0 / size)
+            }
+            (kotlin.math.ln(1.0 + peak * 9.0) / kotlin.math.ln(10.0)).coerceIn(0.0, 1.0).toFloat()
+        }
+    }
+
     private fun stopMusicVisualizer() {
         runCatching { musicVisualizer?.enabled = false }
         runCatching { musicVisualizer?.release() }
