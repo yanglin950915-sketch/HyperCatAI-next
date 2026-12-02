@@ -1,0 +1,33 @@
+name: Inspect rear-screen reference archive
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-rearscreen-reference.yml"
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List and inspect reference files
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          p = "rearscreen(12).zip"
+          with zipfile.ZipFile(p) as z:
+              names = z.namelist()
+              print("=== ARCHIVE FILE LIST ===")
+              for n in names:
+                  print(n)
+              print("=== TEXT FILE CONTENTS ===")
+              total = 0
+              for n in names:
+                  if n.endswith("/") or not n.lower().endswith((".xml",".html",".js",".json",".css",".txt",".md")):
+                      continue
+                  data = z.read(n)
+                  try: text = data.decode("utf-8")
+                  except UnicodeDecodeError: continue
+                  if len(text) > 24000: text = text[:24000] + "\\n...[TRUNCATED]"
+                  if total + len(text) > 90000: break
+                  print("\\n===== " + n + " =====\\n" + text)
+                  total += len(text)
+          PY
