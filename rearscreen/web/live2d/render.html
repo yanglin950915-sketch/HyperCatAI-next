@@ -969,13 +969,6 @@
       }
     } catch (error) { log('Rear iframe bridge error', String(error)); }
   });
-  window.__debugSize = function () {
-    return [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, location.href].join(' ');
-  };
-  window.__setMoodIndex = function (value) {
-    var moods = ['idle','happy','thinking','sleepy','sad','surprised'];
-    applyAgentState(null, null, moods[Math.max(0, Math.min(5, Number(value) || 0))], null);
-  };
   window.addEventListener('unhandledrejection', function (event) {
     fail('unhandled promise: ' + (event.reason && (event.reason.stack || event.reason.message) || event.reason || 'unknown'));
   });
