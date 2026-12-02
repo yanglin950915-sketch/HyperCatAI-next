@@ -1742,8 +1742,9 @@ private fun HyperCatApp() {
         // This effect only mirrors local presentation state. It must never manufacture
         // an interaction event or carry a previous interaction's userText marker forward.
         // Genuine user/rear-screen interactions are written by RearAgentInteractionWorker.
+        // Keep rear-card identity independent from the in-app avatar selection.
         AvatarStateStore.update(
-            context, avatarName, avatarId, avatarMood, avatarReply,
+            context, rearAvatarState.avatarName, rearAvatarState.avatarId, avatarMood, avatarReply,
             userText = "",
             updatedAt = rearAvatarState.updatedAt
         )
