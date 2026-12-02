@@ -266,10 +266,14 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             val controller = manager.getActiveSessions(ComponentName(this, AvatarMediaNotificationListener::class.java))
                 .firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             if (controller == null) {
-                // Output-mix FFT does not depend on a MediaSession. Keep capture
-                // alive so apps with limited media metadata still animate the card.
+                // Apps that do not publish a MediaSession can still be detected
+                // through the system music-active state. Do not create the global
+                // output-mix Visualizer while the output is idle: some vendor
+                // audio HALs initialise session 0 without delivering later FFT
+                // callbacks. Attach on the first active playback poll instead.
                 AvatarDeviceStateStore.setMusicMetadataUnavailable()
-                startMusicVisualizer()
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                if (audioManager.isMusicActive) startMusicVisualizer() else stopMusicVisualizer()
                 return
             }
             val metadata = controller.metadata
@@ -345,12 +349,14 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         runCatching { musicVisualizer?.release() }
         musicVisualizer = null
         AvatarDeviceStateStore.setMusicLevel(0f)
+        AvatarDeviceStateStore.setMusicSpectrum(emptyList())
     }
     override fun onListenerConnected() {
         super.onListenerConnected()
-        startMusicVisualizer()
+        // refresh() decides whether playback is active before attaching session 0.
         handler.removeCallbacks(poll)
-        handler.post(poll)
+        refresh()
+        handler.postDelayed(poll, 1200L)
     }
     override fun onNotificationPosted(s: StatusBarNotification?) { refresh() }
     override fun onNotificationRemoved(s: StatusBarNotification?) { refresh() }
