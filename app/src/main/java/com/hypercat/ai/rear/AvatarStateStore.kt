@@ -40,6 +40,21 @@ object AvatarStateStore {
     )
     val state: StateFlow<AvatarState> = mutableState.asStateFlow()
 
+    private fun storedUserText(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.contains(KEY_USER_TEXT)) return prefs.getString(KEY_USER_TEXT, "").orEmpty()
+        val old = context.getSharedPreferences(OLD_SHARED_PREFS, Context.MODE_PRIVATE)
+        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        return old.getString("rear_user_text", legacy.getString(KEY_USER_TEXT, "")) ?: ""
+    }
+
+    private fun storedBackgroundColor(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.contains(KEY_BACKGROUND)) return prefs.getString(KEY_BACKGROUND, "#080B12") ?: "#080B12"
+        val old = context.getSharedPreferences(OLD_SHARED_PREFS, Context.MODE_PRIVATE)
+        return old.getString("rear_background_color", old.getString(KEY_BACKGROUND, "#080B12")) ?: "#080B12"
+    }
+
     fun update(
         context: Context,
         name: String,
@@ -47,8 +62,8 @@ object AvatarStateStore {
         mood: String,
         reply: String,
         enabled: Boolean? = null,
-        userText: String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_USER_TEXT, "").orEmpty(),
-        backgroundColor: String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BACKGROUND, "#080B12").orEmpty(),
+        userText: String = storedUserText(context),
+        backgroundColor: String = storedBackgroundColor(context),
         updatedAt: Long? = null
     ) {
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
