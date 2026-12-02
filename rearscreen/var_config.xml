@@ -13,14 +13,11 @@
   <SeekBar name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67" group="1" uiType="1"/>
   <SeekBar name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43" group="1" uiType="1"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
-  <Color name="spectrumColor" displayTitle="【音乐频谱】频谱颜色" default="#66CCFF" index="0">
-    <item>#66CCFF</item><item>#00E5FF</item><item>#7C4DFF</item><item>#00E676</item>
-    <item>#FFB300</item><item>#FF4081</item><item>#FFFFFF</item><item>#FF5252</item>
-  </Color>
-  <Color name="cardBackgroundColor" displayTitle="【卡片背景】背景颜色" default="#080B12" index="0">
-    <item>#080B12</item><item>#101522</item><item>#171717</item><item>#202A44</item>
-    <item>#0B2530</item><item>#182B21</item><item>#302018</item><item>#321D35</item>
-    <item>#3A1B25</item><item>#243447</item><item>#000000</item><item>#FFFFFF</item>
-    <item>#0F3460</item><item>#533483</item><item>#2C3333</item><item>#395B64</item>
-  </Color>
+  <!-- Continuous HSV controls: 0-360 hue, 0-100 saturation and brightness. -->
+  <SeekBar name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="195" group="1" uiType="1"/>
+  <SeekBar name="spectrumSaturation" displayTitle="频谱饱和度" from="0" to="100" default="60" group="1" uiType="1"/>
+  <SeekBar name="spectrumValue" displayTitle="频谱亮度" from="0" to="100" default="100" group="1" uiType="1"/>
+  <SeekBar name="cardBackgroundHue" displayTitle="卡片背景色相" from="0" to="360" default="220" group="1" uiType="1"/>
+  <SeekBar name="cardBackgroundSaturation" displayTitle="卡片背景饱和度" from="0" to="100" default="56" group="1" uiType="1"/>
+  <SeekBar name="cardBackgroundValue" displayTitle="卡片背景亮度" from="0" to="100" default="7" group="1" uiType="1"/>
 </WidgetConfig>
