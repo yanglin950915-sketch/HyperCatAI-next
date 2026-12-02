@@ -1316,6 +1316,8 @@ private fun HyperCatApp() {
         }
     }
     val initialRearState = remember { AvatarStateStore.read(context) }
+    // Main-screen avatar identity is persisted independently; never seed it from rear-card state.
+    val initialMainAvatarPrefs = remember { context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE) }
     val rearAvatarState by AvatarStateStore.state.collectAsState()
     var page by remember { mutableStateOf(Page.CHAT) }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1345,8 +1347,8 @@ private fun HyperCatApp() {
     var ttsVoice by remember { mutableStateOf("alloy") }
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    var avatarName by remember { mutableStateOf(initialRearState.avatarName) }
-    var avatarId by remember { mutableStateOf(initialRearState.avatarId.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$")) } ?: "haru") }
+    var avatarName by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_name", "小橘")?.takeIf { it.isNotBlank() } ?: "小橘") }
+    var avatarId by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_id", "haru")?.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$")) } ?: "haru") }
     var avatarMood by remember { mutableStateOf(initialRearState.mood) }
     var avatarReply by remember { mutableStateOf(initialRearState.reply) }
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
