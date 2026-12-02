@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 218
-        versionName = "0.9.199"
-    // 0.9.199 remove rear projection and avatar creation workshop.
+        versionCode = 219
+        versionName = "0.9.200"
+    // 0.9.200 improve chat selection, code copying and recomposition efficiency.
     }
     signingConfigs {
         create("stable") {
