@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 220
-        versionName = "0.9.201"
-    // 0.9.200 improve chat selection, code copying and recomposition efficiency.
+        versionCode = 221
+        versionName = "0.9.202"
+    // 0.9.202 fixes multi-block code parsing and native text selection.
     }
     signingConfigs {
         create("stable") {
