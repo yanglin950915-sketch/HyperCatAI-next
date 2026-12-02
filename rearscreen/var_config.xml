@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<WidgetConfig version="1" des="妙享背屏卡片显示与布局设置">
+<WidgetConfig version="1" name="HyperCat AI 妙享背屏" author="HyperCat AI" description="妙享背屏卡片显示与布局设置" des="妙享背屏卡片显示与布局设置">
   <OnOff name="showWeather" default="1" displayTitle="显示天气"/>
   <FontSize name="weatherSize" displayTitle="天气文字大小" from="10" to="30" default="16"/>
   <FontSize name="weatherX" displayTitle="天气横向位置" from="35" to="70" default="67"/>
