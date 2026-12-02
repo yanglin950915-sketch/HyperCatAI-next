@@ -117,16 +117,16 @@ object AvatarStateStore {
                 ?: oldShared.getString("rear_avatar_id", null)
                 ?: "haru",
             mood = prefs.getString(KEY_MOOD, null)
-                ?: oldShared.getString("rear_mood", null)
+                ?: oldShared.getString("rear_mood", oldShared.getString(KEY_MOOD, null))
                 ?: legacy.getString(KEY_MOOD, "normal")
                 ?: "normal",
             reply = prefs.getString(KEY_REPLY, null)
-                ?: oldShared.getString("rear_reply", null)
+                ?: oldShared.getString("rear_reply", oldShared.getString(KEY_REPLY, null))
                 ?: legacy.getString(KEY_REPLY, "你好！我是你的 AI 虚拟形象。")
                 ?: "",
-            updatedAt = prefs.getLong(KEY_UPDATED, oldShared.getLong("rear_updated_at", legacy.getLong(KEY_UPDATED, 0L))),
+            updatedAt = prefs.getLong(KEY_UPDATED, oldShared.getLong("rear_updated_at", oldShared.getLong(KEY_UPDATED, legacy.getLong(KEY_UPDATED, 0L)))),
             enabled = prefs.getBoolean(KEY_ENABLED, oldShared.getBoolean(KEY_ENABLED, legacy.getBoolean("rear_pet_enabled", false))),
-            userText = prefs.getString(KEY_USER_TEXT, oldShared.getString("rear_user_text", legacy.getString(KEY_USER_TEXT, ""))) ?: "",
+            userText = prefs.getString(KEY_USER_TEXT, oldShared.getString("rear_user_text", oldShared.getString(KEY_USER_TEXT, legacy.getString(KEY_USER_TEXT, "")))) ?: "",
             backgroundColor = prefs.getString(KEY_BACKGROUND, oldShared.getString("rear_background_color", oldShared.getString(KEY_BACKGROUND, "#080B12"))) ?: "#080B12"
         )
         mutableState.value = result
