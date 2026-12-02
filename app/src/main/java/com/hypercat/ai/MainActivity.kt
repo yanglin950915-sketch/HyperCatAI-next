@@ -1307,7 +1307,7 @@ private fun HyperCatApp() {
             activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
         }
     }
-    // The rear-card FFT uses Android's Visualizer API, which requires the runtime
+    // The in-app music spectrum uses Android's Visualizer API, which requires the runtime
     // RECORD_AUDIO grant even though the app never records or uploads microphone audio.
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE)
