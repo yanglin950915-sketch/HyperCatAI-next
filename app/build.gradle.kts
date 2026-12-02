@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 207
-        versionName = "0.9.188"
-    // 0.9.188 rear-card repair: bind WidgetConfig variables without shadow declarations; use 904px panel geometry.
+        versionCode = 208
+        versionName = "0.9.189"
+    // 0.9.189 rear-card repair: restore direct per-second MAML-to-WebView settings sync.
     }
     signingConfigs {
         create("stable") {
