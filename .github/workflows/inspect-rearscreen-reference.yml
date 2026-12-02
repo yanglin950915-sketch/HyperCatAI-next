@@ -16,7 +16,7 @@ jobs:
               ET.parse(path)
               print("XML OK:", path)
           html = open("rearscreen/web/live2d/render.html", encoding="utf-8").read()
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S)
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S)
           assert scripts and scripts[-1].strip(), "No inline renderer script found"
           open("/tmp/rear-render.js", "w", encoding="utf-8").write(scripts[-1])
           print("Extracted renderer JS:", len(scripts[-1]), "characters")
