@@ -184,7 +184,7 @@ android {
         targetSdk = 35
         versionCode = 218
         versionName = "0.9.199"
-    // 0.9.199 remove rear projection, Shizuku deployment and avatar creation workshop.
+    // 0.9.199 remove rear projection and avatar creation workshop.
     }
     signingConfigs {
         create("stable") {
