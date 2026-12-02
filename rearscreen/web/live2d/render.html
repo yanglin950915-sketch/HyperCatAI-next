@@ -170,7 +170,7 @@
   function cardOptionEnabled(value) {
     return value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
   }
-  window.__setCardConfig = function(showWeather, weatherSize, weatherX, weatherY, showSteps, stepsSize, stepsX, stepsY, showBattery, batterySize, batteryX, batteryY, showSpectrum, spectrumHue, spectrumSaturation, spectrumValue, backgroundHue, backgroundSaturation, backgroundValue) {
+  window.__setCardConfig = function(showWeather, weatherSize, weatherX, weatherY, showSteps, stepsSize, stepsX, stepsY, showBattery, batterySize, batteryX, batteryY, showSpectrum, spectrumColor, backgroundColor) {
     rearSettings.weather.visible = cardOptionEnabled(showWeather);
     rearSettings.weather.size = Number(weatherSize) || REAR_DEFAULTS.weather.size; rearSettings.weather.x = Number(weatherX) || REAR_DEFAULTS.weather.x; rearSettings.weather.y = Number(weatherY) || REAR_DEFAULTS.weather.y;
     rearSettings.steps.visible = cardOptionEnabled(showSteps);
@@ -178,8 +178,8 @@
     rearSettings.battery.visible = cardOptionEnabled(showBattery);
     rearSettings.battery.size = Number(batterySize) || REAR_DEFAULTS.battery.size; rearSettings.battery.x = Number(batteryX) || REAR_DEFAULTS.battery.x; rearSettings.battery.y = Number(batteryY) || REAR_DEFAULTS.battery.y;
     rearSettings.spectrum.visible = cardOptionEnabled(showSpectrum);
-    rearSettings.spectrum.color = hsvToHex(spectrumHue, spectrumSaturation, spectrumValue, REAR_DEFAULTS.spectrum.color);
-    rearSettings.backgroundColor = hsvToHex(backgroundHue, backgroundSaturation, backgroundValue, REAR_DEFAULTS.backgroundColor);
+    rearSettings.spectrum.color = normalizeCardColor(spectrumColor, REAR_DEFAULTS.spectrum.color);
+    rearSettings.backgroundColor = normalizeCardColor(backgroundColor, REAR_DEFAULTS.backgroundColor);
     applyRearSettings();
     drawRearSpectrum();
   };
