@@ -270,9 +270,14 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
     }
     private fun startMusicVisualizer() {
         if (musicVisualizer != null) return
-        // Visualizer(0) captures the playback output mix, not microphone input.
-        // Android requires MODIFY_AUDIO_SETTINGS for the output-mix session;
-        // RECORD_AUDIO is unrelated and must not block music spectrum capture.
+        // Android's Visualizer requires RECORD_AUDIO for privacy protection even
+        // when it visualizes playback rather than recording microphone input.
+        // Session 0 additionally requires MODIFY_AUDIO_SETTINGS.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            AvatarDeviceStateStore.setMusicSpectrum(emptyList())
+            Log.w("HyperCatSpectrum", "FFT capture skipped: RECORD_AUDIO runtime permission is not granted")
+            return
+        }
         runCatching {
             Visualizer(0).apply {
                 captureSize = Visualizer.getCaptureSizeRange()[1]
