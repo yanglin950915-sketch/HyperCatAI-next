@@ -184,6 +184,7 @@ android {
         targetSdk = 35
         versionCode = 206
         versionName = "0.9.187"
+    // Rear-card HSV controls and FFT permission fix are bundled from MAML assets.
     }
     signingConfigs {
         create("stable") {
