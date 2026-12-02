@@ -2635,6 +2635,11 @@ private fun SelectableMarkdownMessage(
     onSelectionChanged: (String) -> Unit
 ) {
     val currentCallback by rememberUpdatedState(onSelectionChanged)
+    // Rebuild styled selectable text only when the message or theme changes,
+    // not on unrelated chat-state recompositions.
+    val selectableText = remember(text, textColor, appDarkState) {
+        buildSelectableMarkdown(text, textColor)
+    }
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
         factory = { context ->
@@ -2653,9 +2658,11 @@ private fun SelectableMarkdownMessage(
                 setLineSpacing(0f, 1.35f)
                 includeFontPadding = true
                 setTextIsSelectable(true)
+                // Make the selected range clearly visible on both light and dark bubbles.
+                highlightColor = android.graphics.Color.argb(150, 48, 132, 255)
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
-                setText(buildSelectableMarkdown(text, textColor), android.widget.TextView.BufferType.SPANNABLE)
+                setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
                 // Let Android start selection at the long-pressed word/range.
                 // Never preselect the whole message; users can drag the handles freely.
                 isFocusable = true
@@ -2665,9 +2672,8 @@ private fun SelectableMarkdownMessage(
         update = { view ->
             view.selectionCallback = currentCallback
             view.setTextColor(textColor.toArgb())
-            val next = buildSelectableMarkdown(text, textColor)
-            if (view.text.toString() != next.toString()) {
-                view.setText(next, android.widget.TextView.BufferType.SPANNABLE)
+            if (view.text.toString() != selectableText.toString()) {
+                view.setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
             }
         }
     )
@@ -4404,8 +4410,12 @@ private fun ChatPage(
                             Text(selectedMessageText.replace("\\n", " ").take(96), color = MainText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
                             IconButton(onClick = { activeMessageSelectionIndex = -1; selectedMessageText = "" }, modifier = Modifier.size(30.dp)) { Text("×", color = Muted, fontSize = 20.sp) }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            HyperCatOutlineButton(onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("复制", fontSize = 12.sp) }
+                        // Wrap actions onto multiple lines; a horizontal Row clipped
+                        // later code-copy actions on narrow phone screens.
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             HyperCatOutlineButton(onClick = {
                                 val spoken = speechText(selectedMessageText)
                                 val profile = selectedTtsProfile
