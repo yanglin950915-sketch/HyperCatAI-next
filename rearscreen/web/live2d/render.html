@@ -906,6 +906,15 @@
   function rearSpectrumFrame(){drawRearSpectrum();if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);}
   if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);
   setupRearColorPicker();
+  // Initialize rear-card layers immediately. Do not wait for the first MAML
+  // WidgetConfig tick/provider refresh: some Xiaomi card hosts deliver those
+  // callbacks only after the WebView has already completed its first frame.
+  // Without this, #rear-spectrum keeps its CSS display:none and music bars
+  // remain invisible even though the FFT state is arriving correctly.
+  if (IS_REAR_DISPLAY) {
+    applyRearSettings();
+    drawRearSpectrum();
+  }
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
     try {
