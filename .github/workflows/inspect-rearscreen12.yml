@@ -1,0 +1,31 @@
+name: Inspect rearscreen12 reference
+on:
+  push:
+    branches:
+      - fix/rear-spectrum-minimal-rearscreen12
+    paths:
+      - .github/workflows/inspect-rearscreen12.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect reference archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r12"
+          unzip -q "rearscreen(12).zip" -d "$RUNNER_TEMP/r12"
+          echo '===== FILE LIST ====='
+          find "$RUNNER_TEMP/r12" -type f -printf '%P (%s bytes)\\n' | sort
+          echo '===== RELEVANT FILES ====='
+          find "$RUNNER_TEMP/r12" -type f \\( -iname '*.xml' -o -iname '*.html' -o -iname '*.js' -o -iname '*.json' -o -iname '*.css' \\) -print0 |
+            while IFS= read -r -d '' f; do
+              if grep -Eiq 'spectrum|visualizer|music|background|color|频谱|背景|颜色' "$f"; then
+                echo "===== $f ====="
+                sed -n '1,1000p' "$f"
+              fi
+            done
