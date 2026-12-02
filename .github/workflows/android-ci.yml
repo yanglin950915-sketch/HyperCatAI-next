@@ -87,6 +87,12 @@ jobs:
           assert "model-entry.js" in package_builder and "Live2DModelStore.current" in package_builder, "rear package must bundle imported Live2D model"
           assert "onGesture" in (live2d / "render.html").read_text(encoding="utf-8"), "Live2D touch gesture bridge missing"
           assert "Visualizer" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "TTS waveform mouth driver missing"
+          audio_source = Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDeviceState.kt").read_text(encoding="utf-8")
+          assert "Visualizer(0)" in audio_source and "onFftDataCapture" in audio_source, "real output-mix FFT capture missing"
+          assert "RECORD_AUDIO" in audio_source and "MODIFY_AUDIO_SETTINGS" in Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"), "Visualizer permissions missing"
+          assert "com.xiaomi.subscreencenter" in audio_source and "com.android.thememanager" in audio_source, "MAML broadcast host packages missing"
+          assert "MUSIC_SPECTRUM" in manifest.read_text(encoding="utf-8") and "music_spectrum_json" in manifest.read_text(encoding="utf-8"), "MAML live spectrum BroadcastBinder missing"
+          assert "__setMusicSpectrum" in Path("rearscreen/web/live2d/render.html").read_text(encoding="utf-8"), "rear renderer live spectrum receiver missing"
           assert "Live2D Cubism Core" in Path("THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"), "Live2D proprietary license notice missing"
           # Exhaustively scan every tracked text file and path, including README/docs/assets metadata.
           forbidden = "REAR" + "Eye"
