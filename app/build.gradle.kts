@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 211
-        versionName = "0.9.192"
-    // 0.9.192 rear-card repair: waveform-derived FFT fallback + explicit color control labels.
+        versionCode = 212
+        versionName = "0.9.193"
+    // 0.9.193 rear-card repair: reference-style music fallback and in-card HSV color picker.
     }
     signingConfigs {
         create("stable") {
