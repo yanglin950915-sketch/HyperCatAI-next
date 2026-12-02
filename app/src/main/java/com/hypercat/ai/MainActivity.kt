@@ -161,14 +161,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URL
 import android.webkit.URLUtil
 import com.hypercat.ai.rear.AvatarStateStore
-import com.hypercat.ai.rear.RearAgentInteractionDispatcher
+import com.hypercat.ai.avatar.AvatarInteractionDispatcher
 import com.hypercat.ai.rear.RearProjectionController
 import com.hypercat.ai.rear.RearCard
 import com.hypercat.ai.avatar.Live2DModel
 import com.hypercat.ai.avatar.AvatarDeviceStateStore
 import com.hypercat.ai.avatar.AvatarStatusBadges
 import com.hypercat.ai.avatar.Live2DModelStore
-import com.hypercat.ai.avatar.AvatarWorkshopPage
 import com.hypercat.ai.avatar.Live2DView
 import com.hypercat.ai.avatar.Live2DControllerHub
 import com.hypercat.ai.avatar.RealtimeAvatarPhase
@@ -1333,7 +1332,7 @@ private fun HyperCatApp() {
     val initialRearState = remember { AvatarStateStore.read(context) }
     // Main-screen avatar identity is persisted independently; never seed it from rear-card state.
     val initialMainAvatarPrefs = remember { context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE) }
-    val rearAvatarState by AvatarStateStore.state.collectAsState()
+    val avatarInteractionState by AvatarStateStore.state.collectAsState()
     var page by remember { mutableStateOf(Page.CHAT) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -1639,7 +1638,7 @@ private fun HyperCatApp() {
         }
     }
 
-    // Keep the active conversation visible to rear-screen Agent workers.
+    // Keep the active conversation available to main-screen avatar interactions.
     LaunchedEffect(currentSessionTitle) {
         chatPrefs.edit().apply {
             if (currentSessionTitle.isBlank()) remove("current_session_title")
@@ -1691,7 +1690,7 @@ private fun HyperCatApp() {
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
         avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
         avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
-        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "sakura")) ?: "sakura").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$"))) it else "haru" }
+        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "haru")) ?: "haru").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice")) it else "haru" }
         mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
     }
@@ -1711,38 +1710,38 @@ private fun HyperCatApp() {
         }
     }
 
-    LaunchedEffect(rearAvatarState.updatedAt) {
+    LaunchedEffect(avatarInteractionState.updatedAt) {
         val isInitialPersistedSnapshot = !hasObservedRearAvatarSnapshot
         hasObservedRearAvatarSnapshot = true
-        if (rearAvatarState.updatedAt > 0L) {
-            val isAvatarInteractionEvent = rearAvatarState.userText.startsWith("[背屏互动") || rearAvatarState.userText.startsWith("[互动")
+        if (avatarInteractionState.updatedAt > 0L) {
+            val isAvatarInteractionEvent = avatarInteractionState.userText.startsWith("[背屏互动") || avatarInteractionState.userText.startsWith("[互动")
             if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
-                val isRearInteraction = rearAvatarState.userText.startsWith("[背屏互动")
+                val isRearInteraction = avatarInteractionState.userText.startsWith("[背屏互动")
                 ensureInteractionSession(if (isRearInteraction) "背屏互动" else "虚拟形象互动")
             }
-            avatarName = rearAvatarState.avatarName
-            avatarMood = rearAvatarState.mood
+            avatarName = avatarInteractionState.avatarName
+            avatarMood = avatarInteractionState.mood
             val transientRearFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
             val interactionText = when {
-                rearAvatarState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
-                rearAvatarState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
-                rearAvatarState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
-                rearAvatarState.userText.contains("点击思考") -> "你让虚拟形象思考了一下"
-                rearAvatarState.userText.contains("让你休息") -> "你让虚拟形象休息"
-                rearAvatarState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了互动"
-                rearAvatarState.userText.startsWith("[互动") -> "你与虚拟形象进行了互动"
-                else -> rearAvatarState.userText.trim().ifBlank { "你与虚拟形象进行了互动" }
+                avatarInteractionState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
+                avatarInteractionState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
+                avatarInteractionState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
+                avatarInteractionState.userText.contains("点击思考") -> "你让虚拟形象思考了一下"
+                avatarInteractionState.userText.contains("让你休息") -> "你让虚拟形象休息"
+                avatarInteractionState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了互动"
+                avatarInteractionState.userText.startsWith("[互动") -> "你与虚拟形象进行了互动"
+                else -> avatarInteractionState.userText.trim().ifBlank { "你与虚拟形象进行了互动" }
             }
-            avatarReply = rearAvatarState.reply
-            if (isAvatarInteractionEvent && rearAvatarState.reply.isNotBlank() && rearAvatarState.reply !in transientRearFeedback) {
+            avatarReply = avatarInteractionState.reply
+            if (isAvatarInteractionEvent && avatarInteractionState.reply.isNotBlank() && avatarInteractionState.reply !in transientRearFeedback) {
                 // The interaction becomes a normal user/assistant exchange in the active Agent transcript.
                 if (!isInitialPersistedSnapshot) {
                     if (messages.lastOrNull()?.let { it.fromUser && it.text == interactionText } != true) {
                         messages.add(ChatLine(interactionText, fromUser = true))
                     }
-                    messages.add(ChatLine(rearAvatarState.reply, fromUser = false))
-                    avatarInteractionReply = rearAvatarState.reply
-                    avatarInteractionReplyId = rearAvatarState.updatedAt
+                    messages.add(ChatLine(avatarInteractionState.reply, fromUser = false))
+                    avatarInteractionReply = avatarInteractionState.reply
+                    avatarInteractionReplyId = avatarInteractionState.updatedAt
                 }
                 isThinking = false
             }
@@ -1756,12 +1755,12 @@ private fun HyperCatApp() {
     LaunchedEffect(avatarName, avatarId, avatarMood, avatarReply) {
         // This effect only mirrors local presentation state. It must never manufacture
         // an interaction event or carry a previous interaction's userText marker forward.
-        // Genuine user/rear-screen interactions are written by RearAgentInteractionWorker.
+        // Main-screen avatar gesture replies are written by AvatarInteractionWorker.
         // Keep rear-card identity independent from the in-app avatar selection.
         AvatarStateStore.update(
-            context, rearAvatarState.avatarName, rearAvatarState.avatarId, avatarMood, avatarReply,
+            context, avatarInteractionState.avatarName, avatarInteractionState.avatarId, avatarMood, avatarReply,
             userText = "",
-            updatedAt = rearAvatarState.updatedAt
+            updatedAt = avatarInteractionState.updatedAt
         )
     }
 
@@ -1875,7 +1874,7 @@ private fun HyperCatApp() {
                             avatarInteractionReply = ""
                             avatarInteractionReplyId = System.currentTimeMillis()
                         }
-                        RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
+                        AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                     },
                     onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "小橘" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
                     modelProfiles = modelProfiles.toList(), ttsProfiles = ttsProfiles.toList(), activeModel = model.ifBlank { "未选择模型" },
@@ -2265,7 +2264,7 @@ private fun HyperCatApp() {
                                     avatarInteractionReply = ""
                                     avatarInteractionReplyId = System.currentTimeMillis()
                                 }
-                                RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
+                                AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                             },
                             onAvatarNameChange = { value ->
                                 val clean = value.trim().take(16).ifBlank { "小橘" }
@@ -2309,7 +2308,7 @@ private fun HyperCatApp() {
                                      ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                                  }
-                                 RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
+                                 AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
                              rearProjectionStatus = rearProjectionStatus,
                              onAvatarNameChange = { value ->
@@ -2398,7 +2397,7 @@ private fun HyperCatApp() {
                                      ensureInteractionSession("虚拟形象互动")
                             messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
                                  }
-                                 RearAgentInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
+                                 AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
                     rearProjectionStatus = rearProjectionStatus,
                     onAvatarNameChange = { value ->
@@ -5486,7 +5485,7 @@ private fun AvatarSettingsPage(
     val latestBubbleSpeaking by rememberUpdatedState(isSpeaking)
     val latestBubbleAutoRead by rememberUpdatedState(avatarVoiceEnabled)
     val live2dModel by Live2DModelStore.state.collectAsState()
-    val availableModels by Live2DModelStore.modelsState.collectAsState()
+    val availableModels = Live2DModelStore.characters
     LaunchedEffect(Unit) { Live2DModelStore.load(context) }
     val characters = availableModels.map { Triple(it.id, it.displayName, it.personality) }
     var selectedIndex by rememberSaveable(avatarId) { mutableIntStateOf(characters.indexOfFirst { it.first == avatarId }.coerceAtLeast(0)) }
@@ -5617,21 +5616,9 @@ private fun AvatarSettingsPage(
         if (selectedAvatarCategory.isBlank()) {
             SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
             SettingsListGroup {
-                SettingsAction("✦", "AI 创建", "自由搭配虚拟形象，保存后应用到主屏") { selectedAvatarCategory = "AI 创建" }
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
                 SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
-        }
-        if (selectedAvatarCategory == "AI 创建") {
-            AvatarWorkshopPage(
-                modifier = Modifier.fillMaxWidth().height(680.dp),
-                onSelectModel = { model ->
-                    Live2DModelStore.select(context, model.id)
-                    onAvatarIdChange(model.id)
-                    onAvatarNameChange(model.displayName)
-                    Toast.makeText(context, "已将 ${model.displayName} 保存为当前虚拟形象。", Toast.LENGTH_SHORT).show()
-                }
-            )
         }
         if (selectedAvatarCategory == "外观定制") {
             Surface(color = Panel, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
