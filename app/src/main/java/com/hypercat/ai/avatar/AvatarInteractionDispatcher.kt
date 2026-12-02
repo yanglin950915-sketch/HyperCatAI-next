@@ -7,7 +7,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.hypercat.ai.rear.AvatarStateStore
+import com.hypercat.ai.avatar.AvatarInteractionStateStore
 
 /** Main-screen avatar gesture dispatcher; it has no rear-screen or MAML entry point. */
 object AvatarInteractionDispatcher {
@@ -27,7 +27,7 @@ object AvatarInteractionDispatcher {
         val previousAt = prefs.getLong("last_app_interaction_at", 0L)
         if (previousFingerprint == fingerprint && now - previousAt in 0L..1800L) return false
         prefs.edit().putString("last_app_interaction_fingerprint", fingerprint).putLong("last_app_interaction_at", now).commit()
-        val current = AvatarStateStore.read(context)
+        val current = AvatarInteractionStateStore.read(context)
         val mood = when (action) {
             "avatar_thinking", "avatar_voice" -> "thinking"
             "avatar_rest" -> "sleepy"
@@ -42,7 +42,7 @@ object AvatarInteractionDispatcher {
             "avatar_drag" -> "咦？你在带动虚拟形象吗？"
             else -> "收到你的虚拟形象互动啦！"
         }
-        AvatarStateStore.update(context, current.avatarName, current.avatarId, mood, reply, userText = userText)
+        AvatarInteractionStateStore.update(context, current.avatarName, current.avatarId, mood, reply, userText = userText)
         val interactionId = now
         prefs.edit().putLong("active_app_interaction_id", interactionId).commit()
         val request = OneTimeWorkRequestBuilder<AvatarInteractionWorker>()
