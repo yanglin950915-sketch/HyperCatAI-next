@@ -291,7 +291,7 @@ private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Colo
 
 // Reuse one compiled parser for every chat rendering and selection operation.
 // Markdown fenced-code parser: supports backtick/tilde fences, CRLF, and fences longer than 3 chars.
-private val ChatCodeBlockPattern = Regex("(?ms)^[ \\t]*(`{3,}|~{3,})([^\\r\\n]*)\\r?\\n(.*?)^[ \\t]*\\\\1[ \\t]*$")
+private val ChatCodeBlockPattern = Regex("(?ms)^[ \\t]*(`{3,}|~{3,})([^\\r\\n]*)\\r?\\n(.*?)^[ \\t]*\\1[ \\t]*$")
 
 class MainActivity : ComponentActivity() {
 
