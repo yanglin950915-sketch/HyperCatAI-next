@@ -162,9 +162,6 @@ import java.net.URL
 import android.webkit.URLUtil
 import com.hypercat.ai.avatar.AvatarInteractionStateStore
 import com.hypercat.ai.avatar.AvatarInteractionDispatcher
-import com.hypercat.ai.rear.RearCardPreferences
-import com.hypercat.ai.rear.RearProjectionController
-import com.hypercat.ai.rear.RearCard
 import com.hypercat.ai.avatar.Live2DModel
 import com.hypercat.ai.avatar.AvatarDeviceStateStore
 import com.hypercat.ai.avatar.AvatarStatusBadges
@@ -1331,7 +1328,6 @@ private fun HyperCatApp() {
         }
     }
     val initialAvatarState = remember { AvatarInteractionStateStore.read(context) }
-    val initialRearState = remember { RearCardPreferences.read(context) }
     // Main-screen avatar identity is persisted independently; never seed it from rear-card state.
     val initialMainAvatarPrefs = remember { context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE) }
     val avatarInteractionState by AvatarInteractionStateStore.state.collectAsState()
@@ -1370,15 +1366,8 @@ private fun HyperCatApp() {
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
     var avatarInteractionReply by remember { mutableStateOf("") }
     var avatarInteractionReplyId by remember { mutableLongStateOf(0L) }
-    // The first persisted rear-screen snapshot is history, not a fresh interaction.
     var hasObservedAvatarInteractionSnapshot by remember { mutableStateOf(false) }
-    var rearAvatarEnabled by remember { mutableStateOf(initialRearState.enabled) }
     var mainAvatarBackgroundColor by remember { mutableStateOf("#FFE6F0") }
-    var rearProjectionStatus by remember { mutableStateOf("尚未连接背屏") }
-    var rearPickerCards by remember { mutableStateOf<List<RearCard>>(emptyList()) }
-    var rearPickerMode by remember { mutableStateOf("deploy") }
-    var showRearPicker by remember { mutableStateOf(false) }
-    var rearPickerBusy by remember { mutableStateOf(false) }
     var themeMode by remember { mutableStateOf("system") }
     var timeRefresh by remember { mutableIntStateOf(0) }
     var updateStatus by remember { mutableStateOf("尚未检查") }
@@ -1405,29 +1394,6 @@ private fun HyperCatApp() {
         else -> systemDark
     }
     SideEffect { appDarkState = darkNow }
-    fun setRearProjectionEnabled(enabled: Boolean) {
-        if (!enabled) {
-            rearAvatarEnabled = false
-            RearCardPreferences.setEnabled(context, false)
-            rearProjectionStatus = "正在关闭背屏虚拟形象…"
-            scope.launch { rearProjectionStatus = withContext(Dispatchers.IO) { RearProjectionController.hide(context) } }
-            return
-        }
-        val host = context as? ComponentActivity
-        if (host == null) { rearProjectionStatus = "无法获取应用界面上下文，请返回设置页重试"; return }
-        RearProjectionController.requestPermission(host) { granted, message ->
-            if (!granted) { rearProjectionStatus = message; return@requestPermission }
-            scope.launch {
-                rearProjectionStatus = "正在扫描小米 AI 背屏资源…"
-                try {
-                    rearPickerCards = RearProjectionController.scan(context)
-                    rearPickerMode = "deploy"
-                    showRearPicker = true
-                    rearProjectionStatus = "发现 " + rearPickerCards.size + " 个可替换背屏资源，请选择目标"
-                } catch (error: Exception) { rearProjectionStatus = error.message ?: "扫描背屏资源失败"; rearAvatarEnabled = false }
-            }
-        }
-    }
     val messages = remember { mutableStateListOf<ChatLine>() }
     var pendingToolApproval by remember { mutableStateOf<AgentToolApproval?>(null) }
     var pendingAgentPlan by remember { mutableStateOf<AgentTaskPlan?>(null) }
@@ -2229,33 +2195,12 @@ private fun HyperCatApp() {
                                 chatPrefs.edit().putBoolean("avatar_voice_enabled", enabled).apply()
                             },
                             isSpeaking = speakingNow,
-                            rearAvatarEnabled = rearAvatarEnabled,
                             mainAvatarBackgroundColor = mainAvatarBackgroundColor,
                             onMainAvatarBackgroundColorChange = { color ->
                                 mainAvatarBackgroundColor = color
                                 context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE).edit()
                                     .putString("avatar_preview_background_color", color).apply()
                             },
-                            rearProjectionStatus = rearProjectionStatus,
-                            onRearAvatarEnabledChange = { enabled -> setRearProjectionEnabled(enabled) },
-                            onRearAvatarRestore = {
-                                rearAvatarEnabled = false
-
-                                val ids = RearProjectionController.listBackups(context)
-
-                                if (ids.isEmpty()) rearProjectionStatus = "没有找到可恢复的背屏备份"
-
-                                else {
-
-                                    rearPickerCards = ids.map { RearCard(it, it, "backup", "", "备份") }
-
-                                    rearPickerMode = "restore"
-
-                                    showRearPicker = true
-
-                                }
-
-                                },
                             onAvatarInteraction = { action ->
                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                     ensureInteractionSession("虚拟形象互动")
@@ -2283,26 +2228,6 @@ private fun HyperCatApp() {
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                              avatarName = avatarName,
                              avatarMood = avatarMood,
-                             rearAvatarEnabled = rearAvatarEnabled,
-                             onRearAvatarEnabledChange = { enabled -> setRearProjectionEnabled(enabled) },
-                             onRearAvatarRestore = {
-                                 rearAvatarEnabled = false
-
-                                 val ids = RearProjectionController.listBackups(context)
-
-                                 if (ids.isEmpty()) rearProjectionStatus = "没有找到可恢复的背屏备份"
-
-                                 else {
-
-                                     rearPickerCards = ids.map { RearCard(it, it, "backup", "", "备份") }
-
-                                     rearPickerMode = "restore"
-
-                                     showRearPicker = true
-
-                                 }
-
-                                 },
                              onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
@@ -2310,7 +2235,6 @@ private fun HyperCatApp() {
                                  }
                                  AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
-                             rearProjectionStatus = rearProjectionStatus,
                              onAvatarNameChange = { value ->
                                  val clean = value.trim().take(16).ifBlank { "小橘" }
                                  avatarName = clean
@@ -2372,26 +2296,6 @@ private fun HyperCatApp() {
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                     avatarName = avatarName,
                     avatarMood = avatarMood,
-                    rearAvatarEnabled = rearAvatarEnabled,
-                    onRearAvatarEnabledChange = { enabled -> setRearProjectionEnabled(enabled) },
-                    onRearAvatarRestore = {
-                        rearAvatarEnabled = false
-
-                        val ids = RearProjectionController.listBackups(context)
-
-                        if (ids.isEmpty()) rearProjectionStatus = "没有找到可恢复的背屏备份"
-
-                        else {
-
-                            rearPickerCards = ids.map { RearCard(it, it, "backup", "", "备份") }
-
-                            rearPickerMode = "restore"
-
-                            showRearPicker = true
-
-                        }
-
-                        },
                     onAvatarInteraction = { action ->
                                  if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
                                      ensureInteractionSession("虚拟形象互动")
@@ -2399,7 +2303,6 @@ private fun HyperCatApp() {
                                  }
                                  AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
                              },
-                    rearProjectionStatus = rearProjectionStatus,
                     onAvatarNameChange = { value ->
                         val clean = value.trim().take(16).ifBlank { "小橘" }
                         avatarName = clean
@@ -2478,58 +2381,6 @@ private fun HyperCatApp() {
                 dismissButton = { HyperCatTextButton(onClick = { showUpdatePrompt = false }) { Text("稍后") } }
             )
         }
-    if (showRearPicker) HyperCatDialog(
-        onDismissRequest = { if (!rearPickerBusy) showRearPicker = false },
-        title = { Text(if (rearPickerMode == "deploy") "选择要替换的背屏" else "选择要恢复的背屏") },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Text(if (rearPickerMode == "deploy") "请选择要替换的系统背屏卡片。确认后应用会先备份原资源，再替换你选中的卡片。替换完成后，请打开系统「妙享背屏」，找到这张卡片并重新应用。" else "选择此前备份过原始资源的背屏卡片。恢复只影响所选卡片。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                Spacer(Modifier.height(10.dp))
-                if (rearProjectionStatus.isNotBlank() && rearProjectionStatus != "尚未检查") {
-                    Text(rearProjectionStatus, color = if (rearPickerBusy) Cyan else Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
-                }
-                rearPickerCards.sortedByDescending { it.modifiedAt }.forEach { card ->
-                    Surface(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = Panel2, shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(card.name, color = MainText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text(if (card.modifiedAt > 0L) "资源时间：" + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(card.modifiedAt)) else "资源时间：系统未提供", color = Muted, fontSize = 10.sp)
-                            Text("大小：" + android.text.format.Formatter.formatShortFileSize(context, card.sizeBytes) + " · " + card.root + "/" + card.path, color = Muted, fontSize = 9.sp, maxLines = 3)
-                            Text(if (rearPickerMode == "deploy") "确认后备份原资源并替换此卡片" else "确认后恢复此卡片的原始资源", color = Cyan, fontSize = 10.sp)
-                            Spacer(Modifier.height(6.dp))
-                            HyperCatButton(
-                                enabled = !rearPickerBusy,
-                                onClick = {
-                                    rearPickerBusy = true
-                                    rearProjectionStatus = if (rearPickerMode == "deploy") "正在替换「${card.name}」…" else "正在恢复「${card.name}」…"
-                                    scope.launch {
-                                        try {
-                                            rearProjectionStatus = if (rearPickerMode == "deploy") RearProjectionController.deploy(context, card) else RearProjectionController.restore(context, card.cardId)
-                                            rearAvatarEnabled = rearPickerMode == "deploy"
-                                            RearCardPreferences.setEnabled(context, rearAvatarEnabled)
-                                            if (rearPickerMode == "deploy") {
-                                                context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
-                                                    .edit().putString("rear_deployed_card_id", card.cardId).apply()
-                                            }
-                                            showRearPicker = false
-                                            android.widget.Toast.makeText(context, rearProjectionStatus, android.widget.Toast.LENGTH_LONG).show()
-                                        } catch (error: Exception) {
-                                            rearProjectionStatus = error.message ?: "背屏操作失败"
-                                            android.widget.Toast.makeText(context, "操作失败：$rearProjectionStatus", android.widget.Toast.LENGTH_LONG).show()
-                                        } finally { rearPickerBusy = false }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(if (rearPickerMode == "deploy") "替换这张卡片" else "恢复这张卡片") }
-                        }
-                    }
-                }
-                if (rearPickerBusy) { Spacer(Modifier.height(8.dp)); Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("正在处理所选背屏…", color = Muted, fontSize = 11.sp) } }
-            }
-        },
-        confirmButton = { HyperCatTextButton(enabled = !rearPickerBusy, onClick = { showRearPicker = false }) { Text("取消") } }
-    )
-        }
-    }
     if (pendingMemorySuggestions.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { pendingMemorySuggestions = emptyList() },
@@ -4695,7 +4546,7 @@ private fun ChatPage(
                                         Column(Modifier.fillMaxWidth().clickable { drawerSection = "avatar_settings" }) {
                                             Text(avatarName, color = MainText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                             Text(when (avatarMood) { "happy" -> "心情愉快 · 陪伴中"; "thinking" -> "正在思考"; "sad" -> "需要一点安慰"; else -> "在线 · 随时可以聊天" }, color = Muted, fontSize = 11.sp)
-                                            Text("点击头像管理虚拟形象与背屏", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                                            Text("点击头像管理虚拟形象", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                                         }
                                     }
                                 }
@@ -5470,12 +5321,8 @@ private fun AvatarSettingsPage(
     avatarVoiceEnabled: Boolean,
     onAvatarVoiceEnabledChange: (Boolean) -> Unit,
     isSpeaking: Boolean,
-    rearAvatarEnabled: Boolean,
     mainAvatarBackgroundColor: String,
     onMainAvatarBackgroundColorChange: (String) -> Unit,
-    rearProjectionStatus: String,
-    onRearAvatarEnabledChange: (Boolean) -> Unit,
-    onRearAvatarRestore: () -> Unit,
     onAvatarInteraction: (String) -> Unit,
     onAvatarNameChange: (String) -> Unit
 ) {
@@ -5506,7 +5353,7 @@ private fun AvatarSettingsPage(
             SettingsSectionHeader("形象与资料", "角色预览、角色选择与资料编辑")
         } else {
             Text(
-                if (selectedAvatarCategory == "外观定制") "调整主屏角色的显示效果" else "管理背屏投放与同步状态",
+                "调整主屏角色的显示效果",
                 color = Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 5.dp, bottom = 12.dp)
             )
@@ -5614,10 +5461,9 @@ private fun AvatarSettingsPage(
         }
         }
         if (selectedAvatarCategory.isBlank()) {
-            SettingsSectionHeader("更多设置", "外观与背屏功能单独管理")
+            SettingsSectionHeader("更多设置", "主屏外观设置")
             SettingsListGroup {
                 SettingsAction("▧", "外观定制", "主屏背景、角色展示与视觉细节") { selectedAvatarCategory = "外观定制" }
-                SettingsAction("▣", "背屏投放", "背屏开关、背景同步与原始卡片恢复") { selectedAvatarCategory = "背屏投放" }
             }
         }
         if (selectedAvatarCategory == "外观定制") {
@@ -5633,29 +5479,12 @@ private fun AvatarSettingsPage(
                 }
             }
         }
-        if (selectedAvatarCategory == "背屏投放") {
-        Text("背屏投放", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("虚拟形象投放到背屏", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (rearAvatarEnabled) "已开启" else "关闭状态 · 不影响主屏虚拟形象", color = Muted, fontSize = 11.sp)
-                    }
-                    HyperCatSwitch(checked = rearAvatarEnabled, onCheckedChange = onRearAvatarEnabledChange)
-                }
-                Text("背屏背景颜色、频谱颜色和显示开关请在系统「妙享背屏」卡片设置中调整。投放步骤：①打开背屏投放开关；②选择要替换的系统背屏卡片；③等待替换完成；④打开系统「妙享背屏」，找到该卡片并重新应用。替换完成不代表系统已刷新，最后一步不能省略。", color = Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
-                Text(rearProjectionStatus, color = Cyan, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                HyperCatOutlineButton(onClick = onRearAvatarRestore, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("恢复原始背屏卡片") }
-            }
-        }
-        }
         Spacer(Modifier.height(24.dp))
     }
 }
 @Composable
 private fun SettingsPage(
-    modifier: Modifier, avatarName: String, avatarMood: String, rearAvatarEnabled: Boolean, rearProjectionStatus: String, onRearAvatarEnabledChange: (Boolean) -> Unit, onRearAvatarRestore: () -> Unit, onAvatarInteraction: (String) -> Unit, onAvatarNameChange: (String) -> Unit,
+    modifier: Modifier, avatarName: String, avatarMood: String, onAvatarInteraction: (String) -> Unit, onAvatarNameChange: (String) -> Unit,
     provider: String, onProvider: (String) -> Unit, modelProfiles: List<ModelProfile>, onAddProfile: (ModelProfile) -> Unit, onSelectProfile: (ModelProfile) -> Unit, onDeleteProfile: (ModelProfile) -> Unit,
     ttsProfiles: List<TtsProfile>, onAddTtsProfile: (TtsProfile) -> Unit, onSelectTtsProfile: (TtsProfile) -> Unit, onDeleteTtsProfile: (TtsProfile) -> Unit,
     endpoint: String, onEndpoint: (String) -> Unit, model: String, onModel: (String) -> Unit,
