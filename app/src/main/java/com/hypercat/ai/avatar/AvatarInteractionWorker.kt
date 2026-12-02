@@ -1,6 +1,6 @@
 package com.hypercat.ai.avatar
 
-import com.hypercat.ai.rear.AvatarStateStore
+import com.hypercat.ai.avatar.AvatarInteractionStateStore
 
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -28,8 +28,8 @@ class AvatarInteractionWorker(appContext: Context, params: WorkerParameters) : C
         val apiKey = prefs.getString("api_key", "").orEmpty()
         if (endpoint.isBlank() || model.isBlank()) {
             if (isLatestInteraction()) {
-                val current = AvatarStateStore.read(applicationContext)
-                AvatarStateStore.update(
+                val current = AvatarInteractionStateStore.read(applicationContext)
+                AvatarInteractionStateStore.update(
                     applicationContext, current.avatarName, current.avatarId, "sad",
                     "请先在主屏配置 Agent 模型，我就能回答你啦。", userText = eventPrompt.orEmpty()
                 )
@@ -97,14 +97,14 @@ class AvatarInteractionWorker(appContext: Context, params: WorkerParameters) : C
                 else -> "normal"
             }
             if (!isLatestInteraction()) return@withContext Result.success()
-            val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, mood, finalReply, userText = if (action == "avatar_voice") userText else eventPrompt)
+            val current = AvatarInteractionStateStore.read(applicationContext)
+            AvatarInteractionStateStore.update(applicationContext, current.avatarName, current.avatarId, mood, finalReply, userText = if (action == "avatar_voice") userText else eventPrompt)
             Result.success()
         } catch (error: Exception) {
             if (runAttemptCount < 2) return@withContext Result.retry()
             if (!isLatestInteraction()) return@withContext Result.success()
-            val current = AvatarStateStore.read(applicationContext)
-            AvatarStateStore.update(applicationContext, current.avatarName, current.avatarId, "sad", "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt)
+            val current = AvatarInteractionStateStore.read(applicationContext)
+            AvatarInteractionStateStore.update(applicationContext, current.avatarName, current.avatarId, "sad", "刚才没能连接到 Agent，请稍后再试。", userText = eventPrompt)
             Result.success()
         }
     }
