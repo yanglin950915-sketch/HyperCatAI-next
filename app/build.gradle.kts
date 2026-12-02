@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 215
-        versionName = "0.9.196"
-    // 0.9.196 improve rear card settings gear position, touch size, and panel readability.
+        versionCode = 216
+        versionName = "0.9.197"
+    // 0.9.197 move rear settings farther inward and substantially enlarge the panel and color controls.
     }
     signingConfigs {
         create("stable") {
