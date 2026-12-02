@@ -8,8 +8,8 @@
 
 | 项目 | 当前信息 |
 | --- | --- |
-| 最新版本 | **0.9.169（背屏修复构建）** |
-| versionCode | **188** |
+| 最新版本 | **0.9.198（Agent 与虚拟形象工作室精简版）** |
+| versionCode | **217** |
 | Android 最低版本 | Android 8.0（API 26） |
 | compileSdk / targetSdk | 35 / 35 |
 | 主要技术 | Kotlin、Jetpack Compose、Coroutines、Android 系统 API |
@@ -92,6 +92,7 @@
 - HyperCat AI 不再实现背屏触摸唤醒 Agent、语音转发、回复气泡同步、机型伪装或自制 Agent 背屏卡片部署。
 - 设备支持范围与功能开放时间以小米官方 OTA 和系统组件为准；HyperCat AI 不承诺在系统未开放的设备上解锁这些能力。
 - HyperCat AI 的 Agent、模型、记忆、知识库、Skills、工具和 Mihomo 代理继续作为独立的主应用能力维护。
+- 旧版可选 MAML 卡片仅保留音乐频谱、媒体控制和设备状态等非 Agent 用途；其触摸/语音事件不再转发到 HyperCat AI Agent。
 
 ## 安装与使用
 
