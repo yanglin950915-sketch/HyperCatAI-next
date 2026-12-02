@@ -135,9 +135,15 @@
     if (spectrum) spectrum.style.display = rearSettings.spectrum.visible ? 'block' : 'none';
     var color = normalizeCardColor(rearSettings.backgroundColor, '#080B12');
     var bg = document.getElementById('rear-background');
-    if (bg) bg.style.backgroundColor = color;
-    document.documentElement.style.backgroundColor = color;
-    document.body.style.backgroundColor = color;
+    // Apply to both the dedicated layer and the WebView root. Use setProperty so
+    // the selected MAML color remains authoritative over the renderer's CSS default.
+    if (bg) {
+      bg.style.setProperty('display', 'block');
+      bg.style.setProperty('background-color', color, 'important');
+      bg.style.setProperty('background', color, 'important');
+    }
+    document.documentElement.style.setProperty('background-color', color, 'important');
+    document.body.style.setProperty('background-color', color, 'important');
     var stage = document.getElementById('stage');
     if (stage) stage.style.backgroundColor = 'transparent';
   }
@@ -746,7 +752,9 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
     var bands = Array.isArray(initialDeviceState.music_spectrum) ? initialDeviceState.music_spectrum : [];
-    var count = Math.max(1, Math.min(40, bands.length || 40));
+    // Always distribute all 40 slots across the complete card width. Some
+    // devices/providers can briefly return a shorter FFT array during startup.
+    var count = 40;
     var gap = Math.max(1, Math.round(w * 0.004));
     var barW = Math.max(1, (w - gap * (count - 1)) / count);
     var baseline = Math.round(h * 0.965);
@@ -757,7 +765,7 @@
     var green = parseInt(color.slice(3, 5), 16);
     var blue = parseInt(color.slice(5, 7), 16);
     for (var i = 0; i < count; i++) {
-      var raw = playing ? Math.max(0, Math.min(1, Number(bands[i]) || 0)) : 0;
+      var raw = playing && i < bands.length ? Math.max(0, Math.min(1, Number(bands[i]) || 0)) : 0;
       if (spectrumSmooth[i] === undefined) spectrumSmooth[i] = 0;
       spectrumSmooth[i] += (raw - spectrumSmooth[i]) * (raw > spectrumSmooth[i] ? 0.62 : 0.18);
       var height = Math.max(2, Math.round(maxBarHeight * (0.04 + spectrumSmooth[i] * 0.92)));
