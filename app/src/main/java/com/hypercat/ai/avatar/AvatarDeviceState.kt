@@ -250,8 +250,10 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             val controller = manager.getActiveSessions(ComponentName(this, AvatarMediaNotificationListener::class.java))
                 .firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             if (controller == null) {
+                // Output-mix FFT does not depend on a MediaSession. Keep capture
+                // alive so apps with limited media metadata still animate the card.
                 AvatarDeviceStateStore.setMusic(false)
-                stopMusicVisualizer()
+                startMusicVisualizer()
                 return
             }
             val metadata = controller.metadata
@@ -328,7 +330,12 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         musicVisualizer = null
         AvatarDeviceStateStore.setMusicLevel(0f)
     }
-    override fun onListenerConnected() { super.onListenerConnected(); handler.removeCallbacks(poll); handler.post(poll) }
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        startMusicVisualizer()
+        handler.removeCallbacks(poll)
+        handler.post(poll)
+    }
     override fun onNotificationPosted(s: StatusBarNotification?) { refresh() }
     override fun onNotificationRemoved(s: StatusBarNotification?) { refresh() }
     override fun onListenerDisconnected() { handler.removeCallbacks(poll); stopMusicVisualizer(); AvatarDeviceStateStore.setMusic(false); super.onListenerDisconnected() }
