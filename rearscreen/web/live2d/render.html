@@ -7,7 +7,8 @@
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;
                -webkit-tap-highlight-color:transparent; }
-  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }\n  html.rear-display #rear-background { display:block; }
+  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }
+  html.rear-display #rear-background { display:block; }
   #stage { position:fixed; left:0; top:0; width:100%; height:100%; z-index:1; background:transparent; }
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
@@ -745,7 +746,7 @@
     var gap = Math.max(1, Math.round(w * 0.004));
     var barW = Math.max(1, (w - gap * (count - 1)) / count);
     var baseline = Math.round(h * 0.965);
-    var maxBarHeight = Math.max(12, Math.round(h * 0.19));
+    var maxBarHeight = Math.max(18, Math.round(h * 0.27));
     var playing = !!target.musicPlaying && bands.length > 0;
     var color = normalizeCardColor(rearSettings.spectrum.color, '#66CCFF');
     var red = parseInt(color.slice(1, 3), 16);
