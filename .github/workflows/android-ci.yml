@@ -27,7 +27,7 @@ jobs:
           assert webview is not None, "MAML WebView element missing"
           assert webview.attrib.get("local") == "true", "WebView must load local assets"
           assert webview.attrib.get("cachePage") == "false", "rear WebView must not retain stale avatar page cache"
-          assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
+          assert "backgroundColor" in (live2d / "render.html").read_text(encoding="utf-8"), "rear card background setting support missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
           assert (webview.attrib.get("uri") or "").split("?")[0] == "web/live2d/render.html" and "rear=1" in (webview.attrib.get("uri") or ""), "MAML must load the shared Live2D renderer directly in rear-display mode"
