@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Widget version="2" screenWidth="976" frameRate="30" scaleByDensity="false" transparentSurface="true" useVariableUpdater="DateTime.Second">
-    <Var name="showWeather" type="number" expression="1"/>
-    <Var name="weatherSize" type="number" expression="16"/>
-    <Var name="weatherX" type="number" expression="67"/>
-    <Var name="weatherY" type="number" expression="23"/>
-    <Var name="showSteps" type="number" expression="1"/>
-    <Var name="stepsSize" type="number" expression="16"/>
-    <Var name="stepsX" type="number" expression="67"/>
-    <Var name="stepsY" type="number" expression="33"/>
-    <Var name="showBattery" type="number" expression="1"/>
-    <Var name="batterySize" type="number" expression="16"/>
-    <Var name="batteryX" type="number" expression="67"/>
-    <Var name="batteryY" type="number" expression="43"/>
-    <Var name="showSpectrum" type="number" expression="1"/>
-    <Var name="spectrumColor" type="string" expression="'#66CCFF'"/>
-    <Var name="cardBackgroundColor" type="string" expression="'#080B12'"/>
+    <Var name="showWeather" type="number"/>
+    <Var name="weatherSize" type="number"/>
+    <Var name="weatherX" type="number"/>
+    <Var name="weatherY" type="number"/>
+    <Var name="showSteps" type="number"/>
+    <Var name="stepsSize" type="number"/>
+    <Var name="stepsX" type="number"/>
+    <Var name="stepsY" type="number"/>
+    <Var name="showBattery" type="number"/>
+    <Var name="batterySize" type="number"/>
+    <Var name="batteryX" type="number"/>
+    <Var name="batteryY" type="number"/>
+    <Var name="showSpectrum" type="number"/>
+    <Var name="spectrumColor" type="string"/>
+    <Var name="cardBackgroundColor" type="string"/>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
     <Var name="avatarName" type="string" expression="'小橘'"/>
