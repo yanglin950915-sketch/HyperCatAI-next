@@ -64,7 +64,7 @@
                 android:resource="@xml/hypercat_accessibility_service" />
         </service>
         <receiver
-            android:name=".rear.RearAvatarInteractionReceiver"
+            android:name=".rear.RearMediaControlReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.hypercat.ai.rear.MEDIA_CONTROL" />
