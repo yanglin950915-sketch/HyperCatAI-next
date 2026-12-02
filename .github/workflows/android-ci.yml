@@ -111,7 +111,7 @@ jobs:
           assert "core-splashscreen:1.2.0" in Path("app/build.gradle.kts").read_text(encoding="utf-8"), "SplashScreen compat dependency missing"
           assert "installSplashScreen()" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "SplashScreen must be installed before Compose content"
           assert "padding(start = 12.dp" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "chat placeholder left spacing missing"
-          assert "bridge.getStringByName" in html, "MAML safe-area integration missing"
+          assert "window.maml.getStringByName" in html, "MAML safe-area integration missing"
           for name in ("__fit", "__setAod"):
               assert f"window.{name}" in renderer_source, f"{name} lifecycle API missing from direct MAML renderer"
           rear_manifest = Path("rearscreen/manifest.xml").read_text(encoding="utf-8")
