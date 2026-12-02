@@ -182,8 +182,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 213
-        versionName = "0.9.194"
+        versionCode = 214
+        versionName = "0.9.195"
     // 0.9.194 rear-card repair: remove visible gear; move editable color settings into Xiaomi card configuration.
     }
     signingConfigs {
