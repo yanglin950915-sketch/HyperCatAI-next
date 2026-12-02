@@ -29,21 +29,21 @@
 
 
   /* Card-local settings and HSV picker. */
-  #rear-settings-gear{display:none;position:fixed;z-index:90;top:12px;right:12px;width:36px;height:36px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.24);border-radius:50%;color:#fff;background:rgba(12,18,30,.78);padding:0}
-  #rear-settings-gear svg{width:19px;height:19px} html.rear-display #rear-settings-gear{display:flex}
-  #rear-settings-panel{display:none;position:fixed;z-index:91;top:56px;right:12px;width:min(286px,calc(100vw - 24px));max-height:calc(100vh - 68px);overflow:auto;box-sizing:border-box;padding:14px;color:#f5f7fb;background:rgba(17,23,35,.97);border:1px solid rgba(255,255,255,.16);border-radius:14px;box-shadow:0 10px 32px rgba(0,0,0,.48);font:13px/1.45 system-ui,sans-serif}
-  #rear-settings-panel.open{display:block}.rear-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:15px;font-weight:700}
-  #rear-settings-close{border:0;background:transparent;color:#dce5f3;font-size:22px;padding:0 4px}
-  .rear-color-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;border-top:1px solid rgba(255,255,255,.1)}
-  .rear-color-swatch{width:42px;height:26px;border:2px solid rgba(255,255,255,.8);border-radius:7px}
-  #rear-color-picker{display:none;margin-top:8px;padding:10px;border-radius:10px;background:rgba(0,0,0,.22)}#rear-color-picker.open{display:block}
-  #rear-picker-title{margin-bottom:8px;font-weight:600}
-  #rear-color-sv{position:relative;height:112px;border-radius:8px;overflow:hidden;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(0,100%,50%)}
-  #rear-color-sv-dot{position:absolute;width:13px;height:13px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #000;transform:translate(-50%,-50%);pointer-events:none}
-  #rear-color-hue{display:block;width:100%;margin:12px 0 8px;accent-color:#fff}
-  .rear-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}#rear-color-presets{display:flex;flex-wrap:wrap;gap:5px}
-  #rear-color-presets button{width:19px;height:19px;border:1px solid rgba(255,255,255,.65);border-radius:50%;padding:0}
-  #rear-color-hex{color:#dbe5f5;font:12px ui-monospace,monospace}.rear-settings-tip{margin-top:9px;color:rgba(225,235,248,.65);font-size:11px}
+  #rear-settings-gear{display:none;position:fixed;z-index:90;top:16px;right:28px;width:48px;height:48px;min-width:48px;min-height:48px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.3);border-radius:50%;color:#fff;background:rgba(12,18,30,.84);box-shadow:0 3px 12px rgba(0,0,0,.28);padding:0;touch-action:manipulation}
+  #rear-settings-gear svg{width:25px;height:25px} html.rear-display #rear-settings-gear{display:flex}
+  #rear-settings-panel{display:none;position:fixed;z-index:91;top:74px;right:24px;width:min(380px,calc(100vw - 48px));max-height:calc(100vh - 92px);overflow:auto;box-sizing:border-box;padding:20px;color:#f5f7fb;background:rgba(17,23,35,.98);border:1px solid rgba(255,255,255,.2);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.52);font:16px/1.55 system-ui,sans-serif}
+  #rear-settings-panel.open{display:block}.rear-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:19px;font-weight:700}
+  #rear-settings-close{border:0;background:transparent;color:#dce5f3;font-size:30px;line-height:1;padding:2px 8px;min-width:44px;min-height:44px}
+  .rear-color-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;border-top:1px solid rgba(255,255,255,.14)}
+  .rear-color-swatch{width:56px;height:36px;min-width:56px;border:2px solid rgba(255,255,255,.85);border-radius:9px}
+  #rear-color-picker{display:none;margin-top:12px;padding:14px;border-radius:12px;background:rgba(0,0,0,.24)}#rear-color-picker.open{display:block}
+  #rear-picker-title{margin-bottom:10px;font-weight:650;font-size:16px}
+  #rear-color-sv{position:relative;height:148px;border-radius:10px;overflow:hidden;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(0,100%,50%)}
+  #rear-color-sv-dot{position:absolute;width:17px;height:17px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #000;transform:translate(-50%,-50%);pointer-events:none}
+  #rear-color-hue{display:block;width:100%;height:30px;margin:14px 0 10px;accent-color:#fff}
+  .rear-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}#rear-color-presets{display:flex;flex-wrap:wrap;gap:8px}
+  #rear-color-presets button{width:25px;height:25px;border:1px solid rgba(255,255,255,.7);border-radius:50%;padding:0}
+  #rear-color-hex{color:#dbe5f5;font:14px ui-monospace,monospace}.rear-settings-tip{margin-top:12px;color:rgba(225,235,248,.72);font-size:13px}
   </style>
 </head>
 <body>
