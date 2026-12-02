@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 209
-        versionName = "0.9.190"
-    // 0.9.190 rear-card repair: direct MAML settings sync + preserve output-mix FFT without MediaSession metadata.
+        versionCode = 210
+        versionName = "0.9.191"
+    // 0.9.191 rear-card repair: native color palettes + lazy output-mix FFT activation.
     }
     signingConfigs {
         create("stable") {
