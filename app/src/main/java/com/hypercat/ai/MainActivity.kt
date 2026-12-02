@@ -2597,7 +2597,6 @@ private fun HyperCatApp() {
 
 @Composable
 private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: androidx.compose.ui.platform.ClipboardManager) {
-    val fence = "```"
     val matches = remember(text) { ChatCodeBlockPattern.findAll(text).toList() }
     if (matches.isEmpty()) {
         Text(text, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
