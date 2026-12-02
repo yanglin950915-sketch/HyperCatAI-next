@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 217
-        versionName = "0.9.198"
-    // 0.9.198 remove unused rear-renderer debug and legacy mood-index hooks.
+        versionCode = 218
+        versionName = "0.9.199"
+    // 0.9.199 remove rear projection, Shizuku deployment and avatar creation workshop.
     }
     signingConfigs {
         create("stable") {
