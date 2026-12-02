@@ -27,6 +27,13 @@
     </Var>
 
     <VariableBinders>
+        <!-- Event-driven spectrum updates; not limited to the 1 Hz provider refresh. -->
+        <BroadcastBinder action="com.hypercat.ai.rear.MUSIC_SPECTRUM">
+            <Variable name="musicSpectrumJson" type="string" extra="music_spectrum_json"/>
+            <Trigger>
+                <WebViewCommand target="wv" command="runjs" params="'__setMusicSpectrum('+@musicSpectrumJson+')'"/>
+            </Trigger>
+        </BroadcastBinder>
         <ContentProviderBinder name="avatarBinder" uriExp="@avatarUri" columns="result">
             <Variable name="resultJson" column="result" type="string"/>
             <Trigger><FunctionCommand target="parseAvatar"/></Trigger>
