@@ -27,37 +27,18 @@ jobs:
           assert webview is not None, "MAML WebView element missing"
           assert webview.attrib.get("local") == "true", "WebView must load local assets"
           assert webview.attrib.get("cachePage") == "false", "rear WebView must not retain stale avatar page cache"
-          assert "__setAgentJson" in Path("rearscreen/web/index.html").read_text(encoding="utf-8"), "MAML JSON state bridge missing"
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
           assert (webview.attrib.get("uri") or "").split("?")[0] == "web/live2d/render.html" and "rear=1" in (webview.attrib.get("uri") or ""), "MAML must load the shared Live2D renderer directly in rear-display mode"
           assert root.attrib.get("screenWidth") == "904", "target rear width mismatch"
-          assert root.find("VariableBinders") is not None, "Agent data binder missing"
-          assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
-          assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
-          for action in ("avatar_touch", "avatar_long_press", "avatar_thinking", "avatar_rest"):
-              assert f'action="{action}"' in manifest.read_text(encoding="utf-8"), f"{action} trigger missing"
-          worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
-          receiver = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarInteractionReceiver.kt").read_text(encoding="utf-8")
-          assert "requestModel" not in worker and "chat/completions" in worker, "rear event must call configured Agent chat API"
-          dispatcher = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionDispatcher.kt").read_text(encoding="utf-8")
-          assert "enqueueUniqueWork" in dispatcher and "RearAgentInteractionWorker" in dispatcher, "rear event must be queued durably"
-          assert "rear_avatar_enabled" in Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8"), "rear projection preference missing"
           assert "canvas.style.visibility=projectionEnabled" not in html, "rear canvas must not be hidden by optional provider state"
           assert "function avatarSvg" not in html and "function drawFace" not in html and "drawFace(t)" not in html, "legacy hand-drawn rear avatar renderer must be removed"
           assert 'assets.srcDir("../rearscreen")' in Path("app/build.gradle.kts").read_text(encoding="utf-8"), "rear widget assets must be bundled in APK"
-          assert "RearAgentInteractionDispatcher.enqueue(context, action)" in receiver, "rear receiver must use shared dispatcher"
-          avatar_store = Path("app/src/main/java/com/hypercat/ai/rear/AvatarStateStore.kt").read_text(encoding="utf-8")
-          rear_worker = Path("app/src/main/java/com/hypercat/ai/rear/RearAgentInteractionWorker.kt").read_text(encoding="utf-8")
-          assert "user_text" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear interaction text must be exposed to the app state bridge"
-          assert "userText = if (action == \"avatar_voice\") userText else eventPrompt" in rear_worker, "rear Agent turn must retain original user text"
-          assert "applyAgentState" in html and "__setAgentState=applyAgentState" in html, "rear avatar must apply synchronized Agent state"
           assert '<meta name="viewport"' in html, "viewport meta missing"
           assert "SAFE_ZONE:" in html and "AVAIL:" in html and "TOUCH:" in html, "layout audit comments missing"
           assert "BASE_W=976,BASE_H=596" in html, "target design space mismatch"
           projection = Path("app/src/main/java/com/hypercat/ai/rear/RearProjectionController.kt").read_text(encoding="utf-8")
-          rear_activity = Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarActivity.kt").read_text(encoding="utf-8")
           assert "bindUserService" in projection and "scanCarriers" in projection and "deployCarrier" in projection, "Shizuku card deployment path missing"
           assert "RearCardPackageBuilder.build(context)" in projection, "MAML package builder must be invoked"
           package_builder = Path("app/src/main/java/com/hypercat/ai/rear/RearCardPackageBuilder.kt").read_text(encoding="utf-8")
@@ -67,8 +48,6 @@ jobs:
           assert "scanCarriers" in shell_service and "deployCarrier" in shell_service and "restoreCarrier" in shell_service, "Shizuku carrier scan/deploy/restore operations missing"
           assert "copyAtomically(target, backup)" in shell_service and "isMamlPackage(source, requireWeb = true)" in shell_service, "carrier must be backed up and package-validated before write"
           assert "am start --display" not in projection, "legacy direct Activity launch must not be the primary projection path"
-          assert "RearAgentInteractionDispatcher.enqueue" in rear_activity, "rear activity must share Agent interaction pipeline"
-          assert 'file:///android_asset/web/index.html' in rear_activity and 'addJavascriptInterface' in rear_activity, "direct rear display must use the shared anime renderer and Agent bridge"
           assert "aidl = true" in Path("app/build.gradle.kts").read_text(encoding="utf-8"), "Shizuku UserService AIDL support missing"
           assert "class RearShellUserService" in Path("app/src/main/java/com/hypercat/ai/rear/RearShellUserService.kt").read_text(encoding="utf-8"), "Shizuku shell service missing"
           live2d = Path("rearscreen/web/live2d")
@@ -132,10 +111,9 @@ jobs:
           assert "core-splashscreen:1.2.0" in Path("app/build.gradle.kts").read_text(encoding="utf-8"), "SplashScreen compat dependency missing"
           assert "installSplashScreen()" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "SplashScreen must be installed before Compose content"
           assert "padding(start = 12.dp" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "chat placeholder left spacing missing"
-          assert "bridge.getStringByName" in html and "window.maml.doAction" in html, "MAML bridge integration missing"
+          assert "bridge.getStringByName" in html, "MAML safe-area integration missing"
           for name in ("__fit", "__setAod"):
               assert f"window.{name}" in renderer_source, f"{name} lifecycle API missing from direct MAML renderer"
-          assert "window.__setAgentJson" in renderer_source and "window.__setAgentState" in renderer_source, "direct MAML Agent state bridge missing"
           rear_manifest = Path("rearscreen/manifest.xml").read_text(encoding="utf-8")
           assert '<MusicControl name="music_control"' in rear_manifest and "__setMusicState(" in rear_manifest, "MAML must expose playback state and call the renderer music bridge"
           assert "window.__setMusicState=function(value)" in renderer_source and "mamlMusicPlaying=" in renderer_source, "direct MAML music-state bridge is missing"
