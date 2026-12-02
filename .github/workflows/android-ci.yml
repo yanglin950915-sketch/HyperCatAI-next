@@ -134,6 +134,9 @@ assert "importZip" not in model_store and "live2dModelImportLauncher" not in mai
           for name in ("__fit", "__setAod", "__debugSize", "__setMoodIndex"):
               assert f"window.{name}" in renderer_source, f"{name} lifecycle API missing from direct MAML renderer"
           assert "window.__setAgentJson" in renderer_source and "window.__setAgentState" in renderer_source, "direct MAML Agent state bridge missing"
+          rear_manifest = Path("rearscreen/manifest.xml").read_text(encoding="utf-8")
+          assert '<MusicControl name="music_control"' in rear_manifest and "__setMusicState(" in rear_manifest, "MAML must expose playback state and call the renderer music bridge"
+          assert "window.__setMusicState=function(value)" in renderer_source and "mamlMusicPlaying=" in renderer_source, "direct MAML music-state bridge is missing"
           assert "HYPERCAT AI" not in renderer_source and "轻触互动 · 长按聊天 · 拖动跟随" not in renderer_source and "createLive2DInterface" not in renderer_source, "legacy rear avatar title and prompt overlay must be deleted"
           assert "var VIEW_HALF = params.get('half') === '1'" in renderer_source, "rear renderer must default to a centred full-body character"
           assert "SAFE_TOP_RATIO" in renderer_source and "safeTop + (usableH - bounds.height) / 2" in renderer_source, "rear avatar must be centred inside the camera-safe viewport"
