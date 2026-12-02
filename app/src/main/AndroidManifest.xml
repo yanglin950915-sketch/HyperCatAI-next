@@ -78,10 +78,5 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/rear_widget_file_paths" />
         </provider>
-        <provider
-            android:name=".rear.RearAvatarProvider"
-            android:authorities="com.hypercat.ai.rear.provider"
-            android:exported="true"
-            android:grantUriPermissions="true" />
     </application>
 </manifest>
