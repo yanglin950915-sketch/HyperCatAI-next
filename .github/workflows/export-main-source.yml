@@ -1,0 +1,28 @@
+name: Export main source archive
+on:
+  push:
+    branches:
+      - export-source-archive
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Create source ZIP
+        run: |
+          zip -qr "$RUNNER_TEMP/HyperCatAI-next-main-source.zip" . -x '.git/*'
+          ls -lh "$RUNNER_TEMP/HyperCatAI-next-main-source.zip"
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperCatAI-next-main-source
+          path: ${{ runner.temp }}/HyperCatAI-next-main-source.zip
+          if-no-files-found: error
+          retention-days: 7
