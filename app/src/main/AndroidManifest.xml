@@ -47,6 +47,7 @@
         </service>
         <receiver android:name=".agent.AgentReminderReceiver" android:exported="false" />
         <service android:name=".avatar.AvatarMediaNotificationListener" android:label="HyperCat AI 音乐状态同步" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>
+        <provider android:name=".rear.RearAvatarProvider" android:authorities="com.hypercat.ai.rear.provider" android:exported="true" />
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <activity android:name=".ShareChooserActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".MainActivity" android:theme="@style/Theme.HyperCat.Starting" android:exported="true" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
