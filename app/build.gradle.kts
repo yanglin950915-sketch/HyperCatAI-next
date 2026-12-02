@@ -204,9 +204,8 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    sourceSets.getByName("main").assets.srcDir("../rearscreen")
     sourceSets.getByName("main").assets.srcDir(builtInAvatarAssets)
-    buildFeatures { compose = true; aidl = true }
+    buildFeatures { compose = true }
     // libmihomo-android loads libclash.so by absolute path from nativeLibraryDir.
     // Extract JNI libraries on install so Clash.load(nativeLibraryDir) can find them.
     packaging { jniLibs { useLegacyPackaging = true } }
@@ -220,8 +219,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.core:core-splashscreen:1.2.0")
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
