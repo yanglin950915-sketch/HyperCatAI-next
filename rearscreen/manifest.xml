@@ -6,9 +6,11 @@
          on unverified per-variable watcher callbacks. -->
     <Var name="cardConfigTick" expression="#second">
         <Trigger>
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="180"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumColorNumber+','+#cardBackgroundColorNumber+')'" delay="180"/>
         </Trigger>
     </Var>
+    <Var name="spectrumColorNumber" type="number" expression="eval(strReplaceAll(@spectrumColor,'#','0x'))"/>
+    <Var name="cardBackgroundColorNumber" type="number" expression="eval(strReplaceAll(@cardBackgroundColor,'#','0x'))"/>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
     <Var name="avatarName" type="string" expression="'小橘'"/>
@@ -104,10 +106,10 @@
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
         </Trigger>
         <Trigger action="init">
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="2200"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumColorNumber+','+#cardBackgroundColorNumber+')'" delay="2200"/>
         </Trigger>
         <Trigger action="resume,exitAod">
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="350"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumColorNumber+','+#cardBackgroundColorNumber+')'" delay="350"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
