@@ -150,49 +150,90 @@ object AvatarDeviceStateStore : SensorEventListener {
         if (!playing) {
             requestedLyricsKey = ""
             lyricLines = emptyList()
-            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicActive = false, musicBeat = 0f, musicSpectrum = emptyList())
+            mutable.update {
+                it.copy(
+                    music = false,
+                    track = "",
+                    artist = "",
+                    lyrics = "",
+                    currentLyric = "",
+                    musicActive = false,
+                    musicBeat = 0f,
+                    musicSpectrum = emptyList()
+                )
+            }
             return
         }
+
         val safeTitle = title.take(100)
         val safeArtist = artist.take(100)
         val key = safeTitle + "\u0000" + safeArtist
         val previous = mutable.value
         val changed = key != previous.track + "\u0000" + previous.artist
+
         if (changed) {
             requestedLyricsKey = key
             lyricLines = parseLrc(metadataLyrics)
-            mutable.value = previous.copy(
-                music = true, musicActive = true, track = safeTitle, artist = safeArtist, lyrics = metadataLyrics.take(12000),
-                currentLyric = lyricAt(metadataLyrics, positionMs).ifBlank { "正在获取歌词…" }
-            )
+            mutable.update { current ->
+                current.copy(
+                    music = true,
+                    musicActive = true,
+                    track = safeTitle,
+                    artist = safeArtist,
+                    lyrics = metadataLyrics.take(12000),
+                    currentLyric = lyricAt(metadataLyrics, positionMs)
+                        .ifBlank { "正在获取歌词…" }
+                )
+            }
+
             if (metadataLyrics.isBlank()) scope.launch {
                 val found = fetchLyrics(safeTitle, safeArtist)
                 if (requestedLyricsKey != key) return@launch
                 lyricLines = parseLrc(found)
-                mutable.value = mutable.value.copy(lyrics = found.take(12000), currentLyric = lyricAt(found, positionMs).ifBlank { "暂无可用歌词" })
+                mutable.update { current ->
+                    current.copy(
+                        lyrics = found.take(12000),
+                        currentLyric = lyricAt(found, positionMs)
+                            .ifBlank { "暂无可用歌词" }
+                    )
+                }
             }
         } else {
-            val lyrics = previous.lyrics
-            val current = lyricAt(lyrics, positionMs).ifBlank { if (lyrics.isBlank()) previous.currentLyric.ifBlank { "正在获取歌词…" } else "暂无可用歌词" }
-            mutable.value = previous.copy(music = true, musicActive = true, track = safeTitle, artist = safeArtist, currentLyric = current)
+            mutable.update { current ->
+                val currentLyric = lyricAt(current.lyrics, positionMs)
+                    .ifBlank {
+                        if (current.lyrics.isBlank()) {
+                            current.currentLyric.ifBlank { "正在获取歌词…" }
+                        } else {
+                            "暂无可用歌词"
+                        }
+                    }
+                current.copy(
+                    music = true,
+                    musicActive = true,
+                    track = safeTitle,
+                    artist = safeArtist,
+                    currentLyric = currentLyric
+                )
+            }
         }
     }
 
     /**
-     * Some players produce output audio without publishing a MediaSession.
-     * In that case keep the output-mix Visualizer's FFT samples alive while
-     * clearing only track metadata; setMusic(false) intentionally clears FFT
-     * for a real stop and must not be used for this metadata-only condition.
+     * Some players output audio without publishing MediaSession metadata.
+     * Keep playback/FFT state but clear stale track and lyric information.
      */
     fun setMusicMetadataUnavailable(playing: Boolean) {
-        mutable.value = mutable.value.copy(
-            music = false,
-            musicActive = playing,
-            track = "",
-            artist = "",
-            lyrics = "",
-            currentLyric = ""
-        )
+        mutable.update {
+            it.copy(
+                music = false,
+                musicActive = playing,
+                track = "",
+                artist = "",
+                lyrics = "",
+                currentLyric = ""
+            )
+        }
     }
 
     fun setMusicLevel(level: Float) {
