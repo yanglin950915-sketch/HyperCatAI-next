@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 210
-        versionName = "0.9.191"
-    // 0.9.191 rear-card repair: native color palettes + lazy output-mix FFT activation.
+        versionCode = 211
+        versionName = "0.9.192"
+    // 0.9.192 rear-card repair: waveform-derived FFT fallback + explicit color control labels.
     }
     signingConfigs {
         create("stable") {
