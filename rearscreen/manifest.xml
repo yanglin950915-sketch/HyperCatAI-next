@@ -26,7 +26,7 @@
     <Var name="enabled" type="string" expression="'false'"/>
     <Var name="cardConfigTick" expression="#second">
         <Trigger>
-            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+,&quot;'+@spectrumColor+'&quot;,&quot;'+@cardBackgroundColor+'&quot;)'" />
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" />
         </Trigger>
     </Var>
     <Var name="refreshTick" expression="#second">
