@@ -2381,6 +2381,8 @@ private fun HyperCatApp() {
                 dismissButton = { HyperCatTextButton(onClick = { showUpdatePrompt = false }) { Text("稍后") } }
             )
         }
+        }
+    }
     if (pendingMemorySuggestions.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { pendingMemorySuggestions = emptyList() },
