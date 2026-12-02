@@ -408,9 +408,13 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             val start = kotlin.math.floor(
                 kotlin.math.exp(maxLog * band / 40.0)
             ).toInt().coerceIn(1, maxBin)
-            val end = kotlin.math.floor(
-                kotlin.math.exp(maxLog * (band + 1) / 40.0)
-            ).toInt().coerceIn(start + 1, maxBin + 1)
+            val end = if (band == 39) {
+                maxBin + 1
+            } else {
+                kotlin.math.ceil(
+                    kotlin.math.exp(maxLog * (band + 1) / 40.0)
+                ).toInt().coerceIn(start + 1, maxBin + 1)
+            }
 
             var peakMagnitude = 0.0
             for (bin in start until end) {
@@ -515,9 +519,13 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             val start = kotlin.math.floor(
                 kotlin.math.exp(maxLog * band / 40.0)
             ).toInt().coerceIn(1, maxBin)
-            val end = kotlin.math.floor(
-                kotlin.math.exp(maxLog * (band + 1) / 40.0)
-            ).toInt().coerceIn(start + 1, maxBin + 1)
+            val end = if (band == 39) {
+                maxBin + 1
+            } else {
+                kotlin.math.ceil(
+                    kotlin.math.exp(maxLog * (band + 1) / 40.0)
+                ).toInt().coerceIn(start + 1, maxBin + 1)
+            }
 
             var peak = 0.0
             for (bin in start until end) {
