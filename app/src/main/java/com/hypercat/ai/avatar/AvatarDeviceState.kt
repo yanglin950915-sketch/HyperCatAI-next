@@ -41,7 +41,7 @@ data class AvatarDeviceState(
     val battery: Int = -1, val charging: Boolean = false, val steps: Int = -1,
     val weather: String = "", val temperature: String = "", val music: Boolean = false,
     val track: String = "", val artist: String = "", val lyrics: String = "",
-    val currentLyric: String = "", val musicBeat: Float = 0f, val musicSpectrum: List<Float> = emptyList()
+    val currentLyric: String = "", val musicActive: Boolean = false, val musicBeat: Float = 0f, val musicSpectrum: List<Float> = emptyList()
 )
 
 object AvatarDeviceStateStore : SensorEventListener {
@@ -149,7 +149,7 @@ object AvatarDeviceStateStore : SensorEventListener {
         if (!playing) {
             requestedLyricsKey = ""
             lyricLines = emptyList()
-            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicBeat = 0f, musicSpectrum = emptyList())
+            mutable.value = mutable.value.copy(music = false, track = "", artist = "", lyrics = "", currentLyric = "", musicActive = false, musicBeat = 0f, musicSpectrum = emptyList())
             return
         }
         val safeTitle = title.take(100)
@@ -161,7 +161,7 @@ object AvatarDeviceStateStore : SensorEventListener {
             requestedLyricsKey = key
             lyricLines = parseLrc(metadataLyrics)
             mutable.value = previous.copy(
-                music = true, track = safeTitle, artist = safeArtist, lyrics = metadataLyrics.take(12000),
+                music = true, musicActive = true, track = safeTitle, artist = safeArtist, lyrics = metadataLyrics.take(12000),
                 currentLyric = lyricAt(metadataLyrics, positionMs).ifBlank { "正在获取歌词…" }
             )
             if (metadataLyrics.isBlank()) scope.launch {
@@ -173,7 +173,7 @@ object AvatarDeviceStateStore : SensorEventListener {
         } else {
             val lyrics = previous.lyrics
             val current = lyricAt(lyrics, positionMs).ifBlank { if (lyrics.isBlank()) previous.currentLyric.ifBlank { "正在获取歌词…" } else "暂无可用歌词" }
-            mutable.value = previous.copy(music = true, track = safeTitle, artist = safeArtist, currentLyric = current)
+            mutable.value = previous.copy(music = true, musicActive = true, track = safeTitle, artist = safeArtist, currentLyric = current)
         }
     }
 
@@ -183,9 +183,10 @@ object AvatarDeviceStateStore : SensorEventListener {
      * clearing only track metadata; setMusic(false) intentionally clears FFT
      * for a real stop and must not be used for this metadata-only condition.
      */
-    fun setMusicMetadataUnavailable() {
+    fun setMusicMetadataUnavailable(playing: Boolean) {
         mutable.value = mutable.value.copy(
             music = false,
+            musicActive = playing,
             track = "",
             artist = "",
             lyrics = "",
@@ -267,14 +268,12 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             val controller = manager.getActiveSessions(ComponentName(this, AvatarMediaNotificationListener::class.java))
                 .firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             if (controller == null) {
-                // Apps that do not publish a MediaSession can still be detected
-                // through the system music-active state. Do not create the global
-                // output-mix Visualizer while the output is idle: some vendor
-                // audio HALs initialise session 0 without delivering later FFT
-                // callbacks. Attach on the first active playback poll instead.
-                AvatarDeviceStateStore.setMusicMetadataUnavailable()
+                // Keep playback detection separate from MediaSession metadata:
+                // many players output audio without publishing a session.
                 val audioManager = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-                if (audioManager.isMusicActive) startMusicVisualizer() else stopMusicVisualizer()
+                val musicActive = audioManager.isMusicActive
+                AvatarDeviceStateStore.setMusicMetadataUnavailable(musicActive)
+                if (musicActive) startMusicVisualizer() else stopMusicVisualizer()
                 return
             }
             val metadata = controller.metadata
