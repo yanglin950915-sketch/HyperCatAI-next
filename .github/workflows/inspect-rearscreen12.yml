@@ -29,3 +29,10 @@ jobs:
                 sed -n '1,1000p' "$f"
               fi
             done
+
+      - name: Upload extracted reference archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: rearscreen12-extracted
+          path: ${{ runner.temp }}/r12/
+          if-no-files-found: error
