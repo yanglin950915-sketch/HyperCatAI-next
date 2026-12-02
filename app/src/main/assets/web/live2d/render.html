@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Live2D</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;
+               -webkit-tap-highlight-color:transparent; }
+  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }
+  html.rear-display #rear-background { display:block; }
+  #stage { position:fixed; left:0; top:0; width:100%; height:100%; z-index:1; background:transparent; }
+  canvas { display:block; background:transparent; }
+  #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
+  #render-error strong { display:block; margin-bottom:10px; color:#ffb8c2; font-size:17px; }
+  /* All rear widgets use independent coordinates; defaults stay to the right of the camera island. */
+  #rear-status { display:none; position:fixed; z-index:40; inset:0; pointer-events:none;
+    font-family:"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","PingFang SC",sans-serif; }
+  #rear-status.active { display:block; }
+  .status-chip { position:absolute; box-sizing:border-box; display:block; min-width:8%; max-width:55%;
+    padding:2px 0; color:#fff; background:transparent; border:0; border-radius:0; box-shadow:none;
+    font-family:"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:16px; font-weight:600; line-height:1.35; text-align:right; white-space:normal;
+    overflow:visible; overflow-wrap:anywhere; word-break:break-word;
+    text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.72); }
+   #rear-spectrum { display:none; position:fixed; z-index:41; inset:0; width:100%; height:100%;
+    pointer-events:none; overflow:hidden; }
+
+
+
+  /* Card-local settings and HSV picker. */
+  #rear-settings-gear{display:none;position:fixed;z-index:90;top:18px;right:90px;width:68px;height:68px;min-width:68px;min-height:68px;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.38);border-radius:50%;color:#fff;background:rgba(12,18,30,.9);box-shadow:0 5px 18px rgba(0,0,0,.38);padding:0;touch-action:manipulation}
+  #rear-settings-gear svg{width:36px;height:36px} html.rear-display #rear-settings-gear{display:flex}
+  #rear-settings-panel{display:none;position:fixed;z-index:91;top:98px;right:82px;width:min(560px,calc(100vw - 150px));max-height:calc(100vh - 116px);overflow:auto;box-sizing:border-box;padding:28px;color:#f5f7fb;background:rgba(17,23,35,.99);border:2px solid rgba(255,255,255,.24);border-radius:22px;box-shadow:0 16px 44px rgba(0,0,0,.58);font:21px/1.6 system-ui,sans-serif}
+  #rear-settings-panel.open{display:block}.rear-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;font-size:25px;font-weight:750}
+  #rear-settings-close{border:0;background:transparent;color:#dce5f3;font-size:38px;line-height:1;padding:2px 10px;min-width:54px;min-height:54px}
+  .rear-color-row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:78px;border-top:1px solid rgba(255,255,255,.18)}
+  .rear-color-swatch{width:82px;height:54px;min-width:82px;border:3px solid rgba(255,255,255,.9);border-radius:12px}
+  #rear-color-picker{display:none;margin-top:18px;padding:20px;border-radius:16px;background:rgba(0,0,0,.28)}#rear-color-picker.open{display:block}
+  #rear-picker-title{margin-bottom:14px;font-weight:700;font-size:21px}
+  #rear-color-sv{position:relative;height:220px;border-radius:13px;overflow:hidden;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(0,100%,50%)}
+  #rear-color-sv-dot{position:absolute;width:22px;height:22px;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 6px #000;transform:translate(-50%,-50%);pointer-events:none}
+  #rear-color-hue{display:block;width:100%;height:42px;margin:18px 0 14px;accent-color:#fff}
+  .rear-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:14px}#rear-color-presets{display:flex;flex-wrap:wrap;gap:11px}
+  #rear-color-presets button{width:34px;height:34px;border:2px solid rgba(255,255,255,.8);border-radius:50%;padding:0}
+  #rear-color-hex{color:#dbe5f5;font:18px ui-monospace,monospace}.rear-settings-tip{margin-top:18px;color:rgba(225,235,248,.78);font-size:17px}
+  </style>
+</head>
+<body>
+<div id="rear-background" aria-hidden="true"></div>
+<div id="stage"></div>
+<div id="render-error" role="alert"><div><strong>虚拟形象加载失败</strong><span id="render-error-detail">正在检查渲染资源…</span></div></div>
+<div id="rear-status" aria-label="设备状态">
+  <span id="status-weather" class="status-chip">天气获取中</span>
+  <span id="status-steps" class="status-chip">步数读取中</span>
+  <span id="status-battery" class="status-chip">电量读取中</span>
+</div>
+<canvas id="rear-spectrum" aria-label="音乐频谱"></canvas>
+<button id="rear-settings-gear" type="button" aria-label="背屏卡片设置" title="设置">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+</button>
+<div id="rear-settings-panel" role="dialog" aria-label="背屏卡片设置">
+ <div class="rear-settings-head"><span>背屏卡片设置</span><button id="rear-settings-close" type="button" aria-label="关闭">×</button></div>
+ <div class="rear-color-row"><span>卡片背景颜色</span><button id="rear-bg-swatch" class="rear-color-swatch" type="button" aria-label="选择卡片背景颜色"></button></div>
+ <div class="rear-color-row"><span>音乐频谱颜色</span><button id="rear-spectrum-swatch" class="rear-color-swatch" type="button" aria-label="选择音乐频谱颜色"></button></div>
+ <div id="rear-color-picker"><div id="rear-picker-title">卡片背景颜色</div><div id="rear-color-sv"><div id="rear-color-sv-dot"></div></div>
+ <input id="rear-color-hue" type="range" min="0" max="360" value="0" aria-label="色相">
+ <div class="rear-picker-foot"><div id="rear-color-presets"></div><span id="rear-color-hex">#080B12</span></div></div>
+ <div class="rear-settings-tip">点选颜色色块后拖动取色区域，可连续调整色相、饱和度和明度</div>
+</div>
+<script src="pixi.min.js"></script>
+<script src="live2dcubismcore.min.js"></script>
+<script src="cubism4.min.js"></script>
+<script>
+/*
+ * Live2D 渲染宿主页。
+ *
+ * 与原生侧的契约（原生用 evaluateJavascript 调用，全部挂在 window.__l2d 上）：
+ *   __l2d.ready()                -> Boolean   模型是否已加载完成
+ *   __l2d.setMouth(v)            v: 0..1      口型开合，由原生按播放中 PCM 的 RMS 推
+ *   __l2d.setSpeaking(on)        Boolean      说话中（影响呼吸幅度与身体摆动）
+ *   __l2d.setEmotion(name)       String       内置表情名，见 EMOTIONS
+ *   __l2d.setGaze(x, y)          -1..1        眼球跟随
+ *   __l2d.poke(part)             String       'head' | 'body'，点击互动
+ *   __l2d.reset()                              重载模型
+ *   回调原生：window.NativeBridge.onReady() / onError(msg) / onPoke(part) / onFps(f)
+ *
+ * 模型目录通过 URL 参数 dir 传入，例如 render.html?dir=file:///data/user/0/<pkg>/files/models/xxx
+ * 该目录下必须存在 model.model3.json（或 name.model3.json）。
+ */
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(location.search);
+  // Resolve model assets against this document, not the MAML host's working directory.
+  // The rear card hosts this renderer directly, without a nested file:// iframe.
+  var DIR = new URL(params.get('dir') || '../models/active/', document.baseURI).href;
+  if (DIR.charAt(DIR.length - 1) !== '/') DIR += '/';
+
+  // 初始构图由 URL 参数决定，原生侧后续可用 __l2d.setView() 动态切换。
+  var VIEW_HALF = params.get('half') === '1';
+  var VIEW_RATIO = parseFloat(params.get('ratio') || '0.78');
+  // Native rear host supplies a measured safe rectangle around the camera island.
+  // All values are normalized to the actual rear-window viewport; main screen defaults to zero.
+  function safeRatio(name) {
+    var value = parseFloat(params.get(name) || '0');
+    return isFinite(value) ? Math.max(0, Math.min(0.95, value)) : 0;
+  }
+  var SAFE_TOP_RATIO = safeRatio('safeTop');
+  var SAFE_LEFT_RATIO = safeRatio('safeLeft');
+  var SAFE_RIGHT_RATIO = safeRatio('safeRight');
+  var SAFE_BOTTOM_RATIO = safeRatio('safeBottom');
+  // The deployed Xiaomi MAML card opens this page directly (without Live2DView URL args).
+  // In that path Android DisplayCutout data is unavailable to the WebView, so the
+  // camera-island exclusion must use the measured rear-panel layout fallback.
+  // The camera island occupies about 32% of the 904px panel. Keep only a small
+  // 1% clearance; the previous 38% inset shifted the safe-area centre too far right.
+  if (params.get('safeLeft') === null && window.maml) {
+    SAFE_LEFT_RATIO = 0.32;
+  }
+  // Keep the horizontal adjustment isolated to the rear display. The same renderer
+  // is also used by the main-screen avatar, which must remain centred.
+  var IS_REAR_DISPLAY = params.get('rear') === '1' || !!window.maml;
+  if (IS_REAR_DISPLAY) {
+    document.documentElement.classList.add('rear-display');
+    var rearStatusPanel = document.getElementById('rear-status');
+    if (rearStatusPanel) rearStatusPanel.classList.add('active');
+  }
+  var REAR_DEFAULTS = {
+    backgroundColor:'#080B12',
+    weather:{visible:true,size:16,x:67,y:23},
+    steps:{visible:true,size:16,x:67,y:33},
+    battery:{visible:true,size:16,x:67,y:43},
+    spectrum:{visible:true,color:'#66CCFF'}
+  };
+  var rearSettings = JSON.parse(JSON.stringify(REAR_DEFAULTS));
+  // Persisted card colors are authoritative; Xiaomi's MAML Color widget only offers fixed presets.
+  try {
+    var savedRearColors=JSON.parse(localStorage.getItem('hypercat_rear_card_colors')||'null');
+    if(savedRearColors){
+      if(/^#[0-9a-fA-F]{6}$/.test(savedRearColors.backgroundColor||''))rearSettings.backgroundColor=savedRearColors.backgroundColor.toUpperCase();
+      if(/^#[0-9a-fA-F]{6}$/.test(savedRearColors.spectrumColor||''))rearSettings.spectrum.color=savedRearColors.spectrumColor.toUpperCase();
+    }
+  } catch (_) {}
+  function normalizeCardColor(value, fallback) {
+    var raw = String(value == null ? '' : value).trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+    if (/^#[0-9a-fA-F]{8}$/.test(raw)) return ('#' + raw.slice(-6)).toUpperCase();
+    if (/^0x[0-9a-fA-F]{6,8}$/.test(raw)) return ('#' + raw.slice(-6)).toUpperCase();
+    if (/^-?\\d+$/.test(raw)) {
+      var numeric = Number(raw);
+      if (isFinite(numeric)) return '#' + (numeric >>> 0).toString(16).toUpperCase().slice(-6).padStart(6, '0');
+    }
+    if (typeof value === 'number' && isFinite(value)) {
+      var hex = (Math.round(value) >>> 0).toString(16).toUpperCase();
+      return '#' + hex.slice(-6).padStart(6, '0');
+    }
+    return fallback;
+  }
+  function hsvToHex(h, s, v, fallback) {
+    var hue = Number(h), saturation = Number(s), value = Number(v);
+    if (!isFinite(hue) || !isFinite(saturation) || !isFinite(value)) return fallback;
+    hue = ((hue % 360) + 360) % 360;
+    saturation = Math.max(0, Math.min(100, saturation)) / 100;
+    value = Math.max(0, Math.min(100, value)) / 100;
+    var chroma = value * saturation;
+    var section = hue / 60;
+    var secondary = chroma * (1 - Math.abs((section % 2) - 1));
+    var r = 0, g = 0, b = 0;
+    if (section < 1) { r = chroma; g = secondary; }
+    else if (section < 2) { r = secondary; g = chroma; }
+    else if (section < 3) { g = chroma; b = secondary; }
+    else if (section < 4) { g = secondary; b = chroma; }
+    else if (section < 5) { r = secondary; b = chroma; }
+    else { r = chroma; b = secondary; }
+    var match = value - chroma;
+    function hex(channel) { return Math.round((channel + match) * 255).toString(16).padStart(2, '0'); }
+    return ('#' + hex(r) + hex(g) + hex(b)).toUpperCase();
+  }
+  function applyRearSettings() {
+    if (!IS_REAR_DISPLAY) return;
+    ['weather','steps','battery'].forEach(function(k) {
+      var el = document.getElementById('status-' + k), cfg = rearSettings[k];
+      if (!el) return;
+      el.style.display = cfg.visible ? 'block' : 'none';
+      el.style.left = Math.max(35, Math.min(70, Number(cfg.x) || 35)) + '%';
+      el.style.top = Math.max(5, Math.min(88, Number(cfg.y) || 5)) + '%';
+      el.style.fontSize = Math.max(10, Math.min(30, Number(cfg.size) || 16)) + 'px';
+      el.style.width = '30%';
+    });
+    var spectrum = document.getElementById('rear-spectrum');
+    if (spectrum) spectrum.style.display = rearSettings.spectrum.visible ? 'block' : 'none';
+    var color = normalizeCardColor(rearSettings.backgroundColor, '#080B12');
+    var bg = document.getElementById('rear-background');
+    // Apply to both the dedicated layer and the WebView root. Use setProperty so
+    // the selected MAML color remains authoritative over the renderer's CSS default.
+    if (bg) {
+      bg.style.setProperty('display', 'block');
+      bg.style.setProperty('background-color', color, 'important');
+      bg.style.setProperty('background', color, 'important');
+    }
+    document.documentElement.style.setProperty('background-color', color, 'important');
+    document.body.style.setProperty('background-color', color, 'important');
+    var stage = document.getElementById('stage');
+    if (stage) stage.style.backgroundColor = 'transparent';
+    syncRearColorSwatches();
+  }
+  function cardOptionEnabled(value) {
+    return value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+  }
+  window.__setCardConfig = function(showWeather, weatherSize, weatherX, weatherY, showSteps, stepsSize, stepsX, stepsY, showBattery, batterySize, batteryX, batteryY, showSpectrum) {
+    rearSettings.weather.visible = cardOptionEnabled(showWeather);
+    rearSettings.weather.size = Number(weatherSize) || REAR_DEFAULTS.weather.size; rearSettings.weather.x = Number(weatherX) || REAR_DEFAULTS.weather.x; rearSettings.weather.y = Number(weatherY) || REAR_DEFAULTS.weather.y;
+    rearSettings.steps.visible = cardOptionEnabled(showSteps);
+    rearSettings.steps.size = Number(stepsSize) || REAR_DEFAULTS.steps.size; rearSettings.steps.x = Number(stepsX) || REAR_DEFAULTS.steps.x; rearSettings.steps.y = Number(stepsY) || REAR_DEFAULTS.steps.y;
+    rearSettings.battery.visible = cardOptionEnabled(showBattery);
+    rearSettings.battery.size = Number(batterySize) || REAR_DEFAULTS.battery.size; rearSettings.battery.x = Number(batteryX) || REAR_DEFAULTS.battery.x; rearSettings.battery.y = Number(batteryY) || REAR_DEFAULTS.battery.y;
+    rearSettings.spectrum.visible = cardOptionEnabled(showSpectrum);
+    applyRearSettings();
+    drawRearSpectrum();
+  };
+
+  function saveRearCardColors(){try{localStorage.setItem('hypercat_rear_card_colors',JSON.stringify({backgroundColor:rearSettings.backgroundColor,spectrumColor:rearSettings.spectrum.color}));}catch(_){}}
+  function syncRearColorSwatches(){
+    var bg=document.getElementById('rear-bg-swatch'),sp=document.getElementById('rear-spectrum-swatch');
+    if(bg)bg.style.backgroundColor=rearSettings.backgroundColor;if(sp)sp.style.backgroundColor=rearSettings.spectrum.color;
+  }
+  function rearHexToHsv(hex){
+    var r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;
+    if(d>0){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}
+    return {h:h,s:mx===0?0:d/mx,v:mx};
+  }
+  function rearHsvToHex(h,s,v){
+    var c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c,r=0,g=0,b=0;
+    if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+    function hx(n){return ('0'+Math.round((n+m)*255).toString(16)).slice(-2);}
+    return ('#'+hx(r)+hx(g)+hx(b)).toUpperCase();
+  }
+  function setupRearColorPicker(){
+    var gear=document.getElementById('rear-settings-gear'),panel=document.getElementById('rear-settings-panel'),close=document.getElementById('rear-settings-close');
+    var picker=document.getElementById('rear-color-picker'),title=document.getElementById('rear-picker-title'),sv=document.getElementById('rear-color-sv');
+    var dot=document.getElementById('rear-color-sv-dot'),hue=document.getElementById('rear-color-hue'),hex=document.getElementById('rear-color-hex');
+    var presets=document.getElementById('rear-color-presets'),bgBtn=document.getElementById('rear-bg-swatch'),spBtn=document.getElementById('rear-spectrum-swatch');
+    if(!gear||!panel||!picker||!sv||!hue)return;
+    if(!IS_REAR_DISPLAY)gear.style.display='none';
+    var key=null,hsv={h:0,s:1,v:1};
+    function selected(){return key==='background'?rearSettings.backgroundColor:rearSettings.spectrum.color;}
+    function update(){
+      var value=rearHsvToHex(hsv.h,hsv.s,hsv.v);
+      if(key==='background')rearSettings.backgroundColor=value;else if(key==='spectrum')rearSettings.spectrum.color=value;
+      sv.style.background='linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl('+hsv.h+',100%,50%)';
+      hue.value=Math.round(hsv.h);dot.style.left=(hsv.s*100)+'%';dot.style.top=((1-hsv.v)*100)+'%';
+      if(hex)hex.textContent=value;syncRearColorSwatches();applyRearSettings();saveRearCardColors();
+    }
+    function open(k,label){key=k;hsv=rearHexToHsv(selected());title.textContent=label;picker.classList.add('open');update();}
+    function closePicker(){picker.classList.remove('open');key=null;}
+    function bind(btn,k,label){if(btn)btn.addEventListener('click',function(e){e.stopPropagation();if(key===k&&picker.classList.contains('open'))closePicker();else open(k,label);});}
+    bind(bgBtn,'background','卡片背景颜色');bind(spBtn,'spectrum','音乐频谱颜色');
+    gear.addEventListener('click',function(e){e.stopPropagation();panel.classList.toggle('open');});
+    if(close)close.addEventListener('click',function(e){e.stopPropagation();panel.classList.remove('open');closePicker();});
+    document.addEventListener('pointerdown',function(e){if(!panel.classList.contains('open'))return;if(panel.contains(e.target)||gear.contains(e.target))return;panel.classList.remove('open');closePicker();},true);
+    function point(e){var r=sv.getBoundingClientRect();hsv.s=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));hsv.v=1-Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));update();}
+    sv.addEventListener('pointerdown',function(e){if(!key)return;e.preventDefault();e.stopPropagation();if(sv.setPointerCapture)sv.setPointerCapture(e.pointerId);point(e);
+      var move=function(ev){point(ev);},end=function(){sv.removeEventListener('pointermove',move);sv.removeEventListener('pointerup',end);sv.removeEventListener('pointercancel',end);};
+      sv.addEventListener('pointermove',move);sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
+    });
+    hue.addEventListener('input',function(){if(!key)return;hsv.h=Number(hue.value);update();});
+    if(presets)['#000000','#FFFFFF','#66CCFF','#00E5FF','#00E676','#FFEA00','#FF5252','#FF4081','#E040FB','#7C4DFF'].forEach(function(color){
+      var b=document.createElement('button');b.type='button';b.style.background=color;b.setAttribute('aria-label',color);
+      b.addEventListener('click',function(e){e.stopPropagation();if(!key)return;hsv=rearHexToHsv(color);update();});presets.appendChild(b);
+    });
+    syncRearColorSwatches();
+  }
+
+  var initialDeviceState = {};
+  var VIEW_OFFSET_X = IS_REAR_DISPLAY ? -0.07 : 0;
+  var PORTRAIT_CAPTURED = false;
+  // Per-model horizontal correction. Default is zero; only Xiaomi Rice receives a tuned value.
+  var MODEL_OFFSET_X = parseFloat(params.get('offsetX') || '0');
+  if (!isFinite(MODEL_OFFSET_X)) MODEL_OFFSET_X = 0;
+
+  var NATIVE = window.NativeBridge || window.maml || null;
+  function log() {
+    console.log.apply(console, arguments);
+  }
+  function fail(msg) {
+    var detail = String(msg || 'unknown error');
+    console.error('HyperCat Live2D render failed:', detail);
+    // In the rear-card iframe, report to the outer page. Its notice is placed
+    // in the lower safe area so the camera cutout cannot cover the diagnosis.
+    var embedded = false;
+    try { embedded = window.parent && window.parent !== window; } catch (_) {}
+    if (embedded) {
+      try { if (window.parent.__onRearLive2DError) window.parent.__onRearLive2DError(detail); } catch (_) {}
+      var panel = document.getElementById('render-error');
+      if (panel) panel.style.display = 'none';
+    } else {
+      var panel = document.getElementById('render-error');
+      var label = document.getElementById('render-error-detail');
+      if (label) label.textContent = detail.slice(0, 240);
+      if (panel) panel.style.display = 'flex';
+    }
+    if (NATIVE && NATIVE.onError) NATIVE.onError(detail);
+  }
+
+  // 由 PIXI 的 ticker 驱动，但所有可视状态都由原生侧写入，本页只做平滑。
+  var model = null;
+  var app = null;
+  var target = { mouth: 0, speaking: false, musicBeat: 0, musicPlaying: false, gazeX: 0, gazeY: 0 };
+  var smooth = { mouth: 0, gazeX: 0, gazeY: 0, angleX: 0, angleY: 0, bodyX: 0, musicBeat: 0, pokeT: -10 };
+  var musicBaseY = 0;
+  var emotionTimer = 0;
+  var emotionOverride = null;
+  var emotionPersistent = false;
+  var startTs = 0;
+
+  // 构图模式。原生侧通过 __l2d.setView() 写入后立即 relayout。
+  var view = {
+    halfBody: VIEW_HALF,
+    halfBodyRatio: isFinite(VIEW_RATIO) ? Math.max(0.3, Math.min(0.8, VIEW_RATIO)) : 0.48
+  };
+
+  // 参数索引在加载后查一次，避免每帧按名字查表。
+  var P = {};
+
+  var EMOTIONS = {
+    happy:     { ParamEyeLSmile: 1, ParamEyeRSmile: 1, ParamMouthForm: 1, ParamBrowLY: 0.4, ParamBrowRY: 0.4 },
+    sad:       { ParamEyeLSmile: 0, ParamEyeRSmile: 0, ParamMouthForm: -0.8, ParamBrowLY: -0.6, ParamBrowRY: -0.6 },
+    angry:     { ParamEyeLSmile: 0, ParamEyeRSmile: 0, ParamMouthForm: -0.6, ParamBrowLY: -0.9, ParamBrowRY: -0.9, ParamAngleZ: -8 },
+    shy:       { ParamEyeLSmile: 0.6, ParamEyeRSmile: 0.6, ParamMouthForm: 0.4, ParamCheek: 1, ParamBrowLY: 0.2, ParamBrowRY: 0.2 },
+    curious:   { ParamEyeLSmile: 0.3, ParamEyeRSmile: 0.3, ParamMouthForm: 0.2, ParamBrowLY: 0.55, ParamBrowRY: 0.55, ParamAngleY: 4 },
+    thinking:  { ParamEyeLSmile: 0.1, ParamEyeRSmile: 0.1, ParamMouthForm: -0.1, ParamBrowLY: 0.25, ParamBrowRY: 0.25, ParamAngleY: 5 },
+    sleepy:    { ParamEyeLOpen: 0.25, ParamEyeROpen: 0.25, ParamMouthForm: 0.1 },
+    surprised: { ParamEyeLOpen: 1, ParamEyeROpen: 1, ParamMouthOpenY: 0.45, ParamBrowLY: 0.9, ParamBrowRY: 0.9 }
+  };
+
+  function pickSettingsFile(entries) {
+    // 优先 model.model3.json；否则取目录里唯一的 *.model3.json
+    return null;
+  }
+
+  function loadModel(dir, entry) {
+    PORTRAIT_CAPTURED = false;
+    var url = new URL(entry || 'model.model3.json', dir).href;
+    log('L2D loading', url);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'json';
+    xhr.onerror = function () { fail('xhr error ' + url); };
+    xhr.onload = function () {
+      if (xhr.status !== 200 && xhr.status !== 0) { fail('http ' + xhr.status + ' ' + url); return; }
+      var json = xhr.response;
+      if (!json) { fail('empty settings ' + url); return; }
+      try {
+        sanitizeSettings(json, dir, url);
+      } catch (e) {
+        fail('sanitize ' + e); return;
+      }
+      // 用改写后的 JSON 直接构造，避免再发一次请求（原包 Groups 里 EyeBlink/LipSync 是空数组，
+      // pixi-live2d-display 会因此完全不眨眼、不张嘴）。
+      var settings = new PIXI.live2d.Cubism4ModelSettings(json);
+      PIXI.live2d.Live2DModel.from(settings, { autoInteract: false }).then(function (m) {
+        attach(m);
+      }).catch(function (e) {
+        fail('from ' + e);
+      });
+    };
+    xhr.send();
+  }
+
+  /**
+   * 修正模型设置：原导出包里 Groups.EyeBlink.Ids 与 Groups.LipSync.Ids 都是空数组，
+   * 且没有 Expressions 段。这里按 cdi3 里实际存在的参数名补齐，缺失的组直接删掉，
+   * 让 pixi-live2d-display 走自己的默认值。
+   */
+  function sanitizeSettings(json, dir, selfUrl) {
+    // Cubism4ModelSettings 的基类强制要求顶层存在字符串 url，否则直接抛
+    // TypeError: The `url` field in settings JSON must be defined as a string.
+    // 原导出包没有这个字段，必须自己补。
+    // pixi-live2d-display resolves every FileReferences value against json.url.
+    // Keep asset paths relative to the model settings file; prefixing them with
+    // DIR here makes resolveURL() append the model directory a second time.
+    // Resolve the settings URL once so APK assets and rear ZIP-relative paths
+    // follow the same URL rules.
+    json.url = new URL(selfUrl, document.baseURI).href;
+    if (!json.FileReferences) json.FileReferences = {};
+    var fr = json.FileReferences;
+    var modelDirectoryUrl = new URL('.', json.url).href;
+
+    // Resolve every model-relative asset to a complete file URL before handing
+    // settings to Cubism. This avoids differences between MAML WebView and the
+    // app WebView URL resolvers, and prevents accidental directory duplication.
+    function abs(p) {
+      if (!p) return p;
+      var normalized = String(p).split(String.fromCharCode(92)).join('/');
+      if (normalized.indexOf('://') >= 0 || normalized.charAt(0) === '/' ||
+          normalized.split('/').indexOf('..') >= 0) {
+        throw new Error('model asset path escapes its imported directory: ' + normalized);
+      }
+      var resolved = new URL(normalized, json.url).href;
+      if (resolved.indexOf(modelDirectoryUrl) !== 0) {
+        throw new Error('model asset resolved outside its package: ' + resolved);
+      }
+      return resolved;
+    }
+    if (fr.Moc) fr.Moc = abs(fr.Moc);
+    if (fr.Physics) fr.Physics = abs(fr.Physics);
+    if (fr.DisplayInfo) fr.DisplayInfo = abs(fr.DisplayInfo);
+    if (fr.Pose) fr.Pose = abs(fr.Pose);
+    if (fr.Textures) for (var i = 0; i < fr.Textures.length; i++) fr.Textures[i] = abs(fr.Textures[i]);
+    if (fr.Expressions) for (var j = 0; j < fr.Expressions.length; j++) {
+      if (fr.Expressions[j].File) fr.Expressions[j].File = abs(fr.Expressions[j].File);
+    }
+    if (fr.Motions) {
+      for (var g in fr.Motions) {
+        for (var k = 0; k < fr.Motions[g].length; k++) {
+          var mo = fr.Motions[g][k];
+          if (mo.File) mo.File = abs(mo.File);
+          if (mo.Sound) mo.Sound = abs(mo.Sound);
+        }
+      }
+    }
+
+    json.Groups = json.Groups || [];
+    var names = (json.Groups || []).map(function (g) { return g.Name; });
+    function has(n) { return names.indexOf(n) >= 0; }
+
+    if (!has('EyeBlink')) {
+      json.Groups.push({ Name: 'EyeBlink', Ids: ['ParamEyeLOpen', 'ParamEyeROpen'] });
+    } else {
+      json.Groups.forEach(function (g) {
+        if (g.Name === 'EyeBlink' && (!g.Ids || g.Ids.length === 0)) {
+          g.Ids = ['ParamEyeLOpen', 'ParamEyeROpen'];
+        }
+      });
+    }
+    if (!has('LipSync')) {
+      json.Groups.push({ Name: 'LipSync', Ids: ['ParamMouthOpenY'] });
+    } else {
+      json.Groups.forEach(function (g) {
+        if (g.Name === 'LipSync' && (!g.Ids || g.Ids.length === 0)) {
+          g.Ids = ['ParamMouthOpenY'];
+        }
+      });
+    }
+  }
+
+  function attach(m) {
+    model = m;
+    app.stage.addChild(model);
+
+    // 不能手动调 internalModel.update：库在 _render() 里已经用
+    //   internalModel.update(deltaTime, elapsedTime)
+    // 驱动它（第一个参数是「毫秒增量」，第二个是「毫秒累计」）。
+    // 之前手写成 update(nowMs, dtMs) 把两个参数传反，累计时间被当成每帧增量
+    // 喂给呼吸/摆动相位，于是动作飞快——这就是「抽搐/更快了」的真因。
+    // 保持 autoUpdate 默认 true，只把自己的写参数挂在 beforeModelUpdate 上，
+    // 它正好在 coreModel.update() 之前触发，时序最稳。
+    model.internalModel.on('beforeModelUpdate', onBeforeModelUpdate);
+
+    var core = model.internalModel.coreModel;
+    ['ParamAngleX', 'ParamAngleY', 'ParamAngleZ', 'ParamBodyAngleX', 'ParamBreath',
+     'ParamEyeLOpen', 'ParamEyeROpen', 'ParamMouthOpenY', 'ParamMouthForm',
+     'ParamEyeBallX', 'ParamEyeBallY', 'ParamBrowLY', 'ParamBrowRY', 'ParamCheek',
+     'ParamEyeLSmile', 'ParamEyeRSmile'].forEach(function (n) {
+      P[n] = core.getParameterIndex(n);
+    });
+    log('L2D params', JSON.stringify(P));
+
+    layout();
+    startTs = performance.now();
+    log('L2D_READY drawables=' + (model.internalModel.coreModel.getDrawableCount
+      ? model.internalModel.coreModel.getDrawableCount() : '?'));
+
+    if (NATIVE && NATIVE.onReady) NATIVE.onReady();
+    try { if (window.parent && window.parent.__onRearLive2DReady) window.parent.__onRearLive2DReady(); } catch (_) {}
+    capturePortraitWhenReady();
+  }
+
+  /**
+   * 按当前画布尺寸摆放模型。两种模式：
+   *
+   * - 全身（默认）：整体等比缩放到画面内，底部对齐。
+   * - 半身：只把「头顶 + 上半身」铺满画面，腿部自然裁到画外。小屏（480×640）
+   *   上全身立绘的脸只有 ~60dp 高，表情基本看不清；半身能给到 ~130dp。
+   *
+   * 必须幂等：`getBounds()` 返回的是**已乘过 scale 的世界坐标**，所以每次测量前
+   * 先把 scale 复位成 1、位置归零，否则第二次调用（旋转/切前后台触发 resize）
+   * 会把 0.1049 的 scale 当成原始尺寸又放大 ~9.3 倍，屏幕上只剩一坨巨物。
+   */
+  function layout() {
+    if (!model || !app) return;
+    var CW = app.renderer.width / app.renderer.resolution;
+    var CH = app.renderer.height / app.renderer.resolution;
+    if (CW <= 0 || CH <= 0) return;
+
+    model.scale.set(1);
+    model.position.set(0, 0);
+    var b = model.getBounds();
+    if (!(b.width > 0) || !(b.height > 0)) return;
+
+    // Fit and centre the model inside the measured camera-safe rectangle.
+    var safeLeft = Math.min(CW * 0.95, Math.max(0, CW * SAFE_LEFT_RATIO));
+    var safeRight = Math.min(CW * 0.95, Math.max(0, CW * SAFE_RIGHT_RATIO));
+    var safeTop = Math.min(CH * 0.95, Math.max(0, CH * SAFE_TOP_RATIO));
+    var safeBottom = Math.min(CH * 0.95, Math.max(0, CH * SAFE_BOTTOM_RATIO));
+    var usableW = Math.max(1, CW - safeLeft - safeRight);
+    var usableH = Math.max(1, CH - safeTop - safeBottom);
+    var s, bounds;
+    if (view.halfBody) {
+      var ratio = Math.max(0.3, Math.min(0.8, view.halfBodyRatio));
+      s = Math.min(usableW / b.width, usableH / (b.height * ratio)) * 0.98;
+      model.scale.set(s);
+      bounds = model.getBounds();
+    } else {
+      s = Math.min(usableW / b.width, usableH / b.height) * 0.94;
+      model.scale.set(s);
+      bounds = model.getBounds();
+    }
+    model.position.x += safeLeft + (usableW - bounds.width) / 2 - bounds.x;
+    model.position.y += safeTop + (usableH - bounds.height) / 2 - bounds.y;
+    musicBaseY = model.position.y;
+    model.position.x += CW * VIEW_OFFSET_X;
+    model.position.x += CW * MODEL_OFFSET_X;
+
+    log('L2D layout canvas=' + CW.toFixed(1) + 'x' + CH.toFixed(1) +
+        ' safeRect=' + [safeLeft, safeTop, safeRight, safeBottom].map(function(v){return v.toFixed(1)}).join(',') + ' half=' + view.halfBody +
+        ' scale=' + s.toFixed(5) + ' model=' + bounds.width.toFixed(1) +
+        'x' + bounds.height.toFixed(1) + ' modelOffsetX=' + MODEL_OFFSET_X.toFixed(4));
+  }
+
+  function capturePortraitWhenReady() {
+    if (params.get('portrait') !== '1' || PORTRAIT_CAPTURED) return;
+    // Export the model's rendered display object to a real canvas. Retry across
+    // several completed animation frames: WebGL textures may not be extractable
+    // on the very first frame after Cubism reports ready.
+    var attempts = 0;
+    function capture() {
+      if (PORTRAIT_CAPTURED || !model || !app || !NATIVE || !NATIVE.onPortrait) return;
+      requestAnimationFrame(function () {
+        try {
+          var extract = app.renderer && app.renderer.plugins && app.renderer.plugins.extract;
+          if (!extract || typeof extract.canvas !== 'function') throw new Error('PIXI canvas extractor unavailable');
+          var canvas = extract.canvas(model);
+          var ctx = canvas && canvas.getContext ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+          if (!ctx || canvas.width < 2 || canvas.height < 2) throw new Error('portrait canvas unavailable');
+          var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          var visible = 0, minChannel = 255, maxChannel = 0;
+          for (var py = 0; py < canvas.height; py += 4) {
+            for (var px = 0; px < canvas.width; px += 4) {
+              var pi = (py * canvas.width + px) * 4;
+              if (pixels[pi + 3] > 24) {
+                visible++;
+                minChannel = Math.min(minChannel, pixels[pi], pixels[pi + 1], pixels[pi + 2]);
+                maxChannel = Math.max(maxChannel, pixels[pi], pixels[pi + 1], pixels[pi + 2]);
+              }
+            }
+          }
+          var dataUrl = canvas.toDataURL('image/png');
+          // Reject blank/white WebGL snapshots; the native UI keeps its stable static
+          // fallback rather than briefly showing a bad frame and then losing it.
+          if (visible > 40 && maxChannel - minChannel > 8 &&
+              dataUrl && dataUrl.indexOf('data:image/png;base64,') === 0 && dataUrl.length > 1500) {
+            PORTRAIT_CAPTURED = true;
+            NATIVE.onPortrait(dataUrl);
+            log('portrait captured', canvas.width + 'x' + canvas.height, 'visible=' + visible);
+            return;
+          }
+          throw new Error('portrait canvas is blank or uniform');
+        } catch (e) {
+          log('portrait capture attempt ' + (attempts + 1) + ' failed', String(e));
+        }
+        attempts++;
+        if (attempts < 12) setTimeout(capture, 120);
+      });
+    }
+    setTimeout(capture, 520);
+  }
+
+  function viewport() {
+    // WebView 里 window.innerWidth/innerHeight 是唯一可靠的尺寸来源；documentElement.clientWidth
+    // 在某些时序下会给出 0，必须兜底。
+    var W = window.innerWidth || document.documentElement.clientWidth || 640;
+    var H = window.innerHeight || document.documentElement.clientHeight || 480;
+    return { w: W > 0 ? W : 640, h: H > 0 ? H : 480 };
+  }
+
+  /**
+   * 把 canvas 显式钉成视口像素尺寸。
+   *
+   * 不能用 `style.width='100%'`：`#stage` 用 `position:absolute; inset:0` 时，在 WebView
+   * 里百分比高度会被解析成 0，canvas 于是变成 h=0 的不可见元素（GL 照常渲染、readPixels
+   * 有像素，但屏幕上一片空白）。改成 position:fixed + 显式 px 才稳定。
+   */
+  function applyCanvasSize(W, H) {
+    var v = app.view;
+    v.style.position = 'fixed';
+    v.style.left = '0';
+    v.style.top = '0';
+    v.style.width = W + 'px';
+    v.style.height = H + 'px';
+  }
+
+  function initPixi() {
+    if (!window.PIXI) throw new Error('PIXI.js 未加载：请检查 web/live2d/pixi.min.js');
+    if (!PIXI.live2d || !PIXI.live2d.Live2DModel) throw new Error('Live2D Cubism 插件未加载：请检查 cubism4.min.js');
+    if (!document.getElementById('stage')) throw new Error('缺少渲染容器 #stage');
+    var vp = viewport();
+    var W = vp.w, H = vp.h;
+    app = new PIXI.Application({
+      width: W, height: H,
+      backgroundColor: 0x000000,
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2.0),
+      clearBeforeRender: true,
+      powerPreference: 'high-performance'
+    });
+    document.getElementById('stage').appendChild(app.view);
+    applyCanvasSize(W, H);
+
+    // Keep the requested 60 FPS target. Improve frame pacing without lowering
+    // renderer resolution or the ticker's target rate.
+    var MAX_FPS = parseFloat(params.get('fps') || '60');
+    if (!isFinite(MAX_FPS) || MAX_FPS < 1) MAX_FPS = 60;
+    PIXI.Ticker.shared.maxFPS = Math.min(MAX_FPS, 60);
+    // Clamp unusually large animation deltas after a transient GPU stall.
+    PIXI.Ticker.shared.minFPS = 30;
+    log('L2D fps cap=' + MAX_FPS);
+
+    // 只做 FPS 统计；参数写入全部交给 onBeforeModelUpdate。
+    var fpsAcc = 0, fpsLast = 0, lastReportedFps = -1;
+    PIXI.Ticker.shared.add(function () {
+      if (!model) return;
+      fpsAcc++;
+      var now = performance.now();
+      if (now - fpsLast > 1000) {
+        if (fpsLast > 0) {
+          var fps = Math.round(fpsAcc * 1000 / (now - fpsLast));
+          if (fps !== lastReportedFps && NATIVE && NATIVE.onFps) { NATIVE.onFps(fps); lastReportedFps = fps; }
+        }
+        fpsAcc = 0;
+        fpsLast = now;
+      }
+    });
+  }
+
+  /**
+   * 每帧写参数。由 internalModel 的 `beforeModelUpdate` 事件驱动，
+   * 时序是 motion/expression/eyeblink 之后、`coreModel.update()` 之前，
+   * 正是官方推荐的「外部覆盖参数」位置。
+   */
+  function onBeforeModelUpdate() {
+    if (!model) return;
+    var t = (performance.now() - startTs) / 1000;
+    var core = model.internalModel.coreModel;
+
+    // 平滑：口型快跟，视线慢跟，避免抖动。
+    var mouthTarget = target.speaking && target.mouth < 0.01 ? (0.10 + Math.max(0, Math.sin(t * 10.5)) * 0.42) : target.mouth;
+    smooth.mouth += (mouthTarget - smooth.mouth) * 0.45;
+    smooth.gazeX += (target.gazeX - smooth.gazeX) * 0.08;
+    smooth.gazeY += (target.gazeY - smooth.gazeY) * 0.08;
+
+    // 呼吸与轻微待机摆动由代码驱动（模型没有 motion3 文件）。
+    var fallbackBeat = target.musicPlaying ? (0.12 + 0.22 * (0.5 + 0.5 * Math.sin(t * 8.4))) : 0;
+    var beatTarget = target.musicBeat > 0.015 ? target.musicBeat : fallbackBeat;
+    smooth.musicBeat += (beatTarget - smooth.musicBeat) * 0.16;
+    var beatPulse = Math.max(0, (smooth.musicBeat - 0.10) / 0.90);
+    var groove = Math.sin(t * 9.1 + Math.sin(t * 0.73) * 0.55);
+    var counterGroove = Math.sin(t * 5.7 + 1.1 + Math.sin(t * 0.41) * 0.35);
+    var sway = Math.sin(t * 1.17) * 0.55 + Math.sin(t * 0.71 + 1.4) * 0.3;
+    var breathAmp = target.speaking ? 0.9 : (beatPulse > 0.03 ? 0.82 + beatPulse * 0.32 : 0.55);
+    var bob = beatPulse * (2.4 + 4.2 * Math.max(0, groove));
+    model.position.y = musicBaseY - bob;
+    model.position.x += 0; // Keep the measured camera-safe layout anchor unchanged.
+    if (P.ParamBreath >= 0) core.setParameterValueByIndex(P.ParamBreath, 0.35 + Math.sin(t * 1.3 + Math.sin(t * 0.37) * 0.2) * 0.25 * breathAmp + beatPulse * 0.08);
+    if (P.ParamBodyAngleX >= 0) core.setParameterValueByIndex(P.ParamBodyAngleX, Math.sin(t * 0.7) * 3.2 + smooth.mouth * 1.5 + beatPulse * groove * 3.8 + beatPulse * sway * 1.4);
+    if (P.ParamAngleZ >= 0) core.setParameterValueByIndex(P.ParamAngleZ, Math.sin(t * 0.5) * 2.6 + beatPulse * counterGroove * 3.1 + beatPulse * sway * 1.1);
+    if (P.ParamAngleY >= 0) core.setParameterValueByIndex(P.ParamAngleY, Math.sin(t * 0.9 + 0.6) * 2.2 + beatPulse * Math.sin(t * 3.2 + 0.4) * 1.8);
+    if (P.ParamAngleX >= 0) core.setParameterValueByIndex(P.ParamAngleX, Math.sin(t * 0.35) * 2.7 + smooth.gazeX * 6 + beatPulse * Math.sin(t * 2.4 + 0.7) * 1.4);
+    if (P.ParamEyeBallX >= 0) core.setParameterValueByIndex(P.ParamEyeBallX, smooth.gazeX);
+    if (P.ParamEyeBallY >= 0) core.setParameterValueByIndex(P.ParamEyeBallY, smooth.gazeY);
+
+    if (P.ParamMouthOpenY >= 0) {
+      core.setParameterValueByIndex(P.ParamMouthOpenY, Math.max(0, Math.min(1, smooth.mouth)));
+    }
+    if (P.ParamMouthForm >= 0 && emotionOverride === null) {
+      core.setParameterValueByIndex(P.ParamMouthForm, target.speaking ? 0.15 : 0.3);
+    }
+
+    // 点击反馈：被戳后短时间内往前倾一下。
+    var sincePoke = t - smooth.pokeT;
+    if (sincePoke >= 0 && sincePoke < 0.45) {
+      var k = Math.sin((sincePoke / 0.45) * Math.PI);
+      if (P.ParamAngleZ >= 0) core.setParameterValueByIndex(P.ParamAngleZ, Math.sin(t * 0.5) * 3 + k * 9);
+      if (P.ParamAngleY >= 0) core.setParameterValueByIndex(P.ParamAngleY, k * -6);
+    }
+
+    // 表情覆盖：持续 1.6 秒后自动淡出。
+    if (emotionOverride) {
+      var age = t - emotionTimer;
+      if (!emotionPersistent && age > 1.6) {
+        emotionOverride = null;
+      } else {
+        var fade = emotionPersistent ? 1 : (age > 1.1 ? (1.6 - age) / 0.5 : 1);
+        for (var name in emotionOverride) {
+          var idx = P[name];
+          if (idx !== undefined && idx >= 0) {
+            core.setParameterValueByIndex(idx, emotionOverride[name] * fade);
+          }
+        }
+      }
+    }
+  }
+
+  // Explicitly release the old WebGL scene before this WebView navigates to a
+  // newly selected character. Reusing the native WebView avoids a cold Chromium
+  // startup; disposing the previous PIXI scene prevents stale frames/GL resources.
+  function disposeRenderer() {
+    try {
+      if (model && model.internalModel) model.internalModel.off('beforeModelUpdate', onBeforeModelUpdate);
+    } catch (_) {}
+    try {
+      if (PIXI && PIXI.Ticker && PIXI.Ticker.shared) PIXI.Ticker.shared.stop();
+    } catch (_) {}
+    try {
+      if (app) app.destroy(true, { children: true, texture: false, baseTexture: false });
+    } catch (e) { log('renderer dispose', String(e)); }
+    model = null;
+    app = null;
+  }
+  window.addEventListener('pagehide', disposeRenderer, { once: true });
+  window.addEventListener('beforeunload', disposeRenderer, { once: true });
+
+  function onResize() {
+    if (!app) return;
+    var vp = viewport();
+    if (vp.w <= 0 || vp.h <= 0) return;
+    app.renderer.resize(vp.w, vp.h);
+    applyCanvasSize(vp.w, vp.h);
+    layout();
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', function () { setTimeout(onResize, 250); });
+
+  // 直接触摸角色：轻触、长按、拖动分别反馈给 Agent。
+  var pointerStart = null;
+  window.addEventListener('pointerdown', function (ev) {
+    pointerStart = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, at: performance.now(), moved: false };
+    try { ev.target.setPointerCapture(ev.pointerId); } catch (_) {}
+    target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
+    target.gazeY = Math.max(-1, Math.min(1, (ev.clientY / Math.max(1, window.innerHeight) - .5) * 2));
+    smooth.pokeT = (performance.now() - startTs) / 1000;
+  }, { passive: true });
+  window.addEventListener('pointermove', function (ev) {
+    if (!pointerStart || pointerStart.id !== ev.pointerId) return;
+    var dx = ev.clientX - pointerStart.x, dy = ev.clientY - pointerStart.y;
+    if (Math.sqrt(dx * dx + dy * dy) > 24) pointerStart.moved = true;
+    target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
+    target.gazeY = Math.max(-1, Math.min(1, (ev.clientY / Math.max(1, window.innerHeight) - .5) * 2));
+  }, { passive: true });
+  function finishPointer(ev) {
+    if (!pointerStart || pointerStart.id !== ev.pointerId) return;
+    var elapsed = performance.now() - pointerStart.at;
+    var part = (pointerStart.y / Math.max(1, window.innerHeight)) < .48 ? 'head' : 'body';
+    var action = pointerStart.moved ? 'avatar_drag' : (elapsed >= 520 ? 'avatar_long_press' : 'avatar_touch');
+    pointerStart = null;
+    if (NATIVE && NATIVE.onGesture) NATIVE.onGesture(action, part);
+    else if (NATIVE && NATIVE.doAction) NATIVE.doAction(action);
+    else if (NATIVE && NATIVE.onPoke) NATIVE.onPoke(part);
+    else {
+      try { var bridge=window.parent&&window.parent.maml; if(bridge&&typeof bridge.doAction==='function')bridge.doAction(action); } catch (_) {}
+    }
+  }
+  window.addEventListener('pointerup', finishPointer, { passive: true });
+  window.addEventListener('pointercancel', function () { pointerStart = null; }, { passive: true });
+
+  // ---- Live2D 原生界面层：所有画面元素均由同一个 PIXI/Live2D 场景渲染 ----
+  // ---- 原生接口 ----
+  window.__l2d = {
+    ready: function () { return !!model; },
+    setMouth: function (v) { target.mouth = Math.max(0, Math.min(1, v || 0)); },
+    setSpeaking: function (on) { target.speaking = !!on; },
+    setMusicBeat: function (v) { target.musicBeat = Math.max(0, Math.min(1, Number(v) || 0)); },
+    setMusicPlaying: function (on) { target.musicPlaying = !!on; },
+    setDeviceState: function (value) { applyDeviceState(typeof value === 'string' ? JSON.parse(value) : value); },
+    setLyrics: function (value) { applyDeviceState({current_lyric: value}); },
+    setBackgroundColor: function (value) { applyAgentState(null, null, null, null, value); },
+    setGaze: function (x, y) { target.gazeX = Math.max(-1, Math.min(1, x || 0)); target.gazeY = Math.max(-1, Math.min(1, y || 0)); },
+    /**
+     * 切换构图：半身（只留头与上半身）或全身。
+     * @param {boolean} halfBody
+     * @param {number} [ratio] 半身时占满画面的身高比例，0.3–0.8，默认 0.48
+     */
+    setView: function (halfBody, ratio) {
+      view.halfBody = !!halfBody;
+      if (typeof ratio === 'number' && isFinite(ratio)) {
+        view.halfBodyRatio = Math.max(0.3, Math.min(0.8, ratio));
+      }
+      layout();
+      return { halfBody: view.halfBody, ratio: view.halfBodyRatio };
+    },
+    setEmotion: function (name) {
+      var e = EMOTIONS[name];
+      if (!e) { emotionOverride = null; emotionPersistent = false; return; }
+      emotionOverride = e;
+      emotionPersistent = true;
+      emotionTimer = (performance.now() - startTs) / 1000;
+    },
+    poke: function (part) {
+      smooth.pokeT = (performance.now() - startTs) / 1000;
+      if (NATIVE && NATIVE.onPoke) NATIVE.onPoke(part || 'body');
+      return true;
+    },
+    reset: function () { location.reload(); }
+  };
+
+  // MAML lifecycle and Agent commands now execute in this same WebView.
+  // This replaces the old outer-page/inner-iframe bridge.
+  function applyAgentState(name, avatar, mood, reply, backgroundColor) {
+    // Card background is controlled exclusively by MAML card settings. Agent/avatar
+    // state must never overwrite the user's selected rear-card background color.
+    if (!mood || mood === 'undefined') return;
+    var key = String(mood).toLowerCase();
+    var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
+    if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
+  }
+  function dispatchDeviceAction(action) {
+    if (NATIVE && NATIVE.onAction) NATIVE.onAction(action);
+    else if (NATIVE && NATIVE.doAction) NATIVE.doAction(action);
+    else { try { if (window.parent && window.parent.maml) window.parent.maml.doAction(action); } catch (_) {} }
+  }
+  function applyDeviceState(value) {
+    if (!value) return;
+    initialDeviceState = Object.assign(initialDeviceState, value);
+    var d = initialDeviceState;
+    if (typeof d.music === 'boolean' || d.music === 'true' || d.music === 'false') {
+      target.musicPlaying = d.music === true || d.music === 'true';
+    }
+    initialDeviceState.music_active = d.music_active === true || d.music_active === 1 || d.music_active === '1' || d.music_active === 'true' ||
+      (d.music_active === undefined && target.musicPlaying);
+    if (d.music_beat !== undefined) target.musicBeat = Math.max(0, Math.min(1, Number(d.music_beat) || 0));
+    if (Array.isArray(d.music_spectrum)) {
+      var rawSpectrum = d.music_spectrum.slice(0, 128).map(function(v){ return Number(v) || 0; });
+      var hasSignedBins = rawSpectrum.some(function(v){ return v < 0; });
+      var peak = rawSpectrum.reduce(function(m, v){ return Math.max(m, Math.abs(v)); }, 0);
+      var divisor = peak <= 1 ? 1 : (hasSignedBins ? 128 : (peak <= 100 ? 100 : 255));
+      initialDeviceState.music_spectrum = rawSpectrum.map(function(v){
+        return Math.max(0, Math.min(1, Math.abs(v) / divisor));
+      });
+    }
+    var setText = function(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('status-weather', (d.weather || '天气暂不可用') + (d.temperature ? ' ' + d.temperature + '°C' : ''));
+    setText('status-steps', Number(d.steps) >= 0 ? '👣 ' + d.steps + ' 步' : '👣 步数未授权');
+    setText('status-battery', Number(d.battery) >= 0 ? (d.charging === true || d.charging === 'true' ? '⚡ ' : '电量 ') + d.battery + '%' : '电量读取中');
+    if (IS_REAR_DISPLAY) applyRearSettings();
+  }
+  var mamlMusicPlaying=false;
+  // MAML WebViewCommand invokes this function on the renderer itself.
+  // Do not rely on index.html postMessage forwarding: the Xiaomi card loads
+  // render.html directly, so the previous bridge silently dropped music state.
+  window.__setMusicState=function(value){
+    var numeric=Number(value);
+    mamlMusicPlaying=value===true||(isFinite(numeric)&&numeric>0)||String(value).toLowerCase()==='true';
+    drawRearSpectrum();
+  };
+  var spectrumSmooth=[],spectrumPhase=0,spectrumBeat=0,spectrumLastFrame=0,spectrumAlpha=0;
+  function drawRearSpectrum(){
+    if(!IS_REAR_DISPLAY)return;
+    var canvas=document.getElementById('rear-spectrum');
+    if(!canvas||rearSettings.spectrum.visible!==true)return;
+    var rect=canvas.getBoundingClientRect(),w=Math.max(0,rect.width),h=Math.max(0,rect.height);
+    if(w<2||h<2)return;
+    var dpr=Math.min(window.devicePixelRatio||1,2),pw=Math.max(1,Math.round(w*dpr)),ph=Math.max(1,Math.round(h*dpr));
+    if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+    var ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    var bands=Array.isArray(initialDeviceState.music_spectrum)?initialDeviceState.music_spectrum:[];
+    var hasReal=bands.length>0&&bands.some(function(v){return Number(v)>0.012;});
+    var active=mamlMusicPlaying||initialDeviceState.music_active===true||initialDeviceState.music_active==='true'||initialDeviceState.music_active===1;
+    var playing=active||hasReal,now=(window.performance&&performance.now)?performance.now():Date.now();
+    var dt=spectrumLastFrame?Math.min(.05,Math.max(0,(now-spectrumLastFrame)/1000)):1/30;spectrumLastFrame=now;
+    spectrumAlpha+=((playing?1:0)-spectrumAlpha)*Math.min(1,dt*4);
+    var count=28,gap=Math.max(2,Math.round(w*.003)),blockH=Math.max(4,Math.min(13,h*.024));
+    if(spectrumSmooth.length!==count)spectrumSmooth.length=count;
+    var barGap=Math.max(2,Math.round(w*.005)),barW=Math.max(1,(w-barGap*(count+1))/count),maxH=h*.40;
+    var maxBlocks=Math.max(1,Math.floor((maxH+gap)/(blockH+gap))),color=normalizeCardColor(rearSettings.spectrum.color,'#66CCFF');
+    if(playing&&!hasReal){spectrumPhase+=dt;spectrumBeat=Math.max(0,spectrumBeat-dt*3);if(Math.random()<dt*2.4)spectrumBeat=1;}
+    else if(!playing)spectrumBeat=Math.max(0,spectrumBeat-dt*3);
+    for(var i=0;i<count;i++){
+      var raw=0;
+      if(playing){
+        if(hasReal){var sample=i*(bands.length-1)/(count-1),lo=Math.floor(sample),hi=Math.min(bands.length-1,lo+1),mix=sample-lo;
+          raw=Math.max(0,Math.min(1,(Number(bands[lo])||0)*(1-mix)+(Number(bands[hi])||0)*mix));raw=Math.pow(raw,.72);
+        }else{
+          var f=i/(count-1),t=spectrumPhase,v=.5+.30*Math.sin(t*3.1+i*.40)+.22*Math.sin(t*5.7+i*.95)+.16*Math.sin(t*1.7+i*.20);
+          v=(v*.5+.5)*(1-.55*f)*(.55+.65*spectrumBeat)*(.85+.15*Math.sin(t*11+i*2.3));raw=Math.max(0,Math.min(1,v));
+        }
+      }
+      if(spectrumSmooth[i]===undefined)spectrumSmooth[i]=0;
+      spectrumSmooth[i]+=(raw-spectrumSmooth[i])*(raw > spectrumSmooth[i] ? 0.35 : 0.18);
+    }
+    if(spectrumAlpha<.01)return;
+    for(var j=0;j<count;j++){
+      var blocks=Math.round(spectrumSmooth[j]*maxBlocks),x=barGap+j*(barW+barGap);
+      for(var k=0;k<blocks;k++){
+        var frac=k/Math.max(1,maxBlocks-1),radius=Math.min(4,barW/2),y=h-(k+1)*(blockH+gap)+gap;
+        ctx.globalAlpha=spectrumAlpha*(.5+.5*frac);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+radius,y);
+        ctx.arcTo(x+barW,y,x+barW,y+blockH,radius);ctx.arcTo(x+barW,y+blockH,x,y+blockH,radius);
+        ctx.arcTo(x,y+blockH,x,y,radius);ctx.arcTo(x,y,x+barW,y,radius);ctx.closePath();ctx.fill();
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  function rearSpectrumFrame(){drawRearSpectrum();if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);}
+  if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);
+  setupRearColorPicker();
+  // Initialize rear-card layers immediately. Do not wait for the first MAML
+  // WidgetConfig tick/provider refresh: some Xiaomi card hosts deliver those
+  // callbacks only after the WebView has already completed its first frame.
+  // Without this, #rear-spectrum keeps its CSS display:none and music bars
+  // remain invisible even though the FFT state is arriving correctly.
+  if (IS_REAR_DISPLAY) {
+    applyRearSettings();
+    drawRearSpectrum();
+  }
+  window.__setAgentState = applyAgentState;
+  window.__setAgentJson = function (value) {
+    try {
+      var data = typeof value === 'string' ? JSON.parse(value) : value;
+      if (data) {
+        applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, null);
+        applyDeviceState(data);
+      }
+    } catch (error) { log('MAML state JSON', String(error)); }
+  };
+  window.__fit = function () { onResize(); };
+  window.__setAod = function (value) {
+    var active = value === true || value === 1 || value === '1';
+    if (active) {
+      var bg = document.getElementById('rear-background');
+      if (bg) bg.style.backgroundColor = '#000000';
+      document.documentElement.style.backgroundColor = '#000000';
+      document.body.style.backgroundColor = '#000000';
+    } else {
+      applyRearSettings();
+    }
+  };
+  // MAML commands target the outer web/index.html page. Forward its settings,
+  // provider snapshot and AOD state across the iframe boundary to this renderer.
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+    var message = event.data;
+    try {
+      if (message.type === 'hypercat-card-config' && Array.isArray(message.args)) {
+        window.__setCardConfig.apply(null, message.args);
+      } else if (message.type === 'hypercat-device-state' && message.state) {
+        applyDeviceState(message.state);
+      } else if (message.type === 'hypercat-agent-state' && message.state) {
+        var state = message.state;
+        applyAgentState(state.name, state.avatar, state.mood, state.reply, null);
+      } else if (message.type === 'hypercat-music-state') {
+        var value = message.value;
+        mamlMusicPlaying = value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+        drawRearSpectrum();
+      } else if (message.type === 'hypercat-aod') {
+        window.__setAod(message.value);
+      }
+    } catch (error) { log('Rear iframe bridge error', String(error)); }
+  });
+  window.addEventListener('unhandledrejection', function (event) {
+    fail('unhandled promise: ' + (event.reason && (event.reason.stack || event.reason.message) || event.reason || 'unknown'));
+  });
+
+  function startModel() {
+    var explicitEntry = params.get('entry');
+    if (explicitEntry) {
+      initPixi();
+      loadModel(DIR, explicitEntry);
+      return;
+    }
+    var marker = document.createElement('script');
+    marker.src = new URL('model-entry.js', DIR).href;
+    marker.onload = function () {
+      var info = window.HyperCatLive2DModel;
+      if (!info || typeof info.entry !== 'string' ||
+          !info.entry.toLowerCase().endsWith('.model3.json') ||
+          !info.entry || info.entry.split('/').indexOf('..') >= 0) {
+        fail('invalid model-entry.js at ' + marker.src);
+        return;
+      }
+      try {
+        initPixi();
+        loadModel(DIR, info.entry);
+      } catch (error) { fail('init ' + error); }
+    };
+    marker.onerror = function () { fail('model-entry.js load failed: ' + marker.src); };
+    document.head.appendChild(marker);
+  }
+
+  try { startModel(); } catch (e) { fail('init ' + e); }
+})();
+</script>
+</body>
+</html>
