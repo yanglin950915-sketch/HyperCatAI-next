@@ -359,21 +359,19 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         try {
             // Keep a strong reference before configuring: any later failure must
             // still release the partially initialized native Visualizer.
-            candidate = Visualizer(0)
-            musicVisualizer = candidate
-            candidate.apply {
+            val visualizer = Visualizer(0)
+            candidate = visualizer
+            musicVisualizer = visualizer
+            visualizer.apply {
                 val range = Visualizer.getCaptureSizeRange()
                 captureSize = range[1]
                 scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                val status = setDataCaptureListener(
+                setDataCaptureListener(
                     listener,
                     (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1),
                     true,
                     true
                 )
-                if (status != Visualizer.SUCCESS) {
-                    throw IllegalStateException("setDataCaptureListener failed: $status")
-                }
                 enabled = true
             }
             lastFftAt = 0L
@@ -382,7 +380,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                 "HyperCatSpectrum",
                 "Visualizer(0) enabled; captureSize=${candidate.captureSize}"
             )
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             Log.e("HyperCatSpectrum", "Visualizer(0) initialization failed", error)
             runCatching { candidate?.enabled = false }
             runCatching { candidate?.release() }
