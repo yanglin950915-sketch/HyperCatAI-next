@@ -31,8 +31,8 @@ jobs:
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
-          assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
-          assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
+          assert (webview.attrib.get("uri") or "").split("?")[0] == "web/live2d/render.html" and "rear=1" in (webview.attrib.get("uri") or ""), "MAML must load the shared Live2D renderer directly in rear-display mode"
+          assert root.attrib.get("screenWidth") == "904", "target rear width mismatch"
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
           assert "AVATAR_INTERACTION" in manifest.read_text(encoding="utf-8"), "rear touch receiver actions missing"
@@ -134,6 +134,9 @@ assert "importZip" not in model_store and "live2dModelImportLauncher" not in mai
           for name in ("__fit", "__setAod", "__debugSize", "__setMoodIndex"):
               assert f"window.{name}" in renderer_source, f"{name} lifecycle API missing from direct MAML renderer"
           assert "window.__setAgentJson" in renderer_source and "window.__setAgentState" in renderer_source, "direct MAML Agent state bridge missing"
+          rear_manifest = Path("rearscreen/manifest.xml").read_text(encoding="utf-8")
+          assert '<MusicControl name="music_control"' in rear_manifest and "__setMusicState(" in rear_manifest, "MAML must expose playback state and call the renderer music bridge"
+          assert "window.__setMusicState=function(value)" in renderer_source and "mamlMusicPlaying=" in renderer_source, "direct MAML music-state bridge is missing"
           assert "HYPERCAT AI" not in renderer_source and "轻触互动 · 长按聊天 · 拖动跟随" not in renderer_source and "createLive2DInterface" not in renderer_source, "legacy rear avatar title and prompt overlay must be deleted"
           assert "var VIEW_HALF = params.get('half') === '1'" in renderer_source, "rear renderer must default to a centred full-body character"
           assert "SAFE_TOP_RATIO" in renderer_source and "safeTop + (usableH - bounds.height) / 2" in renderer_source, "rear avatar must be centred inside the camera-safe viewport"

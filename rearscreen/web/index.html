@@ -28,6 +28,7 @@ var BASE_W=976,BASE_H=596;
 var live2dFrame=null;
 var rearState={name:"小橘",avatar:"",mood:"idle",reply:"你好！我是你的 AI 虚拟形象。"};
 var rearCardConfig=null;
+var rearMusicState=0;
 function postRenderer(message){
   try{if(live2dFrame&&live2dFrame.contentWindow)live2dFrame.contentWindow.postMessage(message,"*");}catch(e){}
 }
@@ -41,6 +42,11 @@ function applyAgentState(name,avatar,mood,reply){
 window.__setCardConfig=function(){
   rearCardConfig=Array.prototype.slice.call(arguments);
   postRenderer({type:"hypercat-card-config",args:rearCardConfig});
+};
+window.__setMusicState=function(value){
+  var n=Number(value);
+  rearMusicState=(isFinite(n)&&n!==0)?1:0;
+  postRenderer({type:"hypercat-music-state",value:rearMusicState});
 };
 function applyAgentJson(json){
   try{
@@ -88,6 +94,7 @@ marker.onload=function(){
   frame.onload=function(){
     postRenderer({type:"hypercat-agent-state",state:rearState});
     if(rearCardConfig)postRenderer({type:"hypercat-card-config",args:rearCardConfig});
+    postRenderer({type:"hypercat-music-state",value:rearMusicState});
   };
   frame.onerror=function(){showLoadError("无法打开 Live2D 渲染页面：web/live2d/render.html");};
   document.body.appendChild(frame);

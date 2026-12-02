@@ -7,6 +7,7 @@
     <Var name="cardConfigTick" expression="#second">
         <Trigger>
             <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="180"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
         </Trigger>
     </Var>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
@@ -18,6 +19,14 @@
     <Var name="backgroundColor" type="string" expression="'#080B12'"/>
     <Var name="updatedAt" type="string" expression="'0'"/>
     <Var name="enabled" type="string" expression="'false'"/>
+    <!-- Match rearscreen(12).zip: let MAML report playback state directly. -->
+    <MusicControl name="music_control" autoShow="false" autoRefresh="true" x="0" y="0"/>
+    <Var name="music_state" type="number" expression="#music_control.music_state"/>
+    <Var name="sig_music" expression="#music_state" threshold="1">
+        <Trigger>
+            <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
+        </Trigger>
+    </Var>
     <Var name="refreshTick" expression="#second">
         <Trigger>
             <BinderCommand name="avatarBinder" command="refresh"/>
@@ -99,6 +108,12 @@
     </WebView>
 
     <ExternalCommands>
+        <Trigger action="init">
+            <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="2400"/>
+        </Trigger>
+        <Trigger action="resume,exitAod">
+            <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="450"/>
+        </Trigger>
         <Trigger action="init">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
