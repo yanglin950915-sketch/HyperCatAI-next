@@ -1369,7 +1369,7 @@ private fun HyperCatApp() {
     var avatarInteractionReply by remember { mutableStateOf("") }
     var avatarInteractionReplyId by remember { mutableLongStateOf(0L) }
     // The first persisted rear-screen snapshot is history, not a fresh interaction.
-    var hasObservedRearAvatarSnapshot by remember { mutableStateOf(false) }
+    var hasObservedAvatarInteractionSnapshot by remember { mutableStateOf(false) }
     var rearAvatarEnabled by remember { mutableStateOf(initialRearState.enabled) }
     var mainAvatarBackgroundColor by remember { mutableStateOf("#FFE6F0") }
     var rearProjectionStatus by remember { mutableStateOf("尚未连接背屏") }
@@ -1714,26 +1714,24 @@ private fun HyperCatApp() {
         val isInitialPersistedSnapshot = !hasObservedRearAvatarSnapshot
         hasObservedRearAvatarSnapshot = true
         if (avatarInteractionState.updatedAt > 0L) {
-            val isAvatarInteractionEvent = avatarInteractionState.userText.startsWith("[背屏互动") || avatarInteractionState.userText.startsWith("[互动")
+            val isAvatarInteractionEvent = avatarInteractionState.userText.startsWith("[互动")
             if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
-                val isRearInteraction = avatarInteractionState.userText.startsWith("[背屏互动")
-                ensureInteractionSession(if (isRearInteraction) "背屏互动" else "虚拟形象互动")
+                ensureInteractionSession("虚拟形象互动")
             }
             avatarName = avatarInteractionState.avatarName
             avatarMood = avatarInteractionState.mood
-            val transientRearFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
+            val transientAvatarFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
             val interactionText = when {
                 avatarInteractionState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
                 avatarInteractionState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
                 avatarInteractionState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
                 avatarInteractionState.userText.contains("点击思考") -> "你让虚拟形象思考了一下"
                 avatarInteractionState.userText.contains("让你休息") -> "你让虚拟形象休息"
-                avatarInteractionState.userText.startsWith("[背屏互动") -> "你与虚拟形象进行了互动"
                 avatarInteractionState.userText.startsWith("[互动") -> "你与虚拟形象进行了互动"
                 else -> avatarInteractionState.userText.trim().ifBlank { "你与虚拟形象进行了互动" }
             }
             avatarReply = avatarInteractionState.reply
-            if (isAvatarInteractionEvent && avatarInteractionState.reply.isNotBlank() && avatarInteractionState.reply !in transientRearFeedback) {
+            if (isAvatarInteractionEvent && avatarInteractionState.reply.isNotBlank() && avatarInteractionState.reply !in transientAvatarFeedback) {
                 // The interaction becomes a normal user/assistant exchange in the active Agent transcript.
                 if (!isInitialPersistedSnapshot) {
                     if (messages.lastOrNull()?.let { it.fromUser && it.text == interactionText } != true) {
