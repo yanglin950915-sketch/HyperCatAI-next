@@ -13,4 +13,10 @@
   <FontSize name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67"/>
   <FontSize name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
+  <Text name="cardBackgroundColor" displayTitle="背屏背景颜色（HEX）" editable="true" minLength="7" maxLength="9">
+    <item>#080B12</item><item>#000000</item><item>#101522</item><item>#18202E</item><item>#263238</item>
+  </Text>
+  <Text name="cardSpectrumColor" displayTitle="音乐频谱颜色（HEX）" editable="true" minLength="7" maxLength="9">
+    <item>#66CCFF</item><item>#00E5FF</item><item>#00E676</item><item>#FFEA00</item><item>#FF5252</item><item>#FF4081</item><item>#E040FB</item><item>#7C4DFF</item><item>#FFFFFF</item>
+  </Text>
 </WidgetConfig>

@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 212
-        versionName = "0.9.193"
-    // 0.9.193 rear-card repair: reference-style music fallback and in-card HSV color picker.
+        versionCode = 214
+        versionName = "0.9.195"
+    // 0.9.194 rear-card repair: remove visible gear; move editable color settings into Xiaomi card configuration.
     }
     signingConfigs {
         create("stable") {

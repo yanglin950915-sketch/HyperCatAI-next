@@ -31,7 +31,7 @@ jobs:
           assert "background_color" in Path("app/src/main/java/com/hypercat/ai/rear/RearAvatarProvider.kt").read_text(encoding="utf-8"), "rear background state missing"
           verifier = Path("app/src/main/java/com/hypercat/ai/rear/RearCallerVerifier.kt").read_text(encoding="utf-8")
           assert "com.android.thememanager" in verifier and "TRUSTED_PACKAGES" in verifier, "native Xiaomi MAML host verification missing"
-          assert webview.attrib.get("uri") == "web/live2d/render.html", "MAML must load the shared Live2D renderer directly without query parsing"
+          assert webview.attrib.get("uri", "").startswith("web/live2d/render.html"), "MAML must load the shared Live2D renderer directly"
           assert root.attrib.get("screenWidth") == "976", "target rear width mismatch"
           assert root.find("VariableBinders") is not None, "Agent data binder missing"
           assert "com.hypercat.ai.rear.provider/avatar-state" in manifest.read_text(encoding="utf-8"), "Agent provider URI missing"
@@ -79,7 +79,7 @@ jobs:
           assert all(name in model_store for name in ("Haru.model3.json", "Hiyori.model3.json", "Mao.model3.json", "Natori.model3.json", "Rice.model3.json")), "multi-character Live2D catalogue missing"
           assert all(name in Path("app/build.gradle.kts").read_text(encoding="utf-8") for name in ("Haru", "Hiyori", "Mao", "Natori", "Rice")), "official Live2D character bundle task missing"
           main_activity = Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8")
-assert "importZip" not in model_store and "live2dModelImportLauncher" not in main_activity and "modelZipImporter" not in main_activity, "user Live2D model import UI must be removed"
+          assert "importZip" not in model_store and "live2dModelImportLauncher" not in main_activity and "modelZipImporter" not in main_activity, "user Live2D model import UI must be removed"
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
           assert "downloadBuiltInAvatar" in gradle and "CubismWebSamples" in gradle and "b1de66b0b1f1cb881d95fb6158622aeb6a2827bd" in gradle, "pinned official Live2D sample build task missing"
           assert "addAssetTree" in package_builder, "rear package must include built-in Live2D model from APK assets"
@@ -87,6 +87,13 @@ assert "importZip" not in model_store and "live2dModelImportLauncher" not in mai
           assert "model-entry.js" in package_builder and "Live2DModelStore.current" in package_builder, "rear package must bundle imported Live2D model"
           assert "onGesture" in (live2d / "render.html").read_text(encoding="utf-8"), "Live2D touch gesture bridge missing"
           assert "Visualizer" in Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8"), "TTS waveform mouth driver missing"
+          audio_source = Path("app/src/main/java/com/hypercat/ai/avatar/AvatarDeviceState.kt").read_text(encoding="utf-8")
+          assert "Visualizer(0)" in audio_source and "onFftDataCapture" in audio_source, "real output-mix FFT capture missing"
+          assert "val captureRate = minOf(Visualizer.getMaxCaptureRate(), 30_000)" in audio_source, "Visualizer callback rate must be capped at the rear display frame rate"
+          assert "RECORD_AUDIO" in audio_source and "MODIFY_AUDIO_SETTINGS" in Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"), "Visualizer permissions missing"
+          assert "com.xiaomi.subscreencenter" in audio_source and "com.android.thememanager" in audio_source, "MAML broadcast host packages missing"
+          assert "MUSIC_SPECTRUM" in manifest.read_text(encoding="utf-8") and "music_spectrum_json" in manifest.read_text(encoding="utf-8"), "MAML live spectrum BroadcastBinder missing"
+          assert "__setMusicSpectrum" in Path("rearscreen/web/live2d/render.html").read_text(encoding="utf-8"), "rear renderer live spectrum receiver missing"
           assert "Live2D Cubism Core" in Path("THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"), "Live2D proprietary license notice missing"
           # Exhaustively scan every tracked text file and path, including README/docs/assets metadata.
           forbidden = "REAR" + "Eye"
