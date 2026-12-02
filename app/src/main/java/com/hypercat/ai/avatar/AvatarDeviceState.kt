@@ -292,72 +292,80 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
     }
     private fun startMusicVisualizer() {
         if (musicVisualizer != null) return
-        // Android's Visualizer requires RECORD_AUDIO for privacy protection even
-        // when it visualizes playback rather than recording microphone input.
-        // Session 0 additionally requires MODIFY_AUDIO_SETTINGS.
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             AvatarDeviceStateStore.setMusicSpectrum(emptyList())
             Log.w("HyperCatSpectrum", "FFT capture skipped: RECORD_AUDIO runtime permission is not granted")
             return
         }
+        // A new capture session must not inherit the previous track's FFT timestamp.
+        lastFftAt = 0L
         runCatching {
             Visualizer(0).apply {
                 captureSize = Visualizer.getCaptureSizeRange()[1]
                 scalingMode = Visualizer.SCALING_MODE_NORMALIZED
+                val captureRate = minOf(Visualizer.getMaxCaptureRate(), 10000)
                 setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                     override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
-                        if (waveform.isEmpty()) return
+                        if (waveform.size < 64) return
                         var energy = 0.0
-                        waveform.forEach { sample ->
+                        for (sample in waveform) {
                             val normalized = ((sample.toInt() and 0xFF) - 128) / 128.0
                             energy += normalized * normalized
                         }
-                        AvatarDeviceStateStore.setMusicLevel((kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat())
-                        // Some OEM audio HALs deliver waveform callbacks but omit FFT callbacks.
-                        // Derive a real frequency spectrum from the captured playback waveform
-                        // in that case, rather than leaving the rear-card bars permanently empty.
-                        if (SystemClock.elapsedRealtime() - lastFftAt > 1200L) {
+                        AvatarDeviceStateStore.setMusicLevel(
+                            (kotlin.math.sqrt(energy / waveform.size) * 2.6).coerceIn(0.02, 1.0).toFloat()
+                        )
+                        // Certain HyperOS audio HALs omit FFT callbacks. Calculate a real,
+                        // windowed spectrum from the same playback waveform in that case.
+                        val now = SystemClock.elapsedRealtime()
+                        if (lastFftAt == 0L || now - lastFftAt > 450L) {
                             AvatarDeviceStateStore.setMusicSpectrum(spectrumFromWaveform(waveform))
                         }
                     }
+
                     override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
                         lastFftAt = SystemClock.elapsedRealtime()
-                        val maxBin = fft.size / 2 - 1
+                        // Android Visualizer FFT layout: DC at [0], Nyquist at [1],
+                        // then interleaved real/imaginary values from bin 1 onward.
+                        val maxBin = (fft.size - 2) / 2
                         if (maxBin < 2) return
                         val bands = ArrayList<Float>(40)
-                        val maxLog = kotlin.math.ln(maxBin.toDouble())
+                        val logMax = kotlin.math.ln(maxBin.toDouble())
                         for (band in 0 until 40) {
-                            val start = kotlin.math.max(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
-                            val end = kotlin.math.min(maxBin + 1, kotlin.math.max(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
+                            val low = kotlin.math.exp(logMax * band / 40.0)
+                            val high = kotlin.math.exp(logMax * (band + 1) / 40.0)
+                            val start = kotlin.math.max(1, kotlin.math.floor(low).toInt())
+                            val endExclusive = kotlin.math.min(maxBin + 1, kotlin.math.max(start + 1, kotlin.math.ceil(high).toInt()))
                             var peak = 0.0
-                            for (bin in start until end) {
+                            for (bin in start until endExclusive) {
                                 val offset = bin * 2
                                 if (offset + 1 >= fft.size) break
                                 val magnitude = kotlin.math.hypot(fft[offset].toDouble(), fft[offset + 1].toDouble())
                                 if (magnitude > peak) peak = magnitude
                             }
+                            // Log compression preserves quiet bass/mid detail without clipping peaks.
                             bands += (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).coerceIn(0.0, 1.0).toFloat()
                         }
                         AvatarDeviceStateStore.setMusicSpectrum(bands)
                     }
-                }, Visualizer.getMaxCaptureRate(), true, true)
+                }, captureRate, true, true)
                 enabled = true
             }
         }.onSuccess {
             musicVisualizer = it
-            Log.i("HyperCatSpectrum", "Visualizer started; captureSize=${it.captureSize}")
+            Log.i("HyperCatSpectrum", "Playback-mix Visualizer started; captureSize=${it.captureSize}, rate=${it.getEnabled()}")
         }.onFailure { error ->
             AvatarDeviceStateStore.setMusicSpectrum(emptyList())
-            Log.e("HyperCatSpectrum", "Visualizer/FFT initialization failed", error)
+            Log.e("HyperCatSpectrum", "Playback-mix Visualizer/FFT initialization failed", error)
         }
     }
+
     /**
-     * Fallback spectrum calculation for ROMs that provide waveform capture but
-     * suppress the Visualizer FFT callback. This is a windowed DFT over the
-     * actual playback waveform, not an invented beat animation.
+     * ROM fallback: a Hann-windowed DFT over actual playback waveform samples.
+     * This is real captured audio, never a synthetic/random animation.
      */
     private fun spectrumFromWaveform(waveform: ByteArray): List<Float> {
-        val size = minOf(waveform.size, 512)
+        val size = minOf(waveform.size, 256)
         if (size < 64) return emptyList()
         val samples = DoubleArray(size) { index ->
             val sourceIndex = index * waveform.size / size
@@ -365,12 +373,12 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
             value * (0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * index / (size - 1)))
         }
         val maxBin = size / 2
-        val maxLog = kotlin.math.ln(maxBin.toDouble())
+        val logMax = kotlin.math.ln(maxBin.toDouble())
         return List(40) { band ->
-            val start = maxOf(1, kotlin.math.floor(kotlin.math.exp(maxLog * band / 40.0)).toInt())
-            val end = minOf(maxBin + 1, maxOf(start + 1, kotlin.math.floor(kotlin.math.exp(maxLog * (band + 1) / 40.0)).toInt()))
+            val start = maxOf(1, kotlin.math.floor(kotlin.math.exp(logMax * band / 40.0)).toInt())
+            val endExclusive = minOf(maxBin + 1, maxOf(start + 1, kotlin.math.ceil(kotlin.math.exp(logMax * (band + 1) / 40.0)).toInt()))
             var peak = 0.0
-            for (bin in start until end) {
+            for (bin in start until endExclusive) {
                 var real = 0.0
                 var imaginary = 0.0
                 for (sampleIndex in samples.indices) {
