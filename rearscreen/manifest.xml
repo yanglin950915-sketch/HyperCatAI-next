@@ -7,6 +7,7 @@
     <Var name="cardConfigTick" expression="#second">
         <Trigger>
             <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+')'" delay="180"/>
+            <WebViewCommand target="wv" command="runjs" params="'__setMusicState('+#music_state+')'" delay="0"/>
         </Trigger>
     </Var>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
