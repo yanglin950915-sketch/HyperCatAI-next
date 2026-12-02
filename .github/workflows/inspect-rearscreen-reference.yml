@@ -8,14 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect relevant reference sources
+      - name: Inspect reference music signal path
         run: |
           python3 - <<'PY'
-          import zipfile
-          p = "rearscreen(12).zip"
-          wanted = ["manifest.xml", "var_config.xml", "web/index.html", "web/js/app_personal.js"]
-          with zipfile.ZipFile(p) as z:
-              for n in wanted:
-                  print("\\n===== " + n + " =====")
-                  print(z.read(n).decode("utf-8"))
+          import zipfile,re
+          with zipfile.ZipFile("rearscreen(12).zip") as z:
+              for name in ["manifest.xml","web/index.html","web/js/app_personal.js"]:
+                  s=z.read(name).decode("utf-8")
+                  print("\\n===== "+name+" : music references =====")
+                  lines=s.splitlines()
+                  hits=[i for i,line in enumerate(lines) if re.search(r"music_state|musicState|__sig|dancing|MusicControl|spectrum|频谱|音频",line,re.I)]
+                  shown=set()
+                  for i in hits:
+                      for j in range(max(0,i-4),min(len(lines),i+7)):
+                          if j not in shown:
+                              print(f"{j+1}: {lines[j]}")
+                              shown.add(j)
+                      print("---")
           PY
