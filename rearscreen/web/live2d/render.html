@@ -745,10 +745,10 @@
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', function () { setTimeout(onResize, 250); });
 
-  // 直接触摸角色：轻触、长按、拖动分别反馈给 Agent。
+  // Touch only triggers a local visual reaction; it is not forwarded to HyperCat Agent.
   var pointerStart = null;
   window.addEventListener('pointerdown', function (ev) {
-    pointerStart = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, at: performance.now(), moved: false };
+    pointerStart = { id: ev.pointerId };
     try { ev.target.setPointerCapture(ev.pointerId); } catch (_) {}
     target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
     target.gazeY = Math.max(-1, Math.min(1, (ev.clientY / Math.max(1, window.innerHeight) - .5) * 2));
@@ -756,23 +756,13 @@
   }, { passive: true });
   window.addEventListener('pointermove', function (ev) {
     if (!pointerStart || pointerStart.id !== ev.pointerId) return;
-    var dx = ev.clientX - pointerStart.x, dy = ev.clientY - pointerStart.y;
-    if (Math.sqrt(dx * dx + dy * dy) > 24) pointerStart.moved = true;
     target.gazeX = Math.max(-1, Math.min(1, (ev.clientX / Math.max(1, window.innerWidth) - .5) * 2));
     target.gazeY = Math.max(-1, Math.min(1, (ev.clientY / Math.max(1, window.innerHeight) - .5) * 2));
   }, { passive: true });
   function finishPointer(ev) {
     if (!pointerStart || pointerStart.id !== ev.pointerId) return;
-    var elapsed = performance.now() - pointerStart.at;
-    var part = (pointerStart.y / Math.max(1, window.innerHeight)) < .48 ? 'head' : 'body';
-    var action = pointerStart.moved ? 'avatar_drag' : (elapsed >= 520 ? 'avatar_long_press' : 'avatar_touch');
     pointerStart = null;
-    if (NATIVE && NATIVE.onGesture) NATIVE.onGesture(action, part);
-    else if (NATIVE && NATIVE.doAction) NATIVE.doAction(action);
-    else if (NATIVE && NATIVE.onPoke) NATIVE.onPoke(part);
-    else {
-      try { var bridge=window.parent&&window.parent.maml; if(bridge&&typeof bridge.doAction==='function')bridge.doAction(action); } catch (_) {}
-    }
+    smooth.pokeT = (performance.now() - startTs) / 1000;
   }
   window.addEventListener('pointerup', finishPointer, { passive: true });
   window.addEventListener('pointercancel', function () { pointerStart = null; }, { passive: true });
@@ -787,7 +777,6 @@
     setMusicPlaying: function (on) { target.musicPlaying = !!on; },
     setDeviceState: function (value) { applyDeviceState(typeof value === 'string' ? JSON.parse(value) : value); },
     setLyrics: function (value) { applyDeviceState({current_lyric: value}); },
-    setBackgroundColor: function (value) { applyAgentState(null, null, null, null, value); },
     setGaze: function (x, y) { target.gazeX = Math.max(-1, Math.min(1, x || 0)); target.gazeY = Math.max(-1, Math.min(1, y || 0)); },
     /**
      * 切换构图：半身（只留头与上半身）或全身。
@@ -819,14 +808,6 @@
 
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
-  function applyAgentState(name, avatar, mood, reply, backgroundColor) {
-    // Card background is controlled exclusively by MAML card settings. Agent/avatar
-    // state must never overwrite the user's selected rear-card background color.
-    if (!mood || mood === 'undefined') return;
-    var key = String(mood).toLowerCase();
-    var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
-    if (expressions[key] && window.__l2d) window.__l2d.setEmotion(expressions[key]);
-  }
   function dispatchDeviceAction(action) {
     if (NATIVE && NATIVE.onAction) NATIVE.onAction(action);
     else if (NATIVE && NATIVE.doAction) NATIVE.doAction(action);
@@ -925,16 +906,6 @@
     applyRearSettings();
     drawRearSpectrum();
   }
-  window.__setAgentState = applyAgentState;
-  window.__setAgentJson = function (value) {
-    try {
-      var data = typeof value === 'string' ? JSON.parse(value) : value;
-      if (data) {
-        applyAgentState(data.avatar_name, data.avatar_id, data.mood, data.reply, null);
-        applyDeviceState(data);
-      }
-    } catch (error) { log('MAML state JSON', String(error)); }
-  };
   window.__fit = function () { onResize(); };
   window.__setAod = function (value) {
     var active = value === true || value === 1 || value === '1';
@@ -957,9 +928,6 @@
         window.__setCardConfig.apply(null, message.args);
       } else if (message.type === 'hypercat-device-state' && message.state) {
         applyDeviceState(message.state);
-      } else if (message.type === 'hypercat-agent-state' && message.state) {
-        var state = message.state;
-        applyAgentState(state.name, state.avatar, state.mood, state.reply, null);
       } else if (message.type === 'hypercat-music-state') {
         var value = message.value;
         mamlMusicPlaying = value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
