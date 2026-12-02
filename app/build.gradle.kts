@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 216
-        versionName = "0.9.197"
-    // 0.9.197 move rear settings farther inward and substantially enlarge the panel and color controls.
+        versionCode = 217
+        versionName = "0.9.198"
+    // 0.9.198 remove unused rear-renderer debug and legacy mood-index hooks.
     }
     signingConfigs {
         create("stable") {
