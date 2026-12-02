@@ -1,0 +1,30 @@
+name: Inspect rear-screen reference archive
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-rearscreen-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract reference archive
+        run: |
+          mkdir -p /tmp/rear-reference
+          unzip -q "rearscreen(12).zip" -d /tmp/rear-reference
+          echo "Archive listing:"
+          find /tmp/rear-reference -maxdepth 4 -type f -printf '%P\n' | sort
+          mkdir -p reference-output
+          cp -R /tmp/rear-reference/. reference-output/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rearscreen12-reference-inspection
+          path: reference-output/
+          if-no-files-found: error
