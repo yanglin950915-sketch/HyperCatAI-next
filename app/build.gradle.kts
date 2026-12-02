@@ -182,8 +182,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 219
-        versionName = "0.9.200"
+        versionCode = 220
+        versionName = "0.9.201"
     // 0.9.200 improve chat selection, code copying and recomposition efficiency.
     }
     signingConfigs {
