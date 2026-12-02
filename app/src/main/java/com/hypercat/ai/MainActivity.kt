@@ -2717,7 +2717,7 @@ private fun buildSelectableMarkdown(source: String, textColor: Color): android.t
     var cursor = 0
     ChatCodeBlockPattern.findAll(source).forEach { match ->
         if (match.range.first > cursor) result.append(source.substring(cursor, match.range.first))
-        val code = match.groupValues[2].trimEnd()
+        val code = match.groupValues[3].trimEnd()
         val start = result.length
         result.append(code)
         val end = result.length
