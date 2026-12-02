@@ -14,7 +14,7 @@
   <FontSize name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
   <!-- Continuous HSV controls: 0-360 hue, 0-100 saturation and brightness. -->
-  <FontSize name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="195"/>
+  <FontSize name="spectrumHue" displayTitle="频谱色相" from="0" to="360" default="200"/>
   <FontSize name="spectrumSaturation" displayTitle="频谱饱和度" from="0" to="100" default="60"/>
   <FontSize name="spectrumValue" displayTitle="频谱亮度" from="0" to="100" default="100"/>
   <FontSize name="cardBackgroundHue" displayTitle="卡片背景色相" from="0" to="360" default="220"/>
