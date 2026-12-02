@@ -58,14 +58,6 @@ fun Live2DView(
     onState: (Live2DRenderState) -> Unit = {},
     onPortrait: (String) -> Unit = {}
 ) {
-    model.dressUpProfile?.let { profile ->
-        LaunchedEffect(model.id) { onState(Live2DRenderState(ready = true)) }
-        AvatarDressUpRenderer(
-            profile = profile, mood = mood, speaking = speaking, modifier = modifier,
-            onTap = if (rearDisplay) null else ({ onGesture("avatar_touch", "body") })
-        )
-        return
-    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val deviceState by AvatarDeviceStateStore.state.collectAsState()
     var state by remember { mutableStateOf(Live2DRenderState()) }
