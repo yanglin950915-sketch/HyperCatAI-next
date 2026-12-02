@@ -13,32 +13,4 @@
   <FontSize name="batteryX" displayTitle="电量横向位置" from="35" to="70" default="67"/>
   <FontSize name="batteryY" displayTitle="电量纵向位置" from="5" to="88" default="43"/>
   <OnOff name="showSpectrum" default="1" displayTitle="显示音乐频谱"/>
-  <Color name="spectrumColor" displayTitle="🎵 频谱柱颜色（只改变底部音乐柱）">
-    <item>#66CCFF</item>
-    <item>#FFFFFF</item>
-    <item>#00E5FF</item>
-    <item>#00E676</item>
-    <item>#AEEA00</item>
-    <item>#FFEA00</item>
-    <item>#FF9100</item>
-    <item>#FF5252</item>
-    <item>#FF4081</item>
-    <item>#E040FB</item>
-    <item>#7C4DFF</item>
-    <item>#448AFF</item>
-  </Color>
-  <Color name="cardBackgroundColor" displayTitle="🖼 卡片背景颜色（只改变整张卡片底色）">
-    <item>#080B12</item>
-    <item>#000000</item>
-    <item>#101820</item>
-    <item>#172554</item>
-    <item>#1E1B4B</item>
-    <item>#312E81</item>
-    <item>#164E63</item>
-    <item>#064E3B</item>
-    <item>#3F1D2E</item>
-    <item>#451A03</item>
-    <item>#292524</item>
-    <item>#374151</item>
-  </Color>
 </WidgetConfig>
