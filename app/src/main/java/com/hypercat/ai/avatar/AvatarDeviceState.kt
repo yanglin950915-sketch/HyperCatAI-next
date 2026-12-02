@@ -255,6 +255,20 @@ object AvatarDeviceStateStore : SensorEventListener {
 }
 
 class AvatarMediaNotificationListener : NotificationListenerService() {
+    companion object {
+        private const val ACTION_MUSIC_SPECTRUM = "com.hypercat.ai.rear.MUSIC_SPECTRUM"
+        private const val EXTRA_MUSIC_SPECTRUM = "music_spectrum_json"
+    }
+    private fun publishSpectrumToRear(values: List<Float>) {
+        // MAML's DateTime.Second provider refresh is too slow for an audio visualizer.
+        // BroadcastBinder delivers fresh real FFT samples directly to the card.
+        val payload = org.json.JSONArray(values).toString()
+        val intent = Intent(ACTION_MUSIC_SPECTRUM)
+            .setPackage("com.android.thememanager")
+            .putExtra(EXTRA_MUSIC_SPECTRUM, payload)
+        runCatching { sendBroadcast(intent) }
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private var musicVisualizer: Visualizer? = null
     @Volatile private var lastFftAt = 0L
@@ -319,7 +333,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                         // windowed spectrum from the same playback waveform in that case.
                         val now = SystemClock.elapsedRealtime()
                         if (lastFftAt == 0L || now - lastFftAt > 450L) {
-                            AvatarDeviceStateStore.setMusicSpectrum(spectrumFromWaveform(waveform))
+                            spectrumFromWaveform(waveform).also { AvatarDeviceStateStore.setMusicSpectrum(it); publishSpectrumToRear(it) }
                         }
                     }
 
@@ -347,6 +361,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
                             bands += (kotlin.math.ln(1.0 + peak) / kotlin.math.ln(181.0)).coerceIn(0.0, 1.0).toFloat()
                         }
                         AvatarDeviceStateStore.setMusicSpectrum(bands)
+                        publishSpectrumToRear(bands)
                     }
                 }, captureRate, true, true)
                 enabled = true
@@ -398,6 +413,7 @@ class AvatarMediaNotificationListener : NotificationListenerService() {
         musicVisualizer = null
         AvatarDeviceStateStore.setMusicLevel(0f)
         AvatarDeviceStateStore.setMusicSpectrum(emptyList())
+        publishSpectrumToRear(emptyList())
     }
     override fun onListenerConnected() {
         super.onListenerConnected()
