@@ -289,9 +289,56 @@ private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Co
 private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
-// Reuse one compiled parser for every chat rendering and selection operation.
-// Markdown fenced-code parser: supports backtick/tilde fences, CRLF, and fences longer than 3 chars.
-private val ChatCodeBlockPattern = Regex("(?ms)^[ \\t]*(`{3,}|~{3,})([^\\r\\n]*)\\r?\\n(.*?)^[ \\t]*\\1[ \\t]*$")
+// One line-based fence parser is shared by normal rendering, selection rendering,
+// and copy extraction. It handles multiple blocks, CRLF, tilde fences, and longer fences.
+private data class ChatCodeBlock(val start: Int, val endExclusive: Int, val language: String, val code: String)
+
+private fun parseChatCodeBlocks(source: String): List<ChatCodeBlock> {
+    val blocks = mutableListOf<ChatCodeBlock>()
+    var lineStart = 0
+    val backtick = 96.toChar()
+    while (lineStart < source.length) {
+        val lineBreak = source.indexOf('\n', lineStart).let { if (it < 0) source.length else it }
+        val rawLine = source.substring(lineStart, lineBreak).removeSuffix("\r")
+        val indent = rawLine.takeWhile { it == ' ' || it == '\t' }
+        val opening = rawLine.drop(indent.length)
+        val marker = opening.firstOrNull()
+        if (indent.length <= 3 && (marker == backtick || marker == '~')) {
+            val fenceLength = opening.takeWhile { it == marker }.length
+            val info = opening.drop(fenceLength)
+            val validOpening = fenceLength >= 3 && (marker != backtick || backtick !in info)
+            if (validOpening) {
+                val contentStart = if (lineBreak < source.length) lineBreak + 1 else lineBreak
+                var scanStart = contentStart
+                var closingStart = -1
+                var closingEnd = -1
+                while (scanStart <= source.length) {
+                    val nextBreak = source.indexOf('\n', scanStart).let { if (it < 0) source.length else it }
+                    val candidate = source.substring(scanStart, nextBreak).removeSuffix("\r")
+                    val candidateIndent = candidate.takeWhile { it == ' ' || it == '\t' }
+                    val closing = candidate.drop(candidateIndent.length)
+                    val closingLength = closing.takeWhile { it == marker }.length
+                    if (candidateIndent.length <= 3 && closingLength >= fenceLength && closing.drop(closingLength).isBlank()) {
+                        closingStart = scanStart
+                        closingEnd = if (nextBreak < source.length) nextBreak + 1 else nextBreak
+                        break
+                    }
+                    if (nextBreak == source.length) break
+                    scanStart = nextBreak + 1
+                }
+                if (closingStart >= 0) {
+                    val code = source.substring(contentStart, closingStart).removeSuffix("\n").removeSuffix("\r")
+                    blocks += ChatCodeBlock(lineStart, closingEnd, info.trim().substringBefore(' ').ifBlank { "CODE" }, code)
+                    lineStart = closingEnd
+                    continue
+                }
+            }
+        }
+        if (lineBreak == source.length) break
+        lineStart = lineBreak + 1
+    }
+    return blocks
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -2598,7 +2645,7 @@ private fun HyperCatApp() {
 
 @Composable
 private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: androidx.compose.ui.platform.ClipboardManager) {
-    val matches = remember(text) { ChatCodeBlockPattern.findAll(text).toList() }
+    val matches = remember(text) { parseChatCodeBlocks(text) }
     if (matches.isEmpty()) {
         Text(text, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
         return
@@ -2606,10 +2653,10 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var cursor = 0
         matches.forEach { match ->
-            val prose = text.substring(cursor, match.range.first).trim()
+            val prose = text.substring(cursor, match.start).trim()
             if (prose.isNotBlank()) Text(prose, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
-            val language = match.groupValues[2].trim().ifBlank { "CODE" }
-            val code = match.groupValues[3].trimEnd()
+            val language = match.language
+            val code = match.code.trimEnd()
             Surface(color = if (appDarkState) Color(0xFF090D12) else Color(0xFFF0F3F7), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2623,7 +2670,7 @@ private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: an
                     Text(code, color = if (appDarkState) Color(0xFFE2EAF2) else Color(0xFF1E293B), fontSize = 12.sp, lineHeight = 17.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }
             }
-            cursor = match.range.last + 1
+            cursor = match.endExclusive
         }
         val tail = text.substring(cursor).trim()
         if (tail.isNotBlank()) Text(tail, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
@@ -2660,8 +2707,11 @@ private fun SelectableMarkdownMessage(
                 // Select exactly the visual line under the finger instead of Android's
                 // default word/paragraph expansion on long press.
                 override fun performLongClick(): Boolean {
-                    val textLayout = layout ?: return true
-                    val value = text as? android.text.Spannable ?: return true
+                    // Start Android's native selection mode first so copy/share and
+                    // draggable handles remain available, then select the touched line.
+                    val handled = super.performLongClick()
+                    val textLayout = layout ?: return handled
+                    val value = text as? android.text.Spannable ?: return handled
                     val vertical = (lastTouchY - totalPaddingTop + scrollY).toInt()
                         .coerceIn(0, (textLayout.height - 1).coerceAtLeast(0))
                     val line = textLayout.getLineForVertical(vertical)
@@ -2669,7 +2719,7 @@ private fun SelectableMarkdownMessage(
                     var end = textLayout.getLineEnd(line).coerceIn(start, value.length)
                     while (end > start && (value[end - 1] == '\n' || value[end - 1] == '\r')) end--
                     if (end > start) android.text.Selection.setSelection(value, start, end)
-                    return true
+                    return handled
                 }
 
                 override fun onSelectionChanged(selStart: Int, selEnd: Int) {
@@ -2687,12 +2737,6 @@ private fun SelectableMarkdownMessage(
                 setTextIsSelectable(true)
                 // Strong, opaque blue selection highlight (TextView's default is too faint).
                 highlightColor = android.graphics.Color.rgb(20, 110, 255)
-                customSelectionActionModeCallback = object : android.view.ActionMode.Callback {
-                    override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = false
-                    override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = false
-                    override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean = false
-                    override fun onDestroyActionMode(mode: android.view.ActionMode) {}
-                }
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
                 setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
@@ -2715,9 +2759,9 @@ private fun SelectableMarkdownMessage(
 private fun buildSelectableMarkdown(source: String, textColor: Color): android.text.SpannableStringBuilder {
     val result = android.text.SpannableStringBuilder()
     var cursor = 0
-    ChatCodeBlockPattern.findAll(source).forEach { match ->
-        if (match.range.first > cursor) result.append(source.substring(cursor, match.range.first))
-        val code = match.groupValues[3].trimEnd()
+    parseChatCodeBlocks(source).forEach { block ->
+        if (block.start > cursor) result.append(source.substring(cursor, block.start))
+        val code = block.code.trimEnd()
         val start = result.length
         result.append(code)
         val end = result.length
@@ -2727,7 +2771,7 @@ private fun buildSelectableMarkdown(source: String, textColor: Color): android.t
             result.setSpan(android.text.style.TypefaceSpan("monospace"), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             result.setSpan(android.text.style.RelativeSizeSpan(0.88f), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        cursor = match.range.last + 1
+        cursor = block.endExclusive
     }
     if (cursor < source.length) result.append(source.substring(cursor))
     if (result.isEmpty()) result.append(source)
@@ -4429,13 +4473,6 @@ private fun ChatPage(
                 }
             }
             if (activeMessageSelectionIndex >= 0 && selectedMessageText.isNotBlank()) {
-                val selectedMessageCodeBlocks = remember(activeMessageSelectionIndex, messages) {
-                    ChatCodeBlockPattern
-                        .findAll(messages.getOrNull(activeMessageSelectionIndex)?.text.orEmpty())
-                        .map { it.groupValues[3].trimEnd() }
-                        .filter { it.isNotBlank() }
-                        .toList()
-                }
                 Surface(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shadowElevation = 4.dp) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4475,12 +4512,6 @@ private fun ChatPage(
                             }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
                             HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
-                            selectedMessageCodeBlocks.forEachIndexed { codeIndex, code ->
-                                HyperCatOutlineButton(
-                                    onClick = { clipboardManager.setText(AnnotatedString(code)) },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                ) { Text(if (selectedMessageCodeBlocks.size == 1) "复制代码" else "复制代码 ${codeIndex + 1}", fontSize = 12.sp) }
-                            }
                         }
                     }
                 }
