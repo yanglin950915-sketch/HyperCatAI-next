@@ -1,28 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Widget version="2" screenWidth="904" frameRate="30" scaleByDensity="false" transparentSurface="true" useVariableUpdater="DateTime.Second">
-    <!-- WidgetConfig owns these variables; redeclaring them here can shadow card settings. -->
-    <Function name="pushCardConfig">
-        <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="180"/>
-    </Function>
-    <Var name="watchShowWeather" expression="#showWeather"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchWeatherSize" expression="#weatherSize"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchWeatherX" expression="#weatherX"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchWeatherY" expression="#weatherY"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchShowSteps" expression="#showSteps"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchStepsSize" expression="#stepsSize"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchStepsX" expression="#stepsX"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchStepsY" expression="#stepsY"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchShowBattery" expression="#showBattery"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchBatterySize" expression="#batterySize"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchBatteryX" expression="#batteryX"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchBatteryY" expression="#batteryY"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchShowSpectrum" expression="#showSpectrum"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchSpectrumHue" expression="#spectrumHue"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchSpectrumSaturation" expression="#spectrumSaturation"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchSpectrumValue" expression="#spectrumValue"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchCardBackgroundHue" expression="#cardBackgroundHue"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchCardBackgroundSaturation" expression="#cardBackgroundSaturation"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
-    <Var name="watchCardBackgroundValue" expression="#cardBackgroundValue"><Trigger><FunctionCommand target="pushCardConfig"/></Trigger></Var>
+    <!-- WidgetConfig variables are injected by Xiaomi's card settings UI.
+         Poll them through MAML's DateTime.Second updater and call the WebView
+         directly. This restores the earlier direct-push bridge and avoids relying
+         on unverified per-variable watcher callbacks. -->
+    <Var name="cardConfigTick" expression="#second">
+        <Trigger>
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="180"/>
+        </Trigger>
+    </Var>
     <Var name="avatarUri" type="string" expression="'content://com.hypercat.ai.rear.provider/avatar-state'" const="true"/>
     <Var name="resultJson" type="string" expression="'{}'"/>
     <Var name="avatarName" type="string" expression="'小橘'"/>
@@ -117,11 +103,11 @@
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="2000"/>
             <BinderCommand name="avatarBinder" command="refresh" delay="2100"/>
         </Trigger>
-        <Trigger action="init" delay="2200">
-            <FunctionCommand target="pushCardConfig"/>
+        <Trigger action="init">
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="2200"/>
         </Trigger>
-        <Trigger action="resume,exitAod" delay="350">
-            <FunctionCommand target="pushCardConfig"/>
+        <Trigger action="resume,exitAod">
+            <WebViewCommand target="wv" command="runjs" params="'__setCardConfig('+#showWeather+','+#weatherSize+','+#weatherX+','+#weatherY+','+#showSteps+','+#stepsSize+','+#stepsX+','+#stepsY+','+#showBattery+','+#batterySize+','+#batteryX+','+#batteryY+','+#showSpectrum+','+#spectrumHue+','+#spectrumSaturation+','+#spectrumValue+','+#cardBackgroundHue+','+#cardBackgroundSaturation+','+#cardBackgroundValue+')'" delay="350"/>
         </Trigger>
         <Trigger action="resume,exitAod">
             <WebViewCommand target="wv" command="runjs" params="'__fit();__setAod(0)'" delay="200"/>
