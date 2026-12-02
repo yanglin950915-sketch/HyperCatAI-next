@@ -7,7 +7,7 @@
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;
                -webkit-tap-highlight-color:transparent; }
-  #rear-background { position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }
+  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }\n  .rear-display #rear-background { display:block; }
   #stage { position:fixed; left:0; top:0; width:100%; height:100%; z-index:1; background:transparent; }
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
@@ -92,6 +92,7 @@
   // is also used by the main-screen avatar, which must remain centred.
   var IS_REAR_DISPLAY = params.get('rear') === '1' || !!window.maml;
   if (IS_REAR_DISPLAY) {
+    document.documentElement.classList.add('rear-display');
     var rearStatusPanel = document.getElementById('rear-status');
     if (rearStatusPanel) rearStatusPanel.classList.add('active');
   }
