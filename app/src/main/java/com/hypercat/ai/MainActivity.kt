@@ -1364,7 +1364,7 @@ private fun HyperCatApp() {
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var avatarName by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_name", "小橘")?.takeIf { it.isNotBlank() } ?: "小橘") }
-    var avatarId by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_id", "haru")?.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") || it.matches(Regex("^(user_[a-zA-Z0-9]{8,24}|dressup_[a-f0-9]{12})$")) } ?: "haru") }
+    var avatarId by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_id", "haru")?.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") } ?: "haru") }
     var avatarMood by remember { mutableStateOf(initialAvatarState.mood) }
     var avatarReply by remember { mutableStateOf(initialAvatarState.reply) }
     var avatarVoiceEnabled by remember { mutableStateOf(true) }
