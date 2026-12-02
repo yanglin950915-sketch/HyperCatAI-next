@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 214
-        versionName = "0.9.195"
-    // 0.9.195 fix direct MAML MusicControl callback so the rear spectrum receives playback state. rearscreen(12).zip.
+        versionCode = 215
+        versionName = "0.9.196"
+    // 0.9.196 improve rear card settings gear position, touch size, and panel readability.
     }
     signingConfigs {
         create("stable") {
