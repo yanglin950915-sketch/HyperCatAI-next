@@ -822,6 +822,16 @@
   }
   function rearSpectrumFrame(){drawRearSpectrum();if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);}
   if(IS_REAR_DISPLAY)requestAnimationFrame(rearSpectrumFrame);
+  window.__setMusicSpectrum = function(value) {
+    try {
+      var bands = typeof value === 'string' ? JSON.parse(value) : value;
+      if (!Array.isArray(bands)) return;
+      initialDeviceState.music_spectrum = bands.slice(0, 40).map(function(v) {
+        return Math.max(0, Math.min(1, Number(v) || 0));
+      });
+      initialDeviceState.music_active = initialDeviceState.music_spectrum.some(function(v) { return v > 0.008; });
+    } catch (error) { log('Live music spectrum update', String(error)); }
+  };
   window.__setAgentState = applyAgentState;
   window.__setAgentJson = function (value) {
     try {
