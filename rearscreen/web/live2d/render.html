@@ -7,7 +7,7 @@
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;
                -webkit-tap-highlight-color:transparent; }
-  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }\n  .rear-display #rear-background { display:block; }
+  #rear-background { display:none; position:fixed; inset:0; z-index:0; pointer-events:none; background:#080B12; }\n  html.rear-display #rear-background { display:block; }
   #stage { position:fixed; left:0; top:0; width:100%; height:100%; z-index:1; background:transparent; }
   canvas { display:block; background:transparent; }
   #render-error { display:none; position:fixed; inset:0; z-index:99; box-sizing:border-box; padding:24px; color:#eaf4ff; background:#080d18; font:14px/1.6 system-ui,sans-serif; align-items:center; justify-content:center; text-align:center; overflow-wrap:anywhere; }
@@ -696,11 +696,8 @@
   // MAML lifecycle and Agent commands now execute in this same WebView.
   // This replaces the old outer-page/inner-iframe bridge.
   function applyAgentState(name, avatar, mood, reply, backgroundColor) {
-    if (backgroundColor && /^#[0-9a-fA-F]{6}$/.test(String(backgroundColor))) {
-      document.body.style.backgroundColor = String(backgroundColor);
-      var stage = document.getElementById('stage');
-      if (stage) stage.style.backgroundColor = String(backgroundColor);
-    }
+    // Card background is controlled exclusively by MAML card settings. Agent/avatar
+    // state must never overwrite the user's selected rear-card background color.
     if (!mood || mood === 'undefined') return;
     var key = String(mood).toLowerCase();
     var expressions = {happy:'happy',thinking:'thinking',curious:'curious',sleepy:'sleepy',sad:'sad',surprised:'surprised'};
