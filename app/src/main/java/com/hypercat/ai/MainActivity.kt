@@ -289,56 +289,6 @@ private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Co
 private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
 private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
-// One line-based fence parser is shared by normal rendering, selection rendering,
-// and copy extraction. It handles multiple blocks, CRLF, tilde fences, and longer fences.
-private data class ChatCodeBlock(val start: Int, val endExclusive: Int, val language: String, val code: String)
-
-private fun parseChatCodeBlocks(source: String): List<ChatCodeBlock> {
-    val blocks = mutableListOf<ChatCodeBlock>()
-    var lineStart = 0
-    val backtick = 96.toChar()
-    while (lineStart < source.length) {
-        val lineBreak = source.indexOf('\n', lineStart).let { if (it < 0) source.length else it }
-        val rawLine = source.substring(lineStart, lineBreak).removeSuffix("\r")
-        val indent = rawLine.takeWhile { it == ' ' || it == '\t' }
-        val opening = rawLine.drop(indent.length)
-        val marker = opening.firstOrNull()
-        if (indent.length <= 3 && (marker == backtick || marker == '~')) {
-            val fenceLength = opening.takeWhile { it == marker }.length
-            val info = opening.drop(fenceLength)
-            val validOpening = fenceLength >= 3 && (marker != backtick || backtick !in info)
-            if (validOpening) {
-                val contentStart = if (lineBreak < source.length) lineBreak + 1 else lineBreak
-                var scanStart = contentStart
-                var closingStart = -1
-                var closingEnd = -1
-                while (scanStart <= source.length) {
-                    val nextBreak = source.indexOf('\n', scanStart).let { if (it < 0) source.length else it }
-                    val candidate = source.substring(scanStart, nextBreak).removeSuffix("\r")
-                    val candidateIndent = candidate.takeWhile { it == ' ' || it == '\t' }
-                    val closing = candidate.drop(candidateIndent.length)
-                    val closingLength = closing.takeWhile { it == marker }.length
-                    if (candidateIndent.length <= 3 && closingLength >= fenceLength && closing.drop(closingLength).isBlank()) {
-                        closingStart = scanStart
-                        closingEnd = if (nextBreak < source.length) nextBreak + 1 else nextBreak
-                        break
-                    }
-                    if (nextBreak == source.length) break
-                    scanStart = nextBreak + 1
-                }
-                if (closingStart >= 0) {
-                    val code = source.substring(contentStart, closingStart).removeSuffix("\n").removeSuffix("\r")
-                    blocks += ChatCodeBlock(lineStart, closingEnd, info.trim().substringBefore(' ').ifBlank { "CODE" }, code)
-                    lineStart = closingEnd
-                    continue
-                }
-            }
-        }
-        if (lineBreak == source.length) break
-        lineStart = lineBreak + 1
-    }
-    return blocks
-}
 
 class MainActivity : ComponentActivity() {
 
@@ -2643,140 +2593,6 @@ private fun HyperCatApp() {
 
 }
 
-@Composable
-private fun MarkdownMessage(text: String, textColor: Color, clipboardManager: androidx.compose.ui.platform.ClipboardManager) {
-    val matches = remember(text) { parseChatCodeBlocks(text) }
-    if (matches.isEmpty()) {
-        Text(text, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
-        return
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        var cursor = 0
-        matches.forEach { match ->
-            val prose = text.substring(cursor, match.start).trim()
-            if (prose.isNotBlank()) Text(prose, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
-            val language = match.language
-            val code = match.code.trimEnd()
-            Surface(color = if (appDarkState) Color(0xFF090D12) else Color(0xFFF0F3F7), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(language.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        HyperCatTextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                            Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = "复制代码", tint = Cyan, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("复制代码", color = Cyan, fontSize = 10.sp)
-                        }
-                    }
-                    Text(code, color = if (appDarkState) Color(0xFFE2EAF2) else Color(0xFF1E293B), fontSize = 12.sp, lineHeight = 17.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                }
-            }
-            cursor = match.endExclusive
-        }
-        val tail = text.substring(cursor).trim()
-        if (tail.isNotBlank()) Text(tail, color = textColor, fontSize = 14.sp, lineHeight = 20.sp)
-    }
-}
-
-@Composable
-private fun SelectableMarkdownMessage(
-    text: String,
-    textColor: Color,
-    onSelectionChanged: (String) -> Unit
-) {
-    val currentCallback by rememberUpdatedState(onSelectionChanged)
-    // Rebuild styled selectable text only when the message or theme changes,
-    // not on unrelated chat-state recompositions.
-    val selectableText = remember(text, textColor, appDarkState) {
-        buildSelectableMarkdown(text, textColor)
-    }
-    AndroidView(
-        modifier = Modifier.fillMaxWidth(),
-        factory = { context ->
-            object : android.widget.TextView(context) {
-                var selectionCallback: (String) -> Unit = {}
-                private var lastTouchY = 0f
-
-                override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-                    if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN ||
-                        event.actionMasked == android.view.MotionEvent.ACTION_MOVE) {
-                        lastTouchY = event.y
-                    }
-                    return super.onTouchEvent(event)
-                }
-
-                // Select exactly the visual line under the finger instead of Android's
-                // default word/paragraph expansion on long press.
-                override fun performLongClick(): Boolean {
-                    // Start Android's native selection mode first so copy/share and
-                    // draggable handles remain available, then select the touched line.
-                    val handled = super.performLongClick()
-                    val textLayout = layout ?: return handled
-                    val value = text as? android.text.Spannable ?: return handled
-                    val vertical = (lastTouchY - totalPaddingTop + scrollY).toInt()
-                        .coerceIn(0, (textLayout.height - 1).coerceAtLeast(0))
-                    val line = textLayout.getLineForVertical(vertical)
-                    val start = textLayout.getLineStart(line).coerceIn(0, value.length)
-                    var end = textLayout.getLineEnd(line).coerceIn(start, value.length)
-                    while (end > start && (value[end - 1] == '\n' || value[end - 1] == '\r')) end--
-                    if (end > start) android.text.Selection.setSelection(value, start, end)
-                    return handled
-                }
-
-                override fun onSelectionChanged(selStart: Int, selEnd: Int) {
-                    super.onSelectionChanged(selStart, selEnd)
-                    val value = this.text ?: return
-                    val start = minOf(selStart, selEnd).coerceIn(0, value.length)
-                    val end = maxOf(selStart, selEnd).coerceIn(0, value.length)
-                    selectionCallback(if (start < end) value.subSequence(start, end).toString() else "")
-                }
-            }.apply {
-                textSize = 14f
-                setTextColor(textColor.toArgb())
-                setLineSpacing(0f, 1.35f)
-                includeFontPadding = true
-                setTextIsSelectable(true)
-                // Strong, opaque blue selection highlight (TextView's default is too faint).
-                highlightColor = android.graphics.Color.rgb(20, 110, 255)
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                setPadding(0, 0, 0, 0)
-                setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
-                // Let Android start selection at the long-pressed word/range.
-                // Never preselect the whole message; users can drag the handles freely.
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        },
-        update = { view ->
-            view.selectionCallback = currentCallback
-            view.setTextColor(textColor.toArgb())
-            if (view.text.toString() != selectableText.toString()) {
-                view.setText(selectableText, android.widget.TextView.BufferType.SPANNABLE)
-            }
-        }
-    )
-}
-
-private fun buildSelectableMarkdown(source: String, textColor: Color): android.text.SpannableStringBuilder {
-    val result = android.text.SpannableStringBuilder()
-    var cursor = 0
-    parseChatCodeBlocks(source).forEach { block ->
-        if (block.start > cursor) result.append(source.substring(cursor, block.start))
-        val code = block.code.trimEnd()
-        val start = result.length
-        result.append(code)
-        val end = result.length
-        if (end > start) {
-            result.setSpan(android.text.style.BackgroundColorSpan(if (appDarkState) android.graphics.Color.rgb(9, 13, 18) else android.graphics.Color.rgb(240, 243, 247)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            result.setSpan(android.text.style.ForegroundColorSpan(if (appDarkState) android.graphics.Color.rgb(226, 234, 242) else android.graphics.Color.rgb(30, 41, 59)), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            result.setSpan(android.text.style.TypefaceSpan("monospace"), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            result.setSpan(android.text.style.RelativeSizeSpan(0.88f), start, end, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        cursor = block.endExclusive
-    }
-    if (cursor < source.length) result.append(source.substring(cursor))
-    if (result.isEmpty()) result.append(source)
-    return result
-}
 
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -2908,8 +2724,6 @@ private fun ChatPage(
     var activeMessageActionIndex by remember { mutableIntStateOf(-1) }
     var showMessageActionMenu by remember { mutableStateOf(false) }
     var showMessageShareDialog by remember { mutableStateOf(false) }
-    var activeMessageSelectionIndex by remember { mutableIntStateOf(-1) }
-    var selectedMessageText by remember { mutableStateOf("") }
     var pendingFollowUpContext by remember { mutableStateOf<String?>(null) }
     // Message selection belongs to a conversation, never carry index-based
     // selections into a different session where the same indices mean other rows.
@@ -4050,11 +3864,10 @@ private fun ChatPage(
     }
     // A single ordered back stack keeps Android back, predictive back and
     // in-app navigation consistent. Dismiss the visually topmost surface first.
-    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || activeMessageSelectionIndex >= 0 || selectedMessageIndices.isNotEmpty() || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
+    BackHandler(enabled = showMessageActionMenu || showMessageShareDialog || selectedMessageIndices.isNotEmpty() || drawerState.isOpen || showFullScreenEditor || showComposerActions || previewPhoto != null || showCallInfo) {
         when {
             showMessageActionMenu -> showMessageActionMenu = false
             showMessageShareDialog -> showMessageShareDialog = false
-            activeMessageSelectionIndex >= 0 -> { activeMessageSelectionIndex = -1; selectedMessageText = "" }
             // Back from message multi-select mode returns to the normal conversation.
             selectedMessageIndices.isNotEmpty() -> selectedMessageIndices = emptySet()
             showFullScreenEditor -> showFullScreenEditor = false
@@ -4203,7 +4016,7 @@ private fun ChatPage(
                 val line = messages[messageIndex]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.isSystemEvent) Arrangement.Center else if (line.fromUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                     if (selectedMessageIndices.isNotEmpty() && !line.isSystemEvent) Checkbox(checked = messageIndex in selectedMessageIndices, onCheckedChange = { checked -> selectedMessageIndices = if (checked) selectedMessageIndices + messageIndex else selectedMessageIndices - messageIndex }, modifier = Modifier.size(34.dp))
-                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 300.dp) else Modifier.fillMaxWidth(0.94f)).combinedClickable(enabled = activeMessageSelectionIndex != messageIndex, onClick = { if (!line.isSystemEvent && selectedMessageIndices.isNotEmpty()) selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }, onLongClick = if (activeMessageSelectionIndex == messageIndex) null else ({ if (!line.isSystemEvent) { activeMessageActionIndex = messageIndex; showMessageActionMenu = true } })), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) UserBubble else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
+                    Surface(modifier = (if (line.isSystemEvent) Modifier else if (line.fromUser) Modifier.widthIn(max = 300.dp) else Modifier.fillMaxWidth(0.94f)).clickable(enabled = selectedMessageIndices.isNotEmpty() && !line.isSystemEvent, onClick = { selectedMessageIndices = if (messageIndex in selectedMessageIndices) selectedMessageIndices - messageIndex else selectedMessageIndices + messageIndex }), color = if (line.isSystemEvent) Panel2 else if (line.fromUser) UserBubble else Panel, border = androidx.compose.foundation.BorderStroke(if (messageIndex in selectedMessageIndices && !line.isSystemEvent) 2.dp else 1.dp, if (messageIndex in selectedMessageIndices && !line.isSystemEvent) Cyan else GlassBorder), shape = if (line.isSystemEvent) RoundedCornerShape(50) else RoundedCornerShape(topStart = if (line.fromUser) 18.dp else 5.dp, topEnd = if (line.fromUser) 5.dp else 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                             if (line.reasoning.startsWith("方法摘要：") && !line.fromUser && shouldShowReasoning(messages.take(messageIndex))) {
                                 var reasoningExpanded by remember(line) { mutableStateOf(true) }
@@ -4223,17 +4036,12 @@ private fun ChatPage(
                             if (line.isSystemEvent && line.text.isNotBlank()) {
                                 Text(line.text, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                             } else if (line.text.isNotBlank()) {
-                                // Only the explicitly selected message becomes selectable;
-                                // selection happens directly on the original chat bubble.
-                                if (activeMessageSelectionIndex == messageIndex) {
-                                    SelectableMarkdownMessage(
-                                        text = line.text,
-                                        textColor = if (line.fromUser) UserBubbleText else MainText,
-                                        onSelectionChanged = { selectedMessageText = it }
-                                    )
-                                } else {
-                                    MarkdownMessage(line.text, if (line.fromUser) UserBubbleText else MainText, clipboardManager)
-                                }
+                                ChatMessageRenderer(
+                                    text = line.text,
+                                    textColor = if (line.fromUser) UserBubbleText else MainText,
+                                    clipboardManager = clipboardManager,
+                                    dark = appDarkState
+                                )
                                 if (!line.fromUser) {
                                     val downloadableLinks = remember(line.text) { extractGeneratedDownloadLinks(line.text) }
                                     if (downloadableLinks.isNotEmpty()) {
@@ -4254,6 +4062,10 @@ private fun ChatPage(
                                         Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = "复制消息", modifier = Modifier.size(13.dp), tint = actionTint)
                                         Spacer(Modifier.width(3.dp)); Text("复制", color = actionTint, fontSize = 10.sp)
                                     }
+                                    HyperCatTextButton(
+                                        onClick = { activeMessageActionIndex = messageIndex; showMessageActionMenu = true },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                    ) { Text("更多", color = actionTint, fontSize = 10.sp) }
                                     if (!line.fromUser) {
                                         HyperCatTextButton(enabled = true, onClick = {
                                             if (!canSpeakForChat && !isSpeaking) {
@@ -4472,50 +4284,6 @@ private fun ChatPage(
                     }
                 }
             }
-            if (activeMessageSelectionIndex >= 0 && selectedMessageText.isNotBlank()) {
-                Surface(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), shadowElevation = 4.dp) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(selectedMessageText.replace("\\n", " ").take(96), color = MainText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { activeMessageSelectionIndex = -1; selectedMessageText = "" }, modifier = Modifier.size(30.dp)) { Text("×", color = Muted, fontSize = 20.sp) }
-                        }
-                        // Wrap actions onto multiple lines; a horizontal Row clipped
-                        // later code-copy actions on narrow phone screens.
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            HyperCatOutlineButton(
-                                onClick = { clipboardManager.setText(AnnotatedString(selectedMessageText)); Toast.makeText(context, "已复制选中文字", Toast.LENGTH_SHORT).show() },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                            ) { Text("复制选中", fontSize = 12.sp) }
-                            HyperCatOutlineButton(onClick = {
-                                val spoken = speechText(selectedMessageText)
-                                val profile = selectedTtsProfile
-                                if (spoken.isBlank()) speechStatus = "这段内容没有可朗读的文字"
-                                else if (profile == null || ttsModel.isBlank()) {
-                                    if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spoken, "hypercat-selection")
-                                    else Toast.makeText(context, "请先配置云端 TTS，或启用手机系统语音备用", Toast.LENGTH_LONG).show()
-                                } else {
-                                    cloudSpeechJob?.cancel()
-                                    cloudSpeechJob = speechScope.launch {
-                                        isSpeaking = true
-                                        try { speakWithCloudTts(context, profile, ttsModel, ttsVoice, spoken, ttsRate); speechStatus = "云端语音播报完成" }
-                                        catch (cancelled: CancellationException) { speechStatus = "已停止朗读"; throw cancelled }
-                                        catch (error: Exception) {
-                                            if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spoken, "hypercat-selection-fallback")
-                                            else { speechStatus = "云端 TTS 失败：${error.message ?: "语音服务异常"}"; ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel) }
-                                        }
-                                        finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
-                                    }
-                                }
-                            }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("朗读", fontSize = 12.sp) }
-                            HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("解释一下这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("解释一下 →", fontSize = 12.sp) }
-                            HyperCatOutlineButton(onClick = { pendingFollowUpContext = selectedMessageText; onDraft("请详细展开解释这段内容"); activeMessageSelectionIndex = -1; selectedMessageText = "" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("详细展开 →", fontSize = 12.sp) }
-                        }
-                    }
-                }
-            }
             if (pendingFollowUpContext != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -4727,23 +4495,6 @@ private fun ChatPage(
                             Column {
                                 Text("复制内容", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 Text("将这条消息复制到剪贴板", color = Muted, fontSize = 10.sp)
-                            }
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    val targetText = messages.getOrNull(activeMessageActionIndex)?.text.orEmpty()
-                                    selectedMessageText = ""
-                                    activeMessageSelectionIndex = activeMessageActionIndex
-                                    showMessageActionMenu = false
-                                }.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(fluentIconResource(R.drawable.ic_fluent_copy_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(13.dp))
-                            Column {
-                                Text("选取文字", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text("进入文字选择模式，可拖动选择并复制任意片段", color = Muted, fontSize = 10.sp)
                             }
                         }
                         if (actionLine?.fromUser == false) {
