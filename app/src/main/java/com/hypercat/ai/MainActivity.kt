@@ -4497,6 +4497,23 @@ private fun ChatPage(
                                 Text("将这条消息复制到剪贴板", color = Muted, fontSize = 10.sp)
                             }
                         }
+                        if (actionLine != null) {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        showMessageActionMenu = false
+                                        shareChatText(context, formatChatForSharing(currentSessionTitle, listOf(actionLine)), "分享这条消息")
+                                    }.padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(fluentIconResource(R.drawable.ic_fluent_share_24_regular), contentDescription = null, tint = ActionAccent, modifier = Modifier.size(19.dp))
+                                Spacer(Modifier.width(13.dp))
+                                Column {
+                                    Text("分享这条消息", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text("直接打开系统分享面板", color = Muted, fontSize = 10.sp)
+                                }
+                            }
+                        }
                         if (actionLine?.fromUser == false) {
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
