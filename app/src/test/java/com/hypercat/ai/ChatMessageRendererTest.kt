@@ -6,15 +6,13 @@ import org.junit.Test
 
 class ChatMessageRendererTest {
     @Test
-    fun parsesEveryIndependentCodeBlock() {
-        val source = "before\n\n```kotlin\nval a = 1\n```\ntext\n\n```python\nprint(2)\n```\nafter"
+    fun parsesEveryIndependentCodeBlockIncludingThirdAndFourth() {
+        val source = "intro\n\n```kotlin\nval a = 1\n```\ntext between\n\n```python\nprint(2)\n```\n\n```json\n{\"ok\":true}\n```\nend\n\n```bash\necho done\n```"
         val blocks = parseChatCodeBlocks(source)
-        assertEquals(2, blocks.size)
-        assertEquals("kotlin", blocks[0].language)
-        assertEquals("val a = 1", blocks[0].code)
-        assertEquals("python", blocks[1].language)
-        assertEquals("print(2)", blocks[1].code)
-        assertTrue(blocks[0].endExclusive <= blocks[1].start)
+        assertEquals(4, blocks.size)
+        assertEquals(listOf("kotlin", "python", "json", "bash"), blocks.map { it.language })
+        assertEquals(listOf("val a = 1", "print(2)", "{\"ok\":true}", "echo done"), blocks.map { it.code })
+        assertTrue(blocks.zipWithNext().all { (a, b) -> a.endExclusive <= b.start })
     }
 
     @Test
@@ -30,5 +28,14 @@ class ChatMessageRendererTest {
     fun ignoresUnclosedFence() {
         val source = "text\n```kotlin\nval unfinished = true"
         assertTrue(parseChatCodeBlocks(source).isEmpty())
+    }
+
+    @Test
+    fun handlesAdjacentBlocksAndCodeContainingShortFenceRun() {
+        val source = "````text\ninline ``` marker\n````\n```txt\nsecond\n```"
+        val blocks = parseChatCodeBlocks(source)
+        assertEquals(2, blocks.size)
+        assertEquals("inline ``` marker", blocks[0].code)
+        assertEquals("second", blocks[1].code)
     }
 }
