@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 222
-        versionName = "0.9.203"
-    // 0.9.203 rebuilds chat message rendering and text selection on one Compose surface.
+        versionCode = 223
+        versionName = "0.9.204"
+    // 0.9.204 separates code copy controls from text selection and restores long-press message actions.
     }
     signingConfigs {
         create("stable") {
