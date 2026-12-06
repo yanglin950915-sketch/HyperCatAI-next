@@ -5084,7 +5084,6 @@ private fun AvatarRenderer(
     showLyrics: Boolean = false,
     onGesture: (String, String) -> Unit = { _, _ -> }
 ) {
-    val deviceState by AvatarDeviceStateStore.state.collectAsState()
     val realtimePhase by RealtimeAvatarStateStore.state.collectAsState()
     val realtimeMood = when (realtimePhase) {
         RealtimeAvatarPhase.CONNECTING -> "thinking"
@@ -5096,7 +5095,7 @@ private fun AvatarRenderer(
     val realtimeSpeaking = speaking || realtimePhase == RealtimeAvatarPhase.RESPONDING
     if (model != null) {
         Live2DView(
-            model = model, modifier = modifier, mood = realtimeMood, speaking = realtimeSpeaking, musicPlaying = deviceState.music, halfBody = halfBody,
+            model = model, modifier = modifier, mood = realtimeMood, speaking = realtimeSpeaking, halfBody = halfBody,
             showLyrics = showLyrics,
             onGesture = onGesture
         )

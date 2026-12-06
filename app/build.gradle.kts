@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 228
-        versionName = "0.9.209"
-    // 0.9.209 reuses pooled network connections and removes redundant Live2D work.
+        versionCode = 229
+        versionName = "0.9.210"
+    // 0.9.210 keeps frequent device/audio updates outside the Compose render path.
     }
     signingConfigs {
         create("stable") {

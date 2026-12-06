@@ -21,10 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import java.util.concurrent.CopyOnWriteArraySet
 import org.json.JSONObject
-import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 data class Live2DRenderState(val ready: Boolean = false, val error: String? = null, val fps: Int = 0)
 
@@ -47,7 +48,6 @@ fun Live2DView(
     modifier: Modifier = Modifier,
     mood: String = "normal",
     speaking: Boolean = false,
-    musicPlaying: Boolean = false,
     halfBody: Boolean = true,
     safeTopRatio: Float = 0f,
     safeLeftRatio: Float = 0f,
@@ -60,9 +60,6 @@ fun Live2DView(
     onState: (Live2DRenderState) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val deviceState by remember {
-        AvatarDeviceStateStore.state.map { it.copy(musicSpectrum = emptyList()) }.distinctUntilChanged()
-    }.collectAsState(initial = AvatarDeviceState())
     var state by remember { mutableStateOf(Live2DRenderState()) }
     val latestGesture by androidx.compose.runtime.rememberUpdatedState(onGesture)
     val latestState by androidx.compose.runtime.rememberUpdatedState(onState)
@@ -164,31 +161,42 @@ fun Live2DView(
         )
     }
     LaunchedEffect(speaking, state.ready) { if (state.ready) controller.setSpeaking(speaking) }
-    LaunchedEffect(musicPlaying, deviceState.music, state.ready) {
-        if (state.ready) controller.setMusicPlaying(musicPlaying || deviceState.music)
-    }
-    LaunchedEffect(deviceState.musicBeat, state.ready) {
-        if (state.ready) controller.setMusicBeat(deviceState.musicBeat)
-    }
-    LaunchedEffect(
-        deviceState.battery, deviceState.charging, deviceState.steps,
-        deviceState.weather, deviceState.temperature, deviceState.music,
-        deviceState.track, deviceState.artist, deviceState.lyrics,
-        deviceState.currentLyric, state.ready
-    ) {
+    // Collect device state outside Compose state so frequent audio/sensor updates
+    // do not recompose the WebView host. FFT and beat-only changes are kept out of
+    // the slower metadata payload; the beat has its own lightweight JS bridge.
+    LaunchedEffect(state.ready) {
         if (state.ready) {
-            val payload = JSONObject()
-                .put("battery", deviceState.battery)
-                .put("charging", deviceState.charging)
-                .put("steps", deviceState.steps)
-                .put("weather", deviceState.weather)
-                .put("temperature", deviceState.temperature)
-                .put("music", deviceState.music)
-                .put("track", deviceState.track)
-                .put("artist", deviceState.artist)
-                .put("lyrics", deviceState.lyrics)
-                .put("current_lyric", deviceState.currentLyric)
-            controller.setDeviceState(payload.toString())
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    AvatarDeviceStateStore.state.map { it.music }.distinctUntilChanged().collect {
+                        controller.setMusicPlaying(it)
+                    }
+                }
+                launch {
+                    AvatarDeviceStateStore.state.map { it.musicBeat }.distinctUntilChanged().collect {
+                        controller.setMusicBeat(it)
+                    }
+                }
+                launch {
+                    AvatarDeviceStateStore.state
+                        .map { it.copy(musicSpectrum = emptyList(), musicBeat = 0f) }
+                        .distinctUntilChanged()
+                        .collect { deviceState ->
+                            val payload = JSONObject()
+                                .put("battery", deviceState.battery)
+                                .put("charging", deviceState.charging)
+                                .put("steps", deviceState.steps)
+                                .put("weather", deviceState.weather)
+                                .put("temperature", deviceState.temperature)
+                                .put("music", deviceState.music)
+                                .put("track", deviceState.track)
+                                .put("artist", deviceState.artist)
+                                .put("lyrics", deviceState.lyrics)
+                                .put("current_lyric", deviceState.currentLyric)
+                            controller.setDeviceState(payload.toString())
+                        }
+                }
+            }
         }
     }
     AndroidView(factory = { webView }, modifier = modifier)
