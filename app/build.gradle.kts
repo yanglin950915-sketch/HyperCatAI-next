@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 223
-        versionName = "0.9.204"
-    // 0.9.204 separates code copy controls from text selection and restores long-press message actions.
+        versionCode = 224
+        versionName = "0.9.205"
+    // 0.9.205 adds MiMo-V2.5-TTS singing mode while preserving standard speech playback.
     }
     signingConfigs {
         create("stable") {
