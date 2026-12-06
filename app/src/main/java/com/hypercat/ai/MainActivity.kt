@@ -1087,7 +1087,7 @@ private fun safeTtsDiagnostic(error: Exception, profile: TtsProfile, model: Stri
 private data class SpeechSegment(val text: String, val singing: Boolean)
 
 private fun parseSpeechSegments(source: String): List<SpeechSegment> {
-    val tagged = Regex("(?s)<(朗读|唱歌)>(.*?)</\\\\1>").findAll(source).toList()
+    val tagged = Regex("(?s)<(朗读|唱歌)>(.*?)</\\1>").findAll(source).toList()
     if (tagged.isEmpty()) return listOf(SpeechSegment(speechText(source), false)).filter { it.text.isNotBlank() }
     return tagged.mapNotNull { match ->
         val text = speechText(match.groupValues[2])
