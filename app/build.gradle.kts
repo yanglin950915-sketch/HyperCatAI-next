@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 225
-        versionName = "0.9.206"
-    // 0.9.206 automatically separates spoken and sung segments in a single Agent reply.
+        versionCode = 226
+        versionName = "0.9.207"
+    // 0.9.207 improves pooled model networking and singing pitch/style guidance.
     }
     signingConfigs {
         create("stable") {
