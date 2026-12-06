@@ -23,6 +23,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 import org.json.JSONObject
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 data class Live2DRenderState(val ready: Boolean = false, val error: String? = null, val fps: Int = 0)
 
@@ -55,15 +57,15 @@ fun Live2DView(
     showInterface: Boolean = false,
     showLyrics: Boolean = false,
     onGesture: (String, String) -> Unit = { _, _ -> },
-    onState: (Live2DRenderState) -> Unit = {},
-    onPortrait: (String) -> Unit = {}
+    onState: (Live2DRenderState) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val deviceState by AvatarDeviceStateStore.state.collectAsState()
+    val deviceState by remember {
+        AvatarDeviceStateStore.state.map { it.copy(musicSpectrum = emptyList()) }.distinctUntilChanged()
+    }.collectAsState(initial = AvatarDeviceState())
     var state by remember { mutableStateOf(Live2DRenderState()) }
     val latestGesture by androidx.compose.runtime.rememberUpdatedState(onGesture)
     val latestState by androidx.compose.runtime.rememberUpdatedState(onState)
-    val latestPortrait by androidx.compose.runtime.rememberUpdatedState(onPortrait)
     val controller = remember { Live2DController() }
     val bridge = remember(controller) {
         object {
@@ -82,9 +84,6 @@ fun Live2DView(
             }
             @JavascriptInterface fun onFps(fps: Int) {
                 Handler(Looper.getMainLooper()).post { state = state.copy(fps = fps); latestState(state) }
-            }
-            @JavascriptInterface fun onPortrait(dataUrl: String) {
-                Handler(Looper.getMainLooper()).post { latestPortrait(dataUrl) }
             }
             @JavascriptInterface fun onPoke(part: String) { latestGesture("avatar_touch", part) }
             @JavascriptInterface fun onAction(action: String) {
@@ -146,7 +145,7 @@ fun Live2DView(
         val rearSafeLeft = if (rearDisplay) safeLeftRatio.coerceIn(0f, 0.95f) else 0f
         val rearSafeRight = if (rearDisplay) safeRightRatio.coerceIn(0f, 0.95f) else 0f
         val rearSafeBottom = if (rearDisplay) safeBottomRatio.coerceIn(0f, 0.95f) else 0f
-        val targetUrl = "file:///android_asset/web/live2d/render.html?dir=$dir&entry=$entry&half=" + (if (halfBody) 1 else 0) + "&ratio=0.55&safeTop=$rearSafeTop&safeLeft=$rearSafeLeft&safeRight=$rearSafeRight&safeBottom=$rearSafeBottom&fps=45&portrait=1&ui=${if (showInterface) 1 else 0}&offsetX=0&rear=${if (rearDisplay) 1 else 0}&lyrics=${if (showLyrics || rearDisplay) 1 else 0}"
+        val targetUrl = "file:///android_asset/web/live2d/render.html?dir=$dir&entry=$entry&half=" + (if (halfBody) 1 else 0) + "&ratio=0.55&safeTop=$rearSafeTop&safeLeft=$rearSafeLeft&safeRight=$rearSafeRight&safeBottom=$rearSafeBottom&fps=45&portrait=0&ui=${if (showInterface) 1 else 0}&offsetX=0&rear=${if (rearDisplay) 1 else 0}&lyrics=${if (showLyrics || rearDisplay) 1 else 0}"
         webView.stopLoading()
         webView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         webView.loadUrl("about:blank")
@@ -171,7 +170,12 @@ fun Live2DView(
     LaunchedEffect(deviceState.musicBeat, state.ready) {
         if (state.ready) controller.setMusicBeat(deviceState.musicBeat)
     }
-    LaunchedEffect(deviceState, state.ready) {
+    LaunchedEffect(
+        deviceState.battery, deviceState.charging, deviceState.steps,
+        deviceState.weather, deviceState.temperature, deviceState.music,
+        deviceState.track, deviceState.artist, deviceState.lyrics,
+        deviceState.currentLyric, state.ready
+    ) {
         if (state.ready) {
             val payload = JSONObject()
                 .put("battery", deviceState.battery)
@@ -184,7 +188,6 @@ fun Live2DView(
                 .put("artist", deviceState.artist)
                 .put("lyrics", deviceState.lyrics)
                 .put("current_lyric", deviceState.currentLyric)
-                .put("music_beat", deviceState.musicBeat)
             controller.setDeviceState(payload.toString())
         }
     }

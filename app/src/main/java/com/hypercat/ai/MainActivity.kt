@@ -65,7 +65,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
@@ -80,7 +79,6 @@ import java.util.concurrent.TimeUnit
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -98,20 +96,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
@@ -160,6 +152,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URL
 import android.webkit.URLUtil
+import com.hypercat.ai.llm.ModelHttpClient
 import com.hypercat.ai.avatar.AvatarInteractionStateStore
 import com.hypercat.ai.avatar.AvatarInteractionDispatcher
 import com.hypercat.ai.avatar.Live2DModel
@@ -789,17 +782,6 @@ private suspend fun runPlanThroughUnifiedOrchestrator(
     }
 }
 
-private object HyperCatModelHttp {
-    val client: okhttp3.OkHttpClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        okhttp3.OkHttpClient.Builder()
-            .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
-            .callTimeout(100, java.util.concurrent.TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
-            .build()
-    }
-}
-
 private suspend fun requestModelReply(
     context: Context, endpoint: String, model: String, apiKey: String,
     history: List<ChatLine>, memories: List<String> = emptyList(),
@@ -852,7 +834,7 @@ private suspend fun requestModelReply(
         .header("Accept", "application/json")
     if (apiKey.isNotBlank()) requestBuilder.header("Authorization", "Bearer $apiKey")
     // Reuse one client so DNS, TLS and HTTP/2 connections stay pooled across turns.
-    val call = HyperCatModelHttp.client.newCall(requestBuilder.build())
+    val call = ModelHttpClient.client.newCall(requestBuilder.build())
     return suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : okhttp3.Callback {
@@ -959,22 +941,20 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
             .put("input", input).put("response_format", "mp3")
             .put("speed", speed.coerceIn(0.6f, 1.6f).toDouble())
     }
-    val connection = URL(apiUrl).openConnection() as HttpURLConnection
-    try {
-        connection.requestMethod = "POST"; connection.connectTimeout = 20000; connection.readTimeout = 90000; connection.doOutput = true
-        connection.useCaches = false
-        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        connection.setRequestProperty("Accept", if (isXiaomiMiMo) "application/json" else "audio/mpeg, audio/*")
-        if (apiKey.isNotBlank()) {
-            if (isXiaomiMiMo) connection.setRequestProperty("api-key", apiKey)
-            else connection.setRequestProperty("Authorization", "Bearer $apiKey")
-        }
-        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-        val code = connection.responseCode
-        if (code !in 200..299) {
-            val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val contentType = connection.getHeaderField("Content-Type").orEmpty()
-            val server = connection.getHeaderField("Server").orEmpty()
+    val requestBuilder = okhttp3.Request.Builder()
+        .url(apiUrl)
+        .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+        .header("Accept", if (isXiaomiMiMo) "application/json" else "audio/mpeg, audio/*")
+    if (apiKey.isNotBlank()) {
+        if (isXiaomiMiMo) requestBuilder.header("api-key", apiKey)
+        else requestBuilder.header("Authorization", "Bearer $apiKey")
+    }
+    ModelHttpClient.client.newCall(requestBuilder.build()).execute().use { result ->
+        val responseBytes = result.body?.bytes() ?: ByteArray(0)
+        if (!result.isSuccessful) {
+            val detail = String(responseBytes, Charsets.UTF_8)
+            val contentType = result.header("Content-Type").orEmpty()
+            val server = result.header("Server").orEmpty()
             val message = runCatching {
                 val json = JSONObject(detail)
                 json.optJSONObject("error")?.optString("message")
@@ -993,9 +973,8 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
                 if (server.isNotBlank()) append("；服务器：").append(server.take(60))
                 if (safeDetail.isNotBlank()) append("；详情：").append(safeDetail)
             }
-            throw IllegalStateException("云端 TTS 请求失败（HTTP $code）：$diagnostics")
+            throw IllegalStateException("云端 TTS 请求失败（HTTP ${result.code}）：$diagnostics")
         }
-        val responseBytes = connection.inputStream.use { it.readBytes() }
         if (responseBytes.isEmpty()) throw IllegalStateException("TTS 服务返回了空音频")
         val bytes = if (isXiaomiMiMo) {
             val response = JSONObject(String(responseBytes, Charsets.UTF_8))
@@ -1011,7 +990,7 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
         } else responseBytes
         if (bytes.isEmpty()) throw IllegalStateException("TTS 服务返回了空音频")
         return bytes
-    } finally { connection.disconnect() }
+    }
 }
 
 private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: Int = AudioAttributes.USAGE_MEDIA, contentType: Int = AudioAttributes.CONTENT_TYPE_SPEECH) {
@@ -5119,16 +5098,7 @@ private fun AvatarRenderer(
         Live2DView(
             model = model, modifier = modifier, mood = realtimeMood, speaking = realtimeSpeaking, musicPlaying = deviceState.music, halfBody = halfBody,
             showLyrics = showLyrics,
-            onGesture = onGesture,
-            onPortrait = { dataUrl ->
-                runCatching {
-                    val encoded = dataUrl.substringAfter(',', "")
-                    val bytes = Base64.getDecoder().decode(encoded)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                }.getOrNull()?.takeIf { !it.isRecycled && it.width > 1 && it.height > 1 }?.let {
-                    Live2DPortraitCache.portraits[model.id] = it
-                }
-            }
+            onGesture = onGesture
         )
     } else {
         // Never draw the legacy simplified avatar when Live2D is unavailable.
@@ -5138,38 +5108,6 @@ private fun AvatarRenderer(
             contentAlignment = Alignment.Center
         ) {
             Text("虚拟形象加载中…", color = Color(0xFFB9D8EA))
-        }
-    }
-}
-
-/** Process-wide bitmap cache: chat rows reuse one captured portrait instead of
- * keeping a separate 60 FPS WebView alive for every assistant message. */
-private object Live2DPortraitCache {
-    val portraits = mutableStateMapOf<String, Bitmap>()
-}
-
-/** Small, non-animated portrait matching the currently selected virtual character. */
-@Composable
-private fun AvatarPortrait(character: String, modifier: Modifier = Modifier) {
-    val model = Live2DModelStore.characters.firstOrNull { it.id == character }
-        ?: Live2DModelStore.characters.first()
-    val captured = Live2DPortraitCache.portraits[character]
-    Box(modifier.clip(CircleShape).background(Color(0xFFEDEAF4))) {
-        if (captured != null && !captured.isRecycled) {
-            Image(
-                bitmap = captured.asImageBitmap(),
-                contentDescription = model.displayName,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            // Do not reintroduce the legacy hand-drawn placeholder in chat rows.
-            Box(
-                Modifier.fillMaxSize().background(Color(0xFF252238)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(model.displayName.take(1), color = Color.White)
-            }
         }
     }
 }
@@ -6566,22 +6504,6 @@ private fun ModelServiceTab(
             Spacer(Modifier.height(5.dp))
             Text(title, color = if (selected) MainText else Muted, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, lineHeight = 15.sp)
             Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 2, lineHeight = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun SettingsHubTile(icon: String, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(112.dp).clickable(onClick = onClick), color = Panel,
-        shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), tonalElevation = 0.dp) {
-        Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(ActionAccentDeep), contentAlignment = Alignment.Center) {
-                Icon(settingsIconFor(icon), contentDescription = title, tint = settingsIconTintFor(icon), modifier = Modifier.size(19.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
-            }
         }
     }
 }
