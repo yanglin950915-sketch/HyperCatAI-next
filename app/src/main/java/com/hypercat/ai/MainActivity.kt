@@ -4156,7 +4156,6 @@ private fun ChatPage(
                                             Spacer(Modifier.width(3.dp)); Text(if (isSpeaking) "停止" else "朗读", color = actionTint, fontSize = 10.sp)
                                         }
                                     }
-                                    }
                                 }
                             }
                             line.photos.forEach { photo -> Image(bitmap = photo.asImageBitmap(), contentDescription = "照片", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp))) }
