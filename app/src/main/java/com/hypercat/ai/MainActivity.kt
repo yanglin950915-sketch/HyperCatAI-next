@@ -884,7 +884,7 @@ private suspend fun requestModelReply(
 
 
 
-private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, voice: String, input: String, speed: Float): ByteArray {
+private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, voice: String, input: String, speed: Float, singing: Boolean = false): ByteArray {
     val rawBase = endpoint.trim()
     require(rawBase.isNotBlank()) { "TTS 服务地址不能为空" }
     val parsedBase = runCatching { URL(rawBase) }.getOrElse {
@@ -916,18 +916,24 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
             else -> "$baseUrl/v1/audio/speech"
         }
     }
+    if (singing && (!isXiaomiMiMo || model.trim() != "mimo-v2.5-tts")) {
+        throw IllegalStateException("唱歌模式仅支持小米 MiMo 预置音色模型 mimo-v2.5-tts；音色设计、音色克隆及普通 TTS 模型不支持。")
+    }
     val payload = if (isXiaomiMiMo) {
         val supportedVoices = setOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
         val selectedVoice = voice.trim().takeIf { it in supportedVoices } ?: "mimo_default"
         val messages = org.json.JSONArray()
         val rate = speed.coerceIn(0.6f, 1.6f)
-        val style = if (kotlin.math.abs(rate - 1.0f) < 0.05f) {
+        val style = if (singing) {
+            "请将后面的歌词自然地演唱出来，注意旋律感、音高和节奏，不要朗读。"
+        } else if (kotlin.math.abs(rate - 1.0f) < 0.05f) {
             "请使用自然、清晰的语气播报。"
         } else {
             "请使用自然、清晰的语气，并以约${String.format(Locale.US, "%.1f", rate)}倍语速播报。"
         }
+        val synthesisText = if (singing && !input.trimStart().startsWith("(唱歌)")) "(唱歌)$input" else input
         messages.put(JSONObject().put("role", "user").put("content", style))
-        messages.put(JSONObject().put("role", "assistant").put("content", input))
+        messages.put(JSONObject().put("role", "assistant").put("content", synthesisText))
         JSONObject().put("model", model.trim()).put("messages", messages)
             .put("audio", JSONObject().put("format", "wav").put("voice", selectedVoice))
             .put("stream", false)
@@ -991,7 +997,7 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
     } finally { connection.disconnect() }
 }
 
-private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: Int = AudioAttributes.USAGE_MEDIA) {
+private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: Int = AudioAttributes.USAGE_MEDIA, contentType: Int = AudioAttributes.CONTENT_TYPE_SPEECH) {
     val extension = if (bytes.size >= 4 && bytes[0] == 0x52.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte() && bytes[3] == 0x46.toByte()) ".wav" else ".mp3"
     val file = withContext(Dispatchers.IO) { File.createTempFile("hypercat-tts-", extension, context.cacheDir).apply { writeBytes(bytes) } }
     try {
@@ -1000,7 +1006,7 @@ private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: I
             player.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(usage)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setContentType(contentType)
                     .build()
             )
             player.setVolume(1.0f, 1.0f)
@@ -1055,9 +1061,9 @@ private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: I
     } finally { withContext(Dispatchers.IO) { file.delete() } }
 }
 
-private suspend fun speakWithCloudTts(context: Context, profile: TtsProfile, model: String, voice: String, text: String, speed: Float, usage: Int = AudioAttributes.USAGE_MEDIA) {
-    val audio = withContext(Dispatchers.IO) { requestSpeechAudio(profile.endpoint, profile.apiKey, model, voice, text, speed) }
-    playSpeechAudio(context, audio, usage)
+private suspend fun speakWithCloudTts(context: Context, profile: TtsProfile, model: String, voice: String, text: String, speed: Float, usage: Int = AudioAttributes.USAGE_MEDIA, singing: Boolean = false) {
+    val audio = withContext(Dispatchers.IO) { requestSpeechAudio(profile.endpoint, profile.apiKey, model, voice, text, speed, singing) }
+    playSpeechAudio(context, audio, usage, if (singing) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_SPEECH)
 }
 
 private fun safeTtsDiagnostic(error: Exception, profile: TtsProfile, model: String): String {
@@ -4116,6 +4122,34 @@ private fun ChatPage(
                                             Icon(if (isSpeaking) fluentIconResource(R.drawable.ic_fluent_stop_24_regular) else fluentIconResource(R.drawable.ic_fluent_speaker_2_24_regular), contentDescription = if (isSpeaking) "停止朗读" else "语音播放", modifier = Modifier.size(13.dp), tint = actionTint)
                                             Spacer(Modifier.width(3.dp)); Text(if (isSpeaking) "停止" else "朗读", color = actionTint, fontSize = 10.sp)
                                         }
+                                    }
+                                    HyperCatTextButton(onClick = {
+                                        val lyrics = speechText(line.text)
+                                        val profile = selectedTtsProfile
+                                        if (lyrics.isBlank()) {
+                                            Toast.makeText(context, "没有可演唱的歌词", Toast.LENGTH_SHORT).show()
+                                        } else if (ttsMode != "cloud" || profile == null) {
+                                            Toast.makeText(context, "请先在设置中选择云端 MiMo TTS 模型", Toast.LENGTH_LONG).show()
+                                        } else if (ttsModel.trim() != "mimo-v2.5-tts") {
+                                            Toast.makeText(context, "唱歌仅支持 mimo-v2.5-tts 预置音色模型", Toast.LENGTH_LONG).show()
+                                        } else {
+                                            cloudSpeechJob?.cancel()
+                                            cloudSpeechJob = speechScope.launch {
+                                                isSpeaking = true; speechStatus = "正在生成歌声…"
+                                                try {
+                                                    speakWithCloudTts(context, profile, ttsModel, ttsVoice, lyrics, 1.0f, singing = true)
+                                                    speechStatus = "歌声播放完成"
+                                                } catch (cancelled: CancellationException) {
+                                                    speechStatus = "已停止唱歌"
+                                                    throw cancelled
+                                                } catch (error: Exception) {
+                                                    speechStatus = "歌声合成失败，点击查看完整诊断"
+                                                    ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
+                                                } finally { isSpeaking = false }
+                                            }
+                                        }
+                                    }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                                        Text("唱歌", color = if (ttsModel.trim() == "mimo-v2.5-tts") Cyan else Muted, fontSize = 10.sp)
                                     }
                                 }
                             }
