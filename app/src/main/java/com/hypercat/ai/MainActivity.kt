@@ -739,7 +739,7 @@ private fun matchedAgentSkillContext(context: Context, history: List<ChatLine>):
     if (!context.getSharedPreferences("hypercat_agent_config", Context.MODE_PRIVATE)
             .getBoolean("agent_local_context_to_model", true)) return ""
     val tools = AgentToolEngine(context).availableTools().map { it.id }.toSet()
-    return loadAgentSkillRegistry(context).match(prompt, tools, 3).joinToString("\\n\\n") { match ->
+    return loadAgentSkillRegistry(context).match(prompt, tools, 3).joinToString("\n\n") { match ->
         "【Skill：${match.skill.name}｜匹配度：${(match.score * 100).toInt()}%】\\n" +
             "说明：${match.skill.description.take(300)}\\n工作流建议：${match.skill.instructions.take(5_000)}"
     }
