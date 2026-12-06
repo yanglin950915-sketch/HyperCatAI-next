@@ -958,7 +958,7 @@ private fun requestSpeechAudio(endpoint: String, apiKey: String, model: String, 
     val connection = URL(apiUrl).openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "POST"; connection.connectTimeout = 20000; connection.readTimeout = 90000; connection.doOutput = true
-        connection.setRequestProperty("Connection", "close")
+        connection.useCaches = false
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
         connection.setRequestProperty("Accept", if (isXiaomiMiMo) "application/json" else "audio/mpeg, audio/*")
         if (apiKey.isNotBlank()) {
