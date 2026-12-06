@@ -182,9 +182,9 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 226
-        versionName = "0.9.207"
-    // 0.9.207 improves pooled model networking and singing pitch/style guidance.
+        versionCode = 227
+        versionName = "0.9.208"
+    // 0.9.208 aligns MiMo singing requests with the official native singing format.
     }
     signingConfigs {
         create("stable") {
