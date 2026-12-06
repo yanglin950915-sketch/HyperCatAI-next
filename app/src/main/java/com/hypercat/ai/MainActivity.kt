@@ -5748,7 +5748,7 @@ private fun SettingsPage(
                         IconButton(onClick = { openModelEditor("TTS", modelValue = ttsModel, voiceValue = ttsVoice) }) { Icon(fluentIconResource(R.drawable.ic_fluent_add_24_regular), contentDescription = "新增 TTS 模型", tint = Cyan) }
                     }
                     Surface(color = ActionAccentDeep, shape = RoundedCornerShape(10.dp)) {
-                        Text("云端 TTS 为主方案；可选手机系统语音作为备用。HyperCat 不内置语音模型。", color = ActionAccent, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("普通朗读保持原样；唱歌需选择小米 mimo-v2.5-tts 预置音色模型，音色设计和克隆模型暂不支持。聊天消息旁可直接点“唱歌”。", color = ActionAccent, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     ttsProfiles.forEach { item ->
                         Row(Modifier.fillMaxWidth().clickable { openModelEditor("TTS", item.name, item.endpoint, item.apiKey, item.model, voiceValue = item.voice) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
