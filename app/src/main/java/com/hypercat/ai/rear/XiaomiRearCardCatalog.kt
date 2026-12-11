@@ -61,17 +61,19 @@ object XiaomiRearCardCatalog {
                         (keys.any { it in pathKeys } || keys.any { it == "configPath" || it == "metaPath" })) {
                         val id = first(value, idKeys)
                         val path = first(value, pathKeys)
+                        val extra = value.optJSONObject("extra") ?: JSONObject()
                         if (id.isNotBlank() && path.isNotBlank()) {
                             val record = XiaomiRearCardRecord(
                                 id = id.take(160),
-                                title = first(value, titleKeys).ifBlank { id }.take(160),
-                                resourceName = value.optString("resName", ""),
-                                resourceType = value.optString("resType", value.optString("type", "")),
+                                title = first(extra, titleKeys).ifBlank { first(value, titleKeys) }.ifBlank { id }.take(160),
+                                resourceName = extra.optString("resName", value.optString("resName", "")),
+                                resourceType = value.optString("resType", extra.optString("resType", "")),
                                 path = path.take(1024),
                                 configPath = value.optString("configPath", "").take(1024),
-                                metaPath = value.optString("metaPath", "").take(1024),
-                                snapshotPath = value.optString("snapshotPath", "").take(1024),
-                                supportAon = if (value.has("supportAon")) value.optBoolean("supportAon") else null,
+                                metaPath = extra.optString("metaPath", value.optString("metaPath", "")).take(1024),
+                                snapshotPath = extra.optString("snapshotPath", value.optString("snapshotPath", "")).take(1024),
+                                supportAon = if (extra.has("supportAon")) extra.optBoolean("supportAon")
+                                    else if (value.has("supportAon")) value.optBoolean("supportAon") else null,
                                 raw = JSONObject(value.toString())
                             )
                             found[id] = record
