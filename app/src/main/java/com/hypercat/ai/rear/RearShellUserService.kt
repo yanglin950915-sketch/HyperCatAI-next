@@ -14,12 +14,27 @@ class RearShellUserService : IRearShellService.Stub() {
         val command = DIAGNOSTICS[diagnosticId] ?: return "不支持的诊断项目"
         return runCatching {
             val process = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+            val output = StringBuilder()
+            val reader = Thread {
+                process.inputStream.bufferedReader().use { stream ->
+                    val buffer = CharArray(4096)
+                    var kept = 0
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        val appendCount = minOf(count, 48_000 - kept)
+                        if (appendCount > 0) {
+                            synchronized(output) { output.append(buffer, 0, appendCount) }
+                            kept += appendCount
+                        }
+                    }
+                }
+            }.apply { isDaemon = true; start() }
             val finished = process.waitFor(12, TimeUnit.SECONDS)
-            if (!finished) {
-                process.destroyForcibly()
-                return@runCatching "诊断命令超时"
-            }
-            process.inputStream.bufferedReader().use { it.readText().take(48_000) }
+            if (!finished) process.destroyForcibly()
+            reader.join(1_500)
+            if (!finished) return@runCatching "诊断命令超时"
+            synchronized(output) { output.toString() }
         }.getOrElse { "诊断失败：${it.message ?: it.javaClass.simpleName}" }
     }
 
