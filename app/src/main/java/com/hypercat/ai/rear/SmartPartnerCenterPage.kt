@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withContext\nimport kotlinx.coroutines.launch
 
 /**
  * First usable local Smart Partner workbench. Xiaomi system registration is deliberately
@@ -47,7 +47,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var importStatus by remember { mutableStateOf("") }
-    var capability by remember { mutableStateOf<CardCapability?>(null) }
+    var capability by remember { mutableStateOf<CardCapability?>(null) }\n    var rootChecking by remember { mutableStateOf(false) }\n    val scope = rememberCoroutineScope()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -82,11 +82,24 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
                     Text("设备接入状态", style = MaterialTheme.typography.titleMedium)
                     Text(
                         capability?.let {
-                            "Root：${if (it.rootAvailable) "可用" else "不可用"} · Shizuku：${if (it.shizukuBinderAvailable) "服务已连接" else if (it.shizukuInstalled) "未连接" else "未安装"}"
+                            "Root：${if (it.rootAvailable) "已授权" else "待检测"} · Shizuku：${if (it.shizukuPermissionGranted) "已授权" else if (it.shizukuBinderAvailable) "服务已连接/待授权" else if (it.shizukuInstalled) "未连接" else "未安装"}"
                         } ?: "正在检查权限…",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     capability?.notes?.forEach { Text("· $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    OutlinedButton(
+                        enabled = !rootChecking,
+                        onClick = {
+                            rootChecking = true
+                            scope.launch {
+                                val granted = withContext(Dispatchers.IO) { store.requestRootAuthorization() }
+                                capability = capability?.copy(rootAvailable = granted)
+                                rootChecking = false
+                                importStatus = if (granted) "Root 授权检测成功" else "Root 未授权或检测超时"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (rootChecking) "正在检测 Root…" else "检测 Root 授权") }
                     Text("系统卡片注册接口尚未通过本机 HyperOS 版本验证；本页不会伪报已部署到背屏。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
