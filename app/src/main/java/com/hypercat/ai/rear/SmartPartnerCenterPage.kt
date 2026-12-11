@@ -441,7 +441,11 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     previewCard?.let { card ->
         val previewBitmap = remember(card.id) {
             runCatching {
-                val candidates = card.packageDir.walkTopDown()
+                val generatedArtwork = assetStore.list(card.packageDir)
+                    .lastOrNull { it.kind == PartnerAssetKind.GENERATED_IMAGE }
+                    ?.let { File(card.packageDir, it.relativePath) }
+                    ?.takeIf { it.isFile }
+                val candidates = listOfNotNull(generatedArtwork) + card.packageDir.walkTopDown()
                     .maxDepth(10)
                     .filter { file ->
                         file.isFile && file.length() in 1..(8L * 1024L * 1024L) &&
@@ -458,6 +462,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             else -> 4
                         }
                     }
+                    .distinctBy { it.absolutePath }
                 candidates.firstNotNullOfOrNull { file ->
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(file.absolutePath, bounds)
