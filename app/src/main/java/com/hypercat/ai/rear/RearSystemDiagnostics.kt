@@ -21,7 +21,7 @@ object RearSystemDiagnostics {
         "miui_properties" to "getprop ro.miui.ui.version.name; getprop ro.build.version.incremental; getprop ro.product.model; getprop ro.product.device",
         "system_packages" to "pm list packages | grep -Ei 'thememanager|subscreencenter|smart|assistant|mishare'",
         "display_service" to "dumpsys display",
-        "theme_manager_storage" to "ls -la /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI"
+        "theme_manager_storage" to "find /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI -maxdepth 5 -type f 2>/dev/null | head -200"
     )
 
     suspend fun run(
