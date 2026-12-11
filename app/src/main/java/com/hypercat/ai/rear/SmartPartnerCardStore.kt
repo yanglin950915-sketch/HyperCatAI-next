@@ -26,10 +26,12 @@ data class SmartPartnerCard(
     val description: String,
     val entry: String,
     val source: CardSource,
+    val kind: CardKind,
     val packageDir: File
 )
 
 enum class CardSource { IMPORTED, GENERATED, XIAOMI_MAML }
+enum class CardKind { AI_APPLICATION, SMART_PARTNER, XIAOMI_MAML }
 
 data class CardCapability(
     val rootAvailable: Boolean,
@@ -45,6 +47,7 @@ data class CardDraft(
     val name: String,
     val description: String,
     val entryHtml: String,
+    val kind: CardKind = CardKind.SMART_PARTNER,
     val capabilities: Set<String> = emptySet()
 )
 
@@ -188,8 +191,9 @@ class SmartPartnerCardStore(private val context: Context) {
             .put("description", description)
             .put("entry", entry)
             .put("source", "xiaomi_maml")
+            .put("kind", "xiaomi_maml")
         File(dir, "card.json").writeText(sidecar.toString(2))
-        SmartPartnerCard(id, name, 1, description, entry, CardSource.XIAOMI_MAML, dir)
+        SmartPartnerCard(id, name, 1, description, entry, CardSource.XIAOMI_MAML, CardKind.XIAOMI_MAML, dir)
     }.getOrNull()
 
     /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
@@ -217,6 +221,7 @@ class SmartPartnerCardStore(private val context: Context) {
             .put("version", 1)
             .put("description", draft.description)
             .put("source", "generated")
+            .put("kind", draft.kind.name.lowercase())
             .put("entry", "index.html")
             .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
         File(dir, "card.json").writeText(manifest.toString(2))
@@ -255,8 +260,14 @@ class SmartPartnerCardStore(private val context: Context) {
             "xiaomi_maml" -> CardSource.XIAOMI_MAML
             else -> source
         }
+        val cardKind = when (json.optString("kind")) {
+            "ai_application" -> CardKind.AI_APPLICATION
+            "smart_partner" -> CardKind.SMART_PARTNER
+            "xiaomi_maml" -> CardKind.XIAOMI_MAML
+            else -> if (format == "xiaomi-maml") CardKind.XIAOMI_MAML else CardKind.SMART_PARTNER
+        }
         SmartPartnerCard(id, json.getString("name"), json.optInt("version", 1),
-            json.optString("description"), entry, cardSource, dir)
+            json.optString("description"), entry, cardSource, cardKind, dir)
     }.getOrNull()
 
     companion object {
