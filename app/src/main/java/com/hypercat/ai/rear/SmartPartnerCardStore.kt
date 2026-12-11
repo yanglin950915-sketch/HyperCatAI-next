@@ -46,7 +46,7 @@ data class CardDraft(
 class SmartPartnerCardStore(private val context: Context) {
     private val root = File(context.filesDir, "smart_partner_cards").apply { mkdirs() }
     private val maxEntries = 512
-    private val maxExpandedBytes = 32L * 1024L * 1024L
+    private val maxExpandedBytes = 128L * 1024L * 1024L
 
     fun list(): List<SmartPartnerCard> = root.listFiles()?.filter { it.isDirectory }
         ?.mapNotNull { dir -> readCard(dir, CardSource.IMPORTED) }
@@ -79,7 +79,7 @@ class SmartPartnerCardStore(private val context: Context) {
                                 val read = zip.read(buffer)
                                 if (read < 0) break
                                 expanded += read
-                                require(expanded <= maxExpandedBytes) { "卡片解压后超过 8 MiB" }
+                                require(expanded <= maxExpandedBytes) { "卡片解压后超过 128 MiB" }
                                 output.write(buffer, 0, read)
                             }
                         }
@@ -215,7 +215,7 @@ class SmartPartnerCardStore(private val context: Context) {
                 require(relative.isNotBlank() && !relative.startsWith("/") &&
                     relative.split('/').none { it == ".." || it.isBlank() }) { "卡片路径不安全" }
                 total += file.length()
-                require(total <= maxExpandedBytes) { "卡片包超过 8 MiB" }
+                require(total <= maxExpandedBytes) { "卡片包超过 128 MiB" }
                 zip.putNextEntry(ZipEntry(relative))
                 file.inputStream().buffered().use { it.copyTo(zip) }
                 zip.closeEntry()
