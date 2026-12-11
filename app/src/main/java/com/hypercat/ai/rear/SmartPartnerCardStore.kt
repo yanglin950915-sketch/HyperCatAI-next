@@ -201,6 +201,43 @@ class SmartPartnerCardStore(private val context: Context) {
         }
     }
 
+    /** Updates generated Smart Partner metadata without replacing its generated media assets. */
+    fun updateGeneratedProfile(
+        id: String,
+        nickname: String,
+        description: String,
+        userAddress: String,
+        persona: String,
+        voiceId: String
+    ): SmartPartnerCard {
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "无效卡片 ID" }
+        require(nickname.isNotBlank() && nickname.length <= 48) { "伙伴昵称不能为空" }
+        require(description.length <= 500 && userAddress.length <= 48 &&
+            persona.length <= 500 && voiceId.length <= 64) { "伙伴资料长度超出限制" }
+        val dir = File(root, id)
+        val current = readCard(dir, CardSource.IMPORTED) ?: error("找不到伙伴卡片")
+        require(current.source == CardSource.GENERATED && current.kind == CardKind.SMART_PARTNER) {
+            "仅支持保存 HyperCat 创建的智能伙伴资料"
+        }
+        val manifestFile = File(dir, "card.json")
+        val manifest = JSONObject(manifestFile.readText())
+            .put("name", nickname)
+            .put("description", description)
+        val stagedManifest = File(dir, ".card.json.tmp")
+        stagedManifest.writeText(manifest.toString(2))
+        check(stagedManifest.renameTo(manifestFile)) { "无法保存伙伴卡片信息" }
+        val profile = JSONObject()
+            .put("nickname", nickname)
+            .put("userAddress", userAddress)
+            .put("persona", persona)
+            .put("voiceId", voiceId)
+        val profileFile = File(dir, "smart-partner-profile.json")
+        val stagedProfile = File(dir, ".smart-partner-profile.json.tmp")
+        stagedProfile.writeText(profile.toString(2))
+        check(stagedProfile.renameTo(profileFile)) { "无法保存伙伴资料" }
+        return readCard(dir, CardSource.GENERATED) ?: error("伙伴资料保存后校验失败")
+    }
+
     /** Exports a validated local card package as ZIP; this does not register it with Xiaomi. */
     fun exportBundle(id: String, output: java.io.OutputStream) {
         require(id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "无效卡片 ID" }
