@@ -223,18 +223,27 @@ class SmartPartnerCardStore(private val context: Context) {
         val manifest = JSONObject(manifestFile.readText())
             .put("name", nickname)
             .put("description", description)
-        val stagedManifest = File(dir, ".card.json.tmp")
-        stagedManifest.writeText(manifest.toString(2))
-        check(stagedManifest.renameTo(manifestFile)) { "无法保存伙伴卡片信息" }
+        fun replaceSafely(target: File, content: String) {
+            val staged = File(dir, ".${target.name}.tmp")
+            val backup = File(dir, ".${target.name}.bak")
+            staged.writeText(content)
+            if (backup.exists()) backup.delete()
+            val hadOriginal = target.exists()
+            if (hadOriginal) check(target.renameTo(backup)) { "无法暂存旧资料文件：${target.name}" }
+            if (!staged.renameTo(target)) {
+                if (hadOriginal) backup.renameTo(target)
+                staged.delete()
+                error("无法保存资料文件：${target.name}")
+            }
+            backup.delete()
+        }
+        replaceSafely(manifestFile, manifest.toString(2))
         val profile = JSONObject()
             .put("nickname", nickname)
             .put("userAddress", userAddress)
             .put("persona", persona)
             .put("voiceId", voiceId)
-        val profileFile = File(dir, "smart-partner-profile.json")
-        val stagedProfile = File(dir, ".smart-partner-profile.json.tmp")
-        stagedProfile.writeText(profile.toString(2))
-        check(stagedProfile.renameTo(profileFile)) { "无法保存伙伴资料" }
+        replaceSafely(File(dir, "smart-partner-profile.json"), profile.toString(2))
         return readCard(dir, CardSource.GENERATED) ?: error("伙伴资料保存后校验失败")
     }
 
