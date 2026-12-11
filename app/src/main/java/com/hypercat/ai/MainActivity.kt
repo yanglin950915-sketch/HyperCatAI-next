@@ -1000,8 +1000,8 @@ private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: I
             player.setVolume(1.0f, 1.0f)
             var visualizer: Visualizer? = null
             fun release() {
-                Live2DControllerHub.setMouth(0f)
-                Live2DControllerHub.setSpeaking(false)
+                Unit
+                Unit
                 runCatching { visualizer?.enabled = false }
                 runCatching { visualizer?.release() }
                 visualizer = null
@@ -1009,7 +1009,7 @@ private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: I
                 runCatching { player.release() }
             }
             player.setOnPreparedListener { media ->
-                Live2DControllerHub.setSpeaking(true)
+                Unit
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     runCatching {
                         Visualizer(media.audioSessionId).apply {
@@ -1316,8 +1316,8 @@ private fun HyperCatApp() {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> { HyperCatAppVisibility.isForeground = true; AvatarDeviceStateStore.resume(context) }
-                Lifecycle.Event.ON_STOP -> { HyperCatAppVisibility.isForeground = false; AvatarDeviceStateStore.pause() }
+                Lifecycle.Event.ON_START -> { HyperCatAppVisibility.isForeground = true }
+                Lifecycle.Event.ON_STOP -> { HyperCatAppVisibility.isForeground = false }
                 else -> Unit
             }
         }
