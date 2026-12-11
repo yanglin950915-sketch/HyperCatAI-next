@@ -3644,6 +3644,7 @@ when (state) {
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
             showCallInfo -> endCall()
+            drawerSection == "smart_partner" -> drawerSection = "settings"
             drawerSection == "settings" -> drawerSection = "pet"
             drawerState.isOpen -> drawerScope.launch { drawerState.close() }
         }
@@ -4134,8 +4135,11 @@ when (state) {
                     drawerSectionStateHolder.SaveableStateProvider(section) {
                 if (section == "smart_partner") {
                     Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("智能伙伴", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(40.dp)) {
+                                Icon(fluentIconResource(R.drawable.ic_fluent_chevron_left_24_regular), contentDescription = "返回设置", tint = MainText)
+                            }
+                            Text("智能伙伴", color = MainText, fontWeight = FontWeight.Bold)
                         }
                         com.hypercat.ai.rear.SmartPartnerCenterPage(Modifier.weight(1f).fillMaxWidth(), onGenerateCard = onGenerateSmartPartnerCard)
                     }
