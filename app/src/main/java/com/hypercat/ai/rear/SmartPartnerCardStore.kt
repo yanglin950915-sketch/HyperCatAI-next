@@ -29,7 +29,7 @@ data class SmartPartnerCard(
     val packageDir: File
 )
 
-enum class CardSource { IMPORTED, GENERATED }
+enum class CardSource { IMPORTED, GENERATED, XIAOMI_MAML }
 
 data class CardCapability(
     val rootAvailable: Boolean,
@@ -149,8 +149,8 @@ class SmartPartnerCardStore(private val context: Context) {
                     zip.closeEntry()
                 }
             }
-            val card = readCard(staging, CardSource.IMPORTED)
-                ?: error("缺少有效的 card.json 或入口文件")
+            val card = readCard(staging, CardSource.IMPORTED) ?: readMamlCard(staging)
+                ?: error("文件不是受支持的 HyperCat 或 Xiaomi MAML 卡片包")
             val destination = File(root, card.id)
             require(!destination.exists()) { "卡片 ID 已存在，请修改卡片 ID 后重新导入" }
             check(staging.renameTo(destination)) { "无法保存卡片" }
@@ -160,6 +160,37 @@ class SmartPartnerCardStore(private val context: Context) {
             throw error
         }
     }
+
+    /** Recognizes legacy Xiaomi .rearscreen/MAML archives without claiming system registration. */
+    private fun readMamlCard(dir: File): SmartPartnerCard? = runCatching {
+        val manifest = File(dir, "manifest.xml")
+        val variables = File(dir, "var_config.xml")
+        require(manifest.isFile && variables.isFile && manifest.length() <= 256_000)
+        val xml = manifest.readText()
+        val entry = when {
+            File(dir, "web/index.html").isFile -> "web/index.html"
+            File(dir, "index.html").isFile -> "index.html"
+            else -> error("MAML 卡片缺少 HTML 入口")
+        }
+        val rawId = Regex("""(?i)(?:id|package)\s*=\s*["']([^"']+)["']""")
+            .find(xml)?.groupValues?.get(1).orEmpty()
+        val id = rawId.replace(Regex("[^A-Za-z0-9._-]"), "-")
+            .take(48).takeIf { it.isNotBlank() } ?: "maml-\${UUID.randomUUID().toString().take(12)}"
+        val name = Regex("""(?i)(?:name|title)\s*=\s*["']([^"']+)["']""")
+            .find(xml)?.groupValues?.get(1)?.take(48)?.takeIf { it.isNotBlank() } ?: "Xiaomi MAML 卡片"
+        val description = "从 .rearscreen / MAML 包导入；尚未注册到系统背屏。"
+        val sidecar = JSONObject()
+            .put("format", "xiaomi-maml")
+            .put("formatVersion", 1)
+            .put("id", id)
+            .put("name", name)
+            .put("version", 1)
+            .put("description", description)
+            .put("entry", entry)
+            .put("source", "xiaomi_maml")
+        File(dir, "card.json").writeText(sidecar.toString(2))
+        SmartPartnerCard(id, name, 1, description, entry, CardSource.XIAOMI_MAML, dir)
+    }.getOrNull()
 
     /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
     fun requestRootAuthorization(): Boolean = runCatching {
@@ -208,12 +239,13 @@ class SmartPartnerCardStore(private val context: Context) {
         val manifestFile = File(dir, "card.json")
         require(manifestFile.isFile && manifestFile.length() <= 32_768)
         val json = JSONObject(manifestFile.readText())
-        require(json.optString("format") == "hypercat-smart-partner")
+        val format = json.optString("format")
+        require(format == "hypercat-smart-partner" || format == "xiaomi-maml")
         require(json.optInt("formatVersion") == 1)
         val id = json.getString("id")
         require(id.matches(Regex("[A-Za-z0-9._-]{1,64}")))
         val entry = json.getString("entry")
-        require(entry.startsWith("assets/") || entry == "index.html")
+        require(entry.startsWith("assets/") || entry == "index.html" || (format == "xiaomi-maml" && entry == "web/index.html"))
         val entryFile = File(dir, entry)
         require(entryFile.canonicalPath.startsWith(dir.canonicalPath + File.separator))
         require(entryFile.isFile && entryFile.length() <= 256_000)
