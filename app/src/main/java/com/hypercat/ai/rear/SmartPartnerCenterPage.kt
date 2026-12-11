@@ -210,7 +210,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         "theme_manager_components" to "枚举主题管理器组件与权限",
                         "theme_manager_storage" to "扫描主题管理器可访问目录",
                         "card_storage_paths" to "检查系统卡片资源目录",
-                        "card_catalog_files" to "定位卡片清单与登记文件"
+                        "card_catalog_files" to "定位卡片清单与登记文件",
+                        "card_sample_inspection" to "读取系统卡片样本结构与 XML"
                     )
                     diagnosticActions.forEach { (id, label) ->
                         OutlinedButton(
