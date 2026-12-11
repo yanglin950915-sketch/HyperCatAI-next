@@ -14,6 +14,8 @@ import org.json.JSONObject
 enum class RearCardPackageFormat {
     HYPERCAT_INTERCHANGE,
     XIAOMI_MAML_LEGACY,
+    XIAOMI_AI_PARTNER,
+    XIAOMI_AI_APPLICATION,
     UNKNOWN
 }
 
@@ -29,6 +31,17 @@ object RearCardPackageAdapters {
         if (File(directory, "manifest.xml").isFile &&
             File(directory, "var_config.xml").isFile) {
             return RearCardPackageFormat.XIAOMI_MAML_LEGACY
+        }
+        val description = File(directory, "description.xml")
+        val rearResource = File(directory, "rearscreen")
+        if (description.isFile && description.length() in 1..256_000 && rearResource.exists()) {
+            val parsed = runCatching {
+                XiaomiRearCardCatalog.parseDescriptionXml(description.readText())
+            }.getOrNull()
+            when (parsed?.resourceType?.lowercase()) {
+                "ai-mate" -> return RearCardPackageFormat.XIAOMI_AI_PARTNER
+                "ai" -> return RearCardPackageFormat.XIAOMI_AI_APPLICATION
+            }
         }
         return RearCardPackageFormat.UNKNOWN
     }
