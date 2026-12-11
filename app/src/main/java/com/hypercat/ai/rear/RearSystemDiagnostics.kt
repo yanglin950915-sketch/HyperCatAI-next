@@ -88,7 +88,7 @@ object RearSystemDiagnostics {
         )
         val report = StringBuilder()
         for (id in order) {
-            report.append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
+            report.append("\n\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\n")
             val section = runCatching { run(context, backend, id) }
                 .getOrElse { "探测失败：${it.message ?: it.javaClass.simpleName}" }
             report.append(section.take(48_000))
