@@ -152,7 +152,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URL
 import android.webkit.URLUtil
-import com.hypercat.ai.llm.ModelHttpClient
+import com.hypercat.ai.rear.SmartPartnerCenterPage\nimport com.hypercat.ai.llm.ModelHttpClient
 import com.hypercat.ai.avatar.AvatarInteractionStateStore
 import com.hypercat.ai.avatar.AvatarInteractionDispatcher
 import com.hypercat.ai.avatar.Live2DModel
@@ -4401,12 +4401,12 @@ private fun ChatPage(
                     label = "drawer-section-transition"
                 ) { section ->
                     drawerSectionStateHolder.SaveableStateProvider(section) {
-                if (section == "avatar_settings") {
+                if (section == "smart_partner") {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("虚拟形象设置", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
+                            Text("智能伙伴", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         }
-                        avatarSettingsContent(Modifier.weight(1f).fillMaxWidth(), isSpeaking)
+                        com.hypercat.ai.rear.SmartPartnerCenterPage(Modifier.weight(1f).fillMaxWidth())
                     }
                 } else if (section == "settings") {
                     Column(Modifier.fillMaxSize()) {
@@ -4423,9 +4423,22 @@ private fun ChatPage(
                                 Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = "设置", tint = Muted, modifier = Modifier.size(20.dp))
                             }
                         }
-                        Surface(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 9.dp), color = Panel2, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp)) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 9.dp).clickable { drawerSection = "smart_partner" },
+                            colors = CardDefaults.cardColors(containerColor = Panel2),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(fluentIconResource(R.drawable.ic_fluent_apps_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("妙享背屏 · 智能伙伴", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("导入已有卡片，或创建新的智能伙伴", color = Muted, fontSize = 11.sp)
+                                }
+                                Icon(fluentIconResource(R.drawable.ic_fluent_chevron_right_24_regular), contentDescription = null, tint = Muted)
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
                                         AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false) { _, _ -> }
                                         Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { drawerSection = "avatar_settings" })
