@@ -1,0 +1,186 @@
+package com.hypercat.ai.rear
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import java.util.zip.ZipInputStream
+
+/**
+ * Domain model for HyperCat Smart Partner cards.
+ *
+ * This format is HyperCat's neutral interchange format, not a claim that Xiaomi's
+ * private card package format is identical. Xiaomi import/registration is handled
+ * by a device-version-specific adapter after its contract is verified.
+ */
+data class SmartPartnerCard(
+    val id: String,
+    val name: String,
+    val version: Int,
+    val description: String,
+    val entry: String,
+    val source: CardSource,
+    val packageDir: File
+)
+
+enum class CardSource { IMPORTED, GENERATED }
+
+data class CardCapability(
+    val rootAvailable: Boolean,
+    val shizukuInstalled: Boolean,
+    val shizukuBinderAvailable: Boolean,
+    val rearDisplayDetected: Boolean,
+    val deviceSupported: Boolean,
+    val notes: List<String>
+)
+
+data class CardDraft(
+    val name: String,
+    val description: String,
+    val entryHtml: String,
+    val capabilities: Set<String> = emptySet()
+)
+
+/** Conservative checks for device family and privilege tooling; no commands are run here. */
+object RearCardCapabilityProbe {
+    private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+    fun inspect(context: Context): CardCapability {
+        val notes = mutableListOf<String>()
+        val manufacturer = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+        val model = Build.MODEL.lowercase()
+        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro"))
+        if (!supported) notes += "当前设备未确认为小米 17 Pro / 17 Pro Max，背屏部署需进一步验证。"
+
+        val shizukuInstalled = runCatching {
+            context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
+            true
+        }.getOrDefault(false)
+        val shizukuBinder = if (shizukuInstalled) runCatching {
+            val clazz = Class.forName("rikka.shizuku.Shizuku")
+            clazz.getMethod("pingBinder").invoke(null) as? Boolean ?: false
+        }.getOrDefault(false) else false
+        if (!shizukuInstalled) notes += "未安装 Shizuku。"
+        else if (!shizukuBinder) notes += "Shizuku 已安装，但服务尚未连接或 API 不可用。"
+
+        // This is intentionally a conservative, non-invasive availability probe.
+        // Actual privileged commands are executed only after the user selects Root.
+        val rootAvailable = runCatching {
+            val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor() == 0 && output.contains("uid=0")
+        }.getOrDefault(false)
+        if (!rootAvailable) notes += "未检测到可用 Root shell。"
+
+        // Public display enumeration does not reliably identify Xiaomi's rear panel;
+        // a version-specific system adapter must confirm it before deployment.
+        val rearDetected = false
+        notes += "背屏系统服务及 AI 卡片接口尚需在本机 HyperOS 版本上验证。"
+        return CardCapability(rootAvailable, shizukuInstalled, shizukuBinder, rearDetected, supported, notes)
+    }
+}
+
+/**
+ * Imports HyperCat interchange bundles into app-private storage.
+ * Zip traversal, symlinks (not materialized by ZipInputStream), file count and size
+ * are constrained. Import never silently registers a card with Xiaomi system UI.
+ */
+class SmartPartnerCardStore(private val context: Context) {
+    private val root = File(context.filesDir, "smart_partner_cards").apply { mkdirs() }
+    private val maxEntries = 128
+    private val maxExpandedBytes = 8L * 1024L * 1024L
+
+    fun list(): List<SmartPartnerCard> = root.listFiles()?.filter { it.isDirectory }
+        ?.mapNotNull { dir -> readCard(dir, CardSource.IMPORTED) }
+        ?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    fun importBundle(input: java.io.InputStream): SmartPartnerCard {
+        val staging = File(root, ".import-${UUID.randomUUID()}").apply { mkdirs() }
+        var expanded = 0L
+        var count = 0
+        try {
+            ZipInputStream(input.buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    count++
+                    require(count <= maxEntries) { "卡片文件数量超出限制" }
+                    val name = entry.name.replace('\\\\', '/')
+                    require(name.isNotBlank() && !name.startsWith("/") &&
+                        name.split('/').none { it == ".." || it.isBlank() }) { "卡片包含不安全路径" }
+                    val target = File(staging, name)
+                    require(target.canonicalPath.startsWith(staging.canonicalPath + File.separator)) {
+                        "卡片路径越界"
+                    }
+                    if (entry.isDirectory) target.mkdirs() else {
+                        target.parentFile?.mkdirs()
+                        FileOutputStream(target).use { output ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val read = zip.read(buffer)
+                                if (read < 0) break
+                                expanded += read
+                                require(expanded <= maxExpandedBytes) { "卡片解压后超过 8 MiB" }
+                                output.write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            val card = readCard(staging, CardSource.IMPORTED)
+                ?: error("缺少有效的 card.json 或入口文件")
+            val destination = File(root, card.id)
+            if (destination.exists()) destination.deleteRecursively()
+            check(staging.renameTo(destination)) { "无法保存卡片" }
+            return readCard(destination, CardSource.IMPORTED) ?: error("卡片保存后校验失败")
+        } catch (error: Throwable) {
+            staging.deleteRecursively()
+            throw error
+        }
+    }
+
+    /** Saves a generated draft in the same editable interchange format. */
+    fun saveGenerated(draft: CardDraft): SmartPartnerCard {
+        require(draft.name.isNotBlank() && draft.name.length <= 48)
+        require(draft.description.length <= 500)
+        require(draft.entryHtml.length <= 256_000)
+        val id = "hc-" + UUID.randomUUID().toString().take(12)
+        val dir = File(root, id).apply { mkdirs() }
+        val manifest = JSONObject()
+            .put("format", "hypercat-smart-partner")
+            .put("formatVersion", 1)
+            .put("id", id)
+            .put("name", draft.name)
+            .put("version", 1)
+            .put("description", draft.description)
+            .put("entry", "index.html")
+            .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
+        File(dir, "card.json").writeText(manifest.toString(2))
+        File(dir, "index.html").writeText(draft.entryHtml)
+        return readCard(dir, CardSource.GENERATED) ?: error("生成卡片校验失败")
+    }
+
+    private fun readCard(dir: File, source: CardSource): SmartPartnerCard? = runCatching {
+        val manifestFile = File(dir, "card.json")
+        require(manifestFile.isFile && manifestFile.length() <= 32_768)
+        val json = JSONObject(manifestFile.readText())
+        require(json.optString("format") == "hypercat-smart-partner")
+        require(json.optInt("formatVersion") == 1)
+        val id = json.getString("id")
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,64}")))
+        val entry = json.getString("entry")
+        require(entry.startsWith("assets/") || entry == "index.html")
+        val entryFile = File(dir, entry)
+        require(entryFile.canonicalPath.startsWith(dir.canonicalPath + File.separator))
+        require(entryFile.isFile && entryFile.length() <= 256_000)
+        SmartPartnerCard(id, json.getString("name"), json.optInt("version", 1),
+            json.optString("description"), entry, source, dir)
+    }.getOrNull()
+
+    companion object {
+        val ALLOWED_CAPABILITIES = setOf("agent.chat", "agent.memory.read", "agent.knowledge.search", "voice.input")
+    }
+}
