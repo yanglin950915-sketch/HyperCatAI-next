@@ -3,6 +3,7 @@ package com.hypercat.ai.rear
 import android.util.Xml
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 
@@ -51,7 +52,7 @@ object XiaomiRearCardCatalog {
     /** Walks nested objects/arrays because observed system versions wrap records differently. */
     fun parseRegistrationJson(text: String): List<XiaomiRearCardRecord> {
         require(text.length <= 2_000_000) { "登记 JSON 过大" }
-        val root = JSONObject(text)
+        val root = JSONTokener(text).nextValue()
         val found = LinkedHashMap<String, XiaomiRearCardRecord>()
         fun visit(value: Any?) {
             when (value) {
