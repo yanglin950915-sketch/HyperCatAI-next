@@ -2214,7 +2214,8 @@ private fun HyperCatApp() {
                             }
                         }
                     },
-                    openUrl = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+                    openUrl = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    onOpenRearCards = { page = Page.CHAT; openSettingsDrawer = true }
                 )
             }
             }
