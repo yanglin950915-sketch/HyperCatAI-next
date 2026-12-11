@@ -47,6 +47,32 @@ object RearSystemDiagnostics {
             """.trimIndent(),
             "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.android.thememanager|com.miui|com.xiaomi|exported=' | head -500",
             "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.xiaomi.subscreencenter|com.miui|com.xiaomi|exported=' | head -500",
+            "card_sample_inspection" to """
+                echo '===== rearScreen.json sample ====='
+                for f in /system/media/rearscreen/appcard/default/rearScreen.json /product/media/rearscreen/appcard/default/rearScreen.json; do
+                  if [ -f "${'$'}f" ]; then echo "===== FILE: ${'$'}f ====="; ls -l "${'$'}f"; head -c 80000 "${'$'}f"; echo; fi
+                done
+                echo '===== smart partner MTZ samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks
+                if [ -d "${'$'}base" ]; then
+                  find "${'$'}base" -maxdepth 1 -type f -name '*.mtz' 2>/dev/null | head -5 | while IFS= read -r f; do
+                    echo "===== MTZ: ${'$'}f ====="
+                    ls -l "${'$'}f"
+                    unzip -l "${'$'}f" 2>&1 | head -100
+                    unzip -Z1 "${'$'}f" 2>/dev/null | while IFS= read -r member; do
+                      case "${'$'}member" in
+                        *description.xml|*editConfig|*manifest.xml)
+                          echo "===== MEMBER: ${'$'}member ====="
+                          unzip -p "${'$'}f" "${'$'}member" 2>/dev/null | head -c 12000
+                          echo
+                          ;;
+                      esac
+                    done
+                  done
+                else
+                  echo "MTZ_TASK_DIRECTORY_NOT_ACCESSIBLE: ${'$'}base"
+                fi
+            """.trimIndent(),
             "card_catalog_files" to """
                 echo '===== known rear-screen catalog files ====='
                 for f in /system/media/rearscreen/appcard/default/rearScreen.json /product/media/rearscreen/appcard/default/rearScreen.json; do
@@ -71,6 +97,7 @@ object RearSystemDiagnostics {
             "binder_services",
             "card_storage_paths",
             "card_catalog_files",
+            "card_sample_inspection",
             "theme_manager_storage",
             "display_service"
         )
@@ -83,6 +110,7 @@ object RearSystemDiagnostics {
             "binder_services" to "Binder 系统服务",
             "card_storage_paths" to "系统卡片资源目录",
             "card_catalog_files" to "卡片清单与登记文件",
+            "card_sample_inspection" to "系统卡片样本结构与清单内容",
             "theme_manager_storage" to "主题管理器存储目录",
             "display_service" to "双屏与 Display 状态"
         )
