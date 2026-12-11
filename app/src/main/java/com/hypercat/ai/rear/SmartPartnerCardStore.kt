@@ -162,6 +162,7 @@ class SmartPartnerCardStore(private val context: Context) {
         require(draft.name.isNotBlank() && draft.name.length <= 48)
         require(draft.description.length <= 500)
         require(draft.entryHtml.length <= 256_000)
+        val safeHtml = sanitizeCardHtml(draft.entryHtml)
         val id = "hc-" + UUID.randomUUID().toString().take(12)
         val dir = File(root, id).apply { mkdirs() }
         val manifest = JSONObject()
@@ -174,8 +175,20 @@ class SmartPartnerCardStore(private val context: Context) {
             .put("entry", "index.html")
             .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
         File(dir, "card.json").writeText(manifest.toString(2))
-        File(dir, "index.html").writeText(draft.entryHtml)
+        File(dir, "index.html").writeText(safeHtml)
         return readCard(dir, CardSource.GENERATED) ?: error("生成卡片校验失败")
+    }
+
+    /** Conservative static-card sanitizer. Generated cards do not get arbitrary script/network access. */
+    private fun sanitizeCardHtml(input: String): String {
+        require(input.length <= 256_000) { "卡片 HTML 过大" }
+        var html = input
+        html = Regex("""(?is)<(script|iframe|object|embed|form|base)[^>]*>.*?</\1\s*>""").replace(html, "")
+        html = Regex("""(?is)<(script|iframe|object|embed|form|base)[^>]*/?>""").replace(html, "")
+        html = Regex("""(?i)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""").replace(html, "")
+        html = Regex("""(?i)(href|src)\s*=\s*(["'])\s*(javascript:|https?://|//)[^"']*\2""").replace(html, "")
+        html = Regex("""(?i)url\(\s*(['"]?)(https?://|//)[^)]*\)""").replace(html, "none")
+        return html
     }
 
     private fun readCard(dir: File, source: CardSource): SmartPartnerCard? = runCatching {
