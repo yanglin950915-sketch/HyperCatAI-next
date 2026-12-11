@@ -26,9 +26,9 @@ jobs:
 
           assert "SmartPartnerCenterPage" in main, "Smart Partner center is not reachable from the app UI"
           assert "importBundle" in card_store and "saveGenerated" in card_store, "card import/generation store missing"
-          assert "requestRootAuthorization" in card_store, "explicit Root permission check missing"
-          assert "requestPermission" in card_ui, "Shizuku permission request UI missing"
-          assert "runDiagnostic" in shizuku_service and aidl.is_file(), "Shizuku UserService diagnostics bridge missing"
+          assert "runDiagnostic" in shizuku_service and aidl.is_file(), "Shizuku service bridge missing"
+          assert "BitmapFactory.decodeFile" in card_ui and "伙伴形象" in card_ui, "Smart Partner artwork preview missing"
+          assert "检测 Root 授权" not in card_ui and "探测" not in card_ui and "诊断按钮" not in card_ui, "obsolete diagnostic/probe controls remain"
           assert "aidl = true" in gradle, "AIDL compilation is not enabled"
           assert "ShizukuProvider" in manifest and "rikka.shizuku:api" in gradle, "Shizuku bootstrap is not configured"
           assert "dynamicDarkColorScheme" in main and "dynamicLightColorScheme" in main, "system dynamic colors missing"
