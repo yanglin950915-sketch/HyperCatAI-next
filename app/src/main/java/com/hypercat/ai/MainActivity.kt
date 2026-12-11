@@ -66,6 +66,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -1779,24 +1781,32 @@ private fun HyperCatApp() {
         extraLarge = RoundedCornerShape(30.dp)
     )
     val baseDensity = LocalDensity.current
+    val hyperOsSystemColors = remember(context, darkNow) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                if (darkNow) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }.getOrNull()
+        } else null
+    }
+    val appColorScheme = hyperOsSystemColors ?: if (darkNow) darkColorScheme(
+        primary = Cyan, onPrimary = Color(0xFF102040),
+        secondary = Muted, onSecondary = Color(0xFF102040),
+        background = Bg, onBackground = MainText,
+        surface = Panel, onSurface = MainText,
+        surfaceVariant = Panel2, onSurfaceVariant = Muted,
+        primaryContainer = Panel2, onPrimaryContainer = MainText,
+        outline = GlassBorder, outlineVariant = GlassBorder
+    ) else lightColorScheme(
+        primary = Cyan, onPrimary = Color.White,
+        secondary = Muted, onSecondary = Color.White,
+        background = Bg, onBackground = MainText,
+        surface = Panel, onSurface = MainText,
+        surfaceVariant = Panel2, onSurfaceVariant = Muted,
+        primaryContainer = Panel2, onPrimaryContainer = MainText,
+        outline = GlassBorder, outlineVariant = GlassBorder
+    )
     MaterialTheme(
-        colorScheme = if (darkNow) darkColorScheme(
-            primary = Cyan, onPrimary = Color(0xFF102040),
-            secondary = Muted, onSecondary = Color(0xFF102040),
-            background = Bg, onBackground = MainText,
-            surface = Panel, onSurface = MainText,
-            surfaceVariant = Panel2, onSurfaceVariant = Muted,
-            primaryContainer = Panel2, onPrimaryContainer = MainText,
-            outline = GlassBorder, outlineVariant = GlassBorder
-        ) else lightColorScheme(
-            primary = Cyan, onPrimary = Color.White,
-            secondary = Muted, onSecondary = Color.White,
-            background = Bg, onBackground = MainText,
-            surface = Panel, onSurface = MainText,
-            surfaceVariant = Panel2, onSurfaceVariant = Muted,
-            primaryContainer = Panel2, onPrimaryContainer = MainText,
-            outline = GlassBorder, outlineVariant = GlassBorder
-        ),
+        colorScheme = appColorScheme,
         typography = appTypography,
         shapes = appShapes
     ) {
