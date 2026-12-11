@@ -33,14 +33,29 @@ object RearSystemDiagnostics {
             RearPrivilegeBackend.ROOT -> withContext(Dispatchers.IO) {
                 val process = ProcessBuilder("su", "-c", commands.getValue(diagnosticId))
                     .redirectErrorStream(true).start()
+                val output = StringBuilder()
+                val reader = Thread {
+                    process.inputStream.bufferedReader().use { stream ->
+                        val buffer = CharArray(4096)
+                        var kept = 0
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            val appendCount = minOf(count, 48_000 - kept)
+                            if (appendCount > 0) {
+                                synchronized(output) { output.append(buffer, 0, appendCount) }
+                                kept += appendCount
+                            }
+                        }
+                    }
+                }.apply { isDaemon = true; start() }
                 val finished = process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)
-                if (!finished) {
-                    process.destroyForcibly()
-                    error("Root 诊断超时")
-                }
-                val output = process.inputStream.bufferedReader().use { it.readText().take(48_000) }
-                check(process.exitValue() == 0 || output.isNotBlank()) { "Root 诊断命令执行失败" }
-                output
+                if (!finished) process.destroyForcibly()
+                reader.join(2_000)
+                check(finished) { "Root 诊断超时" }
+                val result = synchronized(output) { output.toString() }
+                check(process.exitValue() == 0 || result.isNotBlank()) { "Root 诊断命令执行失败" }
+                result
             }
             RearPrivilegeBackend.SHIZUKU -> runShizuku(context)
                 { service -> service.runDiagnostic(diagnosticId) }
