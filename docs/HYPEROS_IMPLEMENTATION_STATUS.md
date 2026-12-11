@@ -55,3 +55,21 @@ Save the diagnostic output with device model, HyperOS build, Android version, an
 
 - Xiaomi's official rear-seat entertainment-screen app publishing guide is for vehicle rear-seat display apps, not the phone's rear display; it is explicitly excluded as an integration contract: https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2055
 - See [REAR_CARD_FORMATS_AND_ADAPTERS.md](REAR_CARD_FORMATS_AND_ADAPTERS.md) for the current verified format boundary and evidence required before native installation.
+
+
+## Deep rear-system diagnostics (added after device report review)
+
+The Smart Partner center now includes an expanded, read-only probe set inspired by public Xiaomi rear-screen projects (OuterView, REAREye, Janus, and the rear-screen AppCard Preset project). It collects:
+
+- Core package versions and package paths for SubScreen Center, Theme Manager, System UI, and Personal Assistant.
+- Component/permission evidence from package-manager dumps for the two primary Xiaomi hosts.
+- Binder service names related to rear display, theme, assistant, and widgets.
+- Known rear-screen app-card resource locations, including the public-project-discovered preset catalog path `/system/media/rearscreen/appcard/default/rearScreen.json` and the product partition equivalent.
+- Candidate card registry/index filenames such as `appInfo*.json`, without dumping their contents by default.
+- Theme Manager app-scoped storage paths and the current dual-display state.
+
+All commands are fixed allow-listed read-only probes; Shizuku does not expose a general shell API. Root and Shizuku execute the same probe IDs, with no silent fallback. A missing path is reported as missing or inaccessible rather than treated as proof that the feature does not exist.
+
+Important evidence boundary: public community projects describe different generations and mechanisms. OuterView documents an AI-app host in Theme Manager; REAREye/Janus focus on LSPosed hooks and MAML Smart Assistant resources; the AppCard Preset project documents a preset catalog and appInfo registration behavior. These are investigative leads, not interchangeable APIs. HyperCat must verify each host method, Binder contract, registry mutation and read-back on the installed HyperOS build before enabling writes or claiming native installation.
+
+The new diagnostics are intended to produce the next device report. They do not yet implement card installation, system registry mutation, LSPosed hooks, or Agent event bridging.
