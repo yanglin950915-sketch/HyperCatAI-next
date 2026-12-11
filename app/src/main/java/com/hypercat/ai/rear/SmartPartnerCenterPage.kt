@@ -73,6 +73,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var mediaBusy by remember { mutableStateOf(false) }
     var mediaStatus by remember { mutableStateOf("") }
     var showPartnerWizard by remember { mutableStateOf(false) }
+    var partnerWizardEditing by remember { mutableStateOf(false) }
     var wizardStep by remember { mutableStateOf(0) }
     var showAiAppDialog by remember { mutableStateOf(false) }
     var actionCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
@@ -173,6 +174,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                     return@Button
                                 }
                                 mediaCard = draft
+                                partnerWizardEditing = false
+                                description = ""
                                 mediaAssets = assetStore.list(draft.packageDir)
                                 selectedMediaAsset = null
                                 nicknameDraft = ""
@@ -258,6 +261,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
             onDismissRequest = {
                 if (!mediaBusy) {
                     showPartnerWizard = false
+                    if (!partnerWizardEditing) card?.let { runCatching { store.deleteLocalCard(it.id) } }
+                    cards = store.list()
                     mediaCard = null
                 }
             },
@@ -435,6 +440,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             }.onSuccess {
                                 cards = store.list()
                                 showPartnerWizard = false
+                                partnerWizardEditing = false
                                 mediaCard = null
                                 mediaStatus = ""
                                 importStatus = "智能伙伴已保存：${nicknameDraft.trim()}（本地卡片）"
@@ -450,6 +456,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     if (wizardStep > 0) TextButton(enabled = !mediaBusy, onClick = { wizardStep--; mediaStatus = "" }) { Text("上一步") }
                     TextButton(enabled = !mediaBusy, onClick = {
                         showPartnerWizard = false
+                        if (!partnerWizardEditing) card?.let { runCatching { store.deleteLocalCard(it.id) } }
+                        cards = store.list()
                         mediaCard = null
                         mediaStatus = ""
                     }) { Text("取消") }
@@ -533,6 +541,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             showAiAppDialog = true
                         } else if (card.kind == CardKind.SMART_PARTNER) {
                             mediaCard = card
+                            partnerWizardEditing = true
                             mediaAssets = assetStore.list(card.packageDir)
                             selectedMediaAsset = mediaAssets.lastOrNull { it.kind == PartnerAssetKind.GENERATED_IMAGE }
                                 ?: mediaAssets.lastOrNull { it.kind == PartnerAssetKind.SOURCE_IMAGE }
