@@ -1594,15 +1594,6 @@ private fun HyperCatApp() {
             chatPrefs.edit().putString("recent_chat_titles", recentPrompts.joinToString("||")).apply()
         }
     }
-    fun avatarActionLabel(action: String): String = when (action) {
-        "avatar_touch", "avatar_happy" -> "你摸了摸虚拟形象"
-        "avatar_long_press" -> "你长按了虚拟形象"
-        "avatar_drag" -> "你拖动了虚拟形象"
-        "avatar_thinking" -> "你让虚拟形象思考了一下"
-        "avatar_rest" -> "你让虚拟形象休息"
-        "avatar_voice" -> "你和虚拟形象进行了语音互动"
-        else -> "你与虚拟形象互动了一下"
-    }
     LaunchedEffect(messages.size, currentSessionTitle) {
         if (currentSessionTitle.isNotBlank() && messages.isNotEmpty()) {
             chatPrefs.edit().putString("chat_session_$currentSessionTitle", serializeChatHistory(messages)).apply()
@@ -1914,8 +1905,7 @@ private fun HyperCatApp() {
                                                             val previous = messages[streamingIndex]
                                                             messages[streamingIndex] = previous.copy(text = previous.text + delta)
                                                         }
-                                                        avatarReply += delta
-                                                    }
+                                                       }
                                                 }
                                                 if (requestGeneration != agentRequestGeneration) return@launch
                                                 val finalText = streamed.ifBlank { "模型返回了空内容，请检查模型服务配置。" }
