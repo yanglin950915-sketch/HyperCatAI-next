@@ -100,6 +100,26 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (rootChecking) "正在检测 Root…" else "检测 Root 授权") }
+                    OutlinedButton(
+                        enabled = capability?.shizukuBinderAvailable == true && capability?.shizukuPermissionGranted != true,
+                        onClick = {
+                            runCatching {
+                                val clazz = Class.forName("rikka.shizuku.Shizuku")
+                                clazz.getMethod("requestPermission", Int::class.javaPrimitiveType).invoke(null, 7314)
+                            }.onSuccess { importStatus = "已发起 Shizuku 授权，请在系统弹窗中允许后刷新状态。" }
+                                .onFailure { importStatus = "Shizuku 授权请求失败：${it.message}" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("请求 Shizuku 授权") }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                capability = withContext(Dispatchers.IO) { RearCardCapabilityProbe.inspect(context) }
+                                importStatus = "权限状态已刷新"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("刷新权限状态") }
                     Text("系统卡片注册接口尚未通过本机 HyperOS 版本验证；本页不会伪报已部署到背屏。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
