@@ -118,7 +118,7 @@ object XiaomiRearCardCatalog {
                 val value = parser.getAttributeValue(i).orEmpty()
                 if (value.length <= 4096) attrs.putIfAbsent(key, value)
             }
-            if (tag in setOf("title", "description", "appName", "funcDesc", "brief", "visualStyle", "colorScheme", "starScene")) {
+            if (tag in setOf("title", "description", "appName", "funcDesc", "brief", "visualStyle", "colorScheme", "starScene", "subResourceType", "aiCompanionType", "editable", "isGame")) {
                 val value = runCatching { parser.nextText().trim() }.getOrDefault("")
                 if (value.isNotBlank() && value.length <= 4096) {
                     val key = if (locale.startsWith("zh", true)) "$tag.zh" else tag
@@ -130,7 +130,7 @@ object XiaomiRearCardCatalog {
         fun bool(tag: String): Boolean = text(tag).equals("true", true) || text(tag) == "1"
         return XiaomiCardDescription(
             resourceType = text("subResourceType").ifBlank { attrs["subResourceType"].orEmpty() },
-            companionType = text("aiCompanionType").ifBlank { attrs["aiCompanionType"] }.ifBlank { null },
+            companionType = text("aiCompanionType").ifBlank { attrs["aiCompanionType"].orEmpty() }.ifBlank { null },
             editable = bool("editable") || attrs["editable"].equals("true", true) || attrs["editable"] == "1",
             isGame = text("isGame").takeIf { it.isNotBlank() }?.let { it.equals("true", true) || it == "1" }
                 ?: attrs["isGame"]?.let { it.equals("true", true) || it == "1" },
