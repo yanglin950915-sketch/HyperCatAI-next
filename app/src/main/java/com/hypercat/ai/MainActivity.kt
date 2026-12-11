@@ -2279,18 +2279,8 @@ private fun HyperCatApp() {
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                     avatarName = avatarName,
                     avatarMood = avatarMood,
-                    onAvatarInteraction = { action ->
-                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
-                                     ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
-                                 }
-                                 AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
-                             },
-                    onAvatarNameChange = { value ->
-                        val clean = value.trim().take(16).ifBlank { "小橘" }
-                        avatarName = clean
-                        chatPrefs.edit().putString("avatar_name", clean).apply()
-                    },
+                    
+                    
                     appFontScale = appFontScale, onAppFontScale = { value -> appFontScale = value; chatPrefs.edit().putFloat("app_font_scale", value).apply() },
                     provider = provider, onProvider = { provider = it },
                     modelProfiles = modelProfiles.toList(),
