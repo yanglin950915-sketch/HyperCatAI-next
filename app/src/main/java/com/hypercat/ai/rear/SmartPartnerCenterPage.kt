@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * not simulated: the status text distinguishes local card management from system deployment.
  */
 @Composable
-fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
+fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspend (String, String) -> String) {
     val context = LocalContext.current
     val store = remember { SmartPartnerCardStore(context) }
     var cards by remember { mutableStateOf(store.list()) }
@@ -47,6 +47,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
     var importStatus by remember { mutableStateOf("") }
     var capability by remember { mutableStateOf<CardCapability?>(null) }
     var rootChecking by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -134,26 +135,33 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
                     OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("描述你希望它做什么") }, minLines = 3)
                     Button(
+                        enabled = !generating,
                         onClick = {
                             val safeName = name.trim()
                             val safeDescription = description.trim()
                             if (safeName.isNotBlank() && safeDescription.isNotBlank()) {
-                                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><style>body{font-family:sans-serif;margin:0;padding:24px;background:#f5f5f5;color:#171717}main{border-radius:20px;background:white;padding:20px}h2{margin-top:0}p{line-height:1.5}</style></head><body><main><h2>${safeName.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")}</h2><p>${safeDescription.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")}</p><p>HyperCat Agent 智能伙伴卡片</p></main></body></html>"""
-                                runCatching {
-                                    store.saveGenerated(CardDraft(safeName, safeDescription, html))
-                                }.onSuccess {
-                                    cards = store.list()
-                                    name = ""
-                                    description = ""
-                                    importStatus = "已创建本地卡片草稿：${it.name}"
-                                }.onFailure {
-                                    importStatus = "创建失败：${it.message}"
+                                generating = true
+                                scope.launch {
+                                    try {
+                                        val html = onGenerateCard(safeName, safeDescription)
+                                            .removePrefix("```html").removePrefix("```")
+                                            .removeSuffix("```").trim()
+                                        val card = store.saveGenerated(CardDraft(safeName, safeDescription, html))
+                                        cards = store.list()
+                                        name = ""
+                                        description = ""
+                                        importStatus = "AI 已生成智能伙伴卡片：${card.name}"
+                                    } catch (error: Exception) {
+                                        importStatus = "AI 生成失败：${error.message ?: "请检查模型配置"}"
+                                    } finally {
+                                        generating = false
+                                    }
                                 }
                             } else importStatus = "请填写卡片名称和功能描述。"
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("生成卡片草稿") }
-                    Text("当前生成的是可编辑的 HyperCat 卡片包；接入 Agent 对话及小米系统注册将在设备协议验证后启用。",
+                    ) { Text(if (generating) "正在生成…" else "AI 生成智能伙伴卡片") }
+                    Text("卡片由当前配置的推理模型生成，并保存为可编辑的 HyperCat 卡片包。Agent 交互桥接及小米系统注册仍需完成后续适配。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
