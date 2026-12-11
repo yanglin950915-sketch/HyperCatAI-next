@@ -91,7 +91,7 @@ class RearShellUserService : IRearShellService.Stub() {
             "card_sample_inspection" to """
                 echo '===== system rearScreen catalog: compact schema ====='
                 f=/system/media/rearscreen/appcard/default/rearScreen.json
-                [ -f "$f" ] || f=/product/media/rearscreen/appcard/default/rearScreen.json
+                [ -f "${'" ] || f=/product/media/rearscreen/appcard/default/rearScreen.json
                 if [ -f "$f" ]; then
                   ls -l "$f"
                   grep -E '"(categoryName|type|resType|resId|priority|bindApp|bindAppVersion|isPreset|isMigrated|mtzPath|appIconPath|previewLightPath|previewDarkPath)"' "$f" | head -180
@@ -135,6 +135,822 @@ class RearShellUserService : IRearShellService.Stub() {
                   ls -la "$d" 2>&1 | head -40
                   if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
                   if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" ] || f=/product/media/rearscreen/appcard/default/rearScreen.json
+                if [ -f "${'" ]; then
+                  ls -l "$f"
+                  grep -E '"(categoryName|type|resType|resId|priority|bindApp|bindAppVersion|isPreset|isMigrated|mtzPath|appIconPath|previewLightPath|previewDarkPath)"' "$f" | head -180
+                fi
+                echo '===== subscreen registration config candidates ====='
+                for f in /data/system/theme_magic/users/0/subscreencenter/config/appInfo.json /data/system/theme_magic/users/0/subscreencenter/config/widget.json; do
+                  if [ -f "$f" ]; then echo "===== FILE: $f ====="; ls -l "$f"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" ]; then
+                  ls -l "${'"
+                  grep -E '"(categoryName|type|resType|resId|priority|bindApp|bindAppVersion|isPreset|isMigrated|mtzPath|appIconPath|previewLightPath|previewDarkPath)"' "$f" | head -180
+                fi
+                echo '===== subscreen registration config candidates ====='
+                for f in /data/system/theme_magic/users/0/subscreencenter/config/appInfo.json /data/system/theme_magic/users/0/subscreencenter/config/widget.json; do
+                  if [ -f "$f" ]; then echo "===== FILE: $f ====="; ls -l "$f"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f"
+                  grep -E '"(categoryName|type|resType|resId|priority|bindApp|bindAppVersion|isPreset|isMigrated|mtzPath|appIconPath|previewLightPath|previewDarkPath)"' "${'" | head -180
+                fi
+                echo '===== subscreen registration config candidates ====='
+                for f in /data/system/theme_magic/users/0/subscreencenter/config/appInfo.json /data/system/theme_magic/users/0/subscreencenter/config/widget.json; do
+                  if [ -f "$f" ]; then echo "===== FILE: $f ====="; ls -l "$f"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" | head -180
+                fi
+                echo '===== subscreen registration config candidates ====='
+                for f in /data/system/theme_magic/users/0/subscreencenter/config/appInfo.json /data/system/theme_magic/users/0/subscreencenter/config/widget.json; do
+                  if [ -f "${'" ]; then echo "===== FILE: $f ====="; ls -l "$f"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" ]; then echo "===== FILE: ${' ====="; ls -l "$f"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f ====="; ls -l "${'"; head -c 7000 "$f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f"; head -c 7000 "${'"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "$base"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f"; echo; fi
+                done
+                echo '===== smart partner extracted MAML samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion
+                n=0
+                for d in "${'"/maml/*; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }base"/maml/*; do
+                  [ -d "${'" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d" ] || continue
+                  n=$((n+1)); [ "${'" -le 2 ] || break
+                  echo "===== PARTNER DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }n" -le 2 ] || break
+                  echo "===== PARTNER DIR: ${' ====="
+                  ls -la "$d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d ====="
+                  ls -la "${'" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="$d/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d" 2>&1 | head -40
+                  for name in description.xml editConfig; do
+                    f="${'/$name"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/${'"
+                    if [ -f "$f" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }name"
+                    if [ -f "${'" ]; then echo "===== FILE: $f ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" ]; then echo "===== FILE: ${' ====="; head -c 7000 "$f"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f ====="; head -c 7000 "${'"; echo; fi
+                  done
+                  if [ -e "$d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f"; echo; fi
+                  done
+                  if [ -e "${'/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen" ]; then
+                    echo "===== REARSCREEN RESOURCE ====="; ls -ld "${'/rearscreen"
+                    unzip -l "$d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen"
+                    unzip -l "${'/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "$base"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen" 2>&1 | head -45
+                  fi
+                done
+                echo '===== smart partner MTZ archives ====='
+                n=0
+                for f in "${'"/tasks/*.mtz; do
+                  [ -f "$f" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }base"/tasks/*.mtz; do
+                  [ -f "${'" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" ] || continue
+                  n=$((n+1)); [ "${'" -le 2 ] || break
+                  echo "===== MTZ: $f ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }n" -le 2 ] || break
+                  echo "===== MTZ: ${' ====="; ls -l "$f"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f ====="; ls -l "${'"
+                  unzip -l "$f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f"
+                  unzip -l "${'" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "$base"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }f" 2>&1 | head -65
+                done
+                echo '===== AI app extracted samples ====='
+                base=/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_app
+                n=0
+                for d in "${'"/*_extracted; do
+                  [ -d "$d" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }base"/*_extracted; do
+                  [ -d "${'" ] || continue
+                  n=$((n+1)); [ "$n" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d" ] || continue
+                  n=$((n+1)); [ "${'" -le 2 ] || break
+                  echo "===== AI APP DIR: $d ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }n" -le 2 ] || break
+                  echo "===== AI APP DIR: ${' ====="
+                  ls -la "$d" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d ====="
+                  ls -la "${'" 2>&1 | head -40
+                  if [ -f "$d/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d" 2>&1 | head -40
+                  if [ -f "${'/description.xml" ]; then echo "===== DESCRIPTION: $d/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/description.xml" ]; then echo "===== DESCRIPTION: ${'/description.xml ====="; head -c 7000 "$d/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/description.xml ====="; head -c 7000 "${'/description.xml"; echo; fi
+                  if [ -e "$d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/description.xml"; echo; fi
+                  if [ -e "${'/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "$d/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen" ]; then echo "===== REARSCREEN RESOURCE ====="; ls -ld "${'/rearscreen"; unzip -l "$d/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen"; unzip -l "${'/rearscreen" 2>&1 | head -45; fi
+                done
+            }d/rearscreen" 2>&1 | head -45; fi
                 done
             """.trimIndent(),
             "card_catalog_files" to """
