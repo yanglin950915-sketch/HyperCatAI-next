@@ -178,13 +178,20 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             modifier = Modifier.weight(1f)
                         ) { Text(if (selectedBackend == RearPrivilegeBackend.SHIZUKU) "✓ Shizuku" else "Shizuku") }
                     }
-                    Text("授权后可运行只读诊断，收集系统包名、HyperOS 版本、背屏显示服务和主题管理器目录信息。",
+                    Text("授权后可运行只读深度探测：系统包与组件、Binder 服务、权限、卡片目录、预置清单及登记文件。Root 与 Shizuku 使用相同的诊断项目，不会自动切换权限后端。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("系统组件与接口探测", style = MaterialTheme.typography.titleSmall)
                     val diagnosticActions = listOf(
-                        "system_packages" to "扫描系统包",
-                        "miui_properties" to "读取 HyperOS 版本",
-                        "display_service" to "读取 Display 服务",
-                        "theme_manager_storage" to "检查主题管理器目录"
+                        "system_packages" to "扫描相关系统包",
+                        "miui_properties" to "读取 HyperOS 与设备属性",
+                        "display_service" to "读取双屏与 Display 状态",
+                        "binder_services" to "扫描 Binder 系统服务",
+                        "target_package_details" to "读取关键系统包详情与版本",
+                        "subscreen_components" to "枚举背屏中心组件与权限",
+                        "theme_manager_components" to "枚举主题管理器组件与权限",
+                        "theme_manager_storage" to "扫描主题管理器可访问目录",
+                        "card_storage_paths" to "检查系统卡片资源目录",
+                        "card_catalog_files" to "定位卡片清单与登记文件"
                     )
                     diagnosticActions.forEach { (id, label) ->
                         OutlinedButton(
