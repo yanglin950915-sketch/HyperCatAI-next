@@ -127,7 +127,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("创建卡片", style = MaterialTheme.typography.titleMedium)
+                    Text(if (selectedKind == CardKind.SMART_PARTNER) "创建智能伙伴" else "创建 AI 应用卡", style = MaterialTheme.typography.titleMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { selectedKind = CardKind.AI_APPLICATION },
@@ -141,7 +141,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     OutlinedTextField(value = name, onValueChange = { name = it.take(48) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("卡片名称") }, singleLine = true)
                     OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("描述你希望它做什么") }, minLines = 3)
+                        modifier = Modifier.fillMaxWidth(), label = { Text(if (selectedKind == CardKind.SMART_PARTNER) "伙伴简介" else "描述你希望它做什么") }, minLines = 3)
 
                     if (selectedKind == CardKind.SMART_PARTNER && editingCard == null && mediaCard == null) {
                         OutlinedTextField(value = nicknameDraft, onValueChange = { nicknameDraft = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("伙伴昵称") }, singleLine = true)
