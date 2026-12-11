@@ -216,6 +216,7 @@ class SmartPartnerCardStore(private val context: Context) {
             .put("name", draft.name)
             .put("version", 1)
             .put("description", draft.description)
+            .put("source", "generated")
             .put("entry", "index.html")
             .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
         File(dir, "card.json").writeText(manifest.toString(2))
@@ -249,8 +250,13 @@ class SmartPartnerCardStore(private val context: Context) {
         val entryFile = File(dir, entry)
         require(entryFile.canonicalPath.startsWith(dir.canonicalPath + File.separator))
         require(entryFile.isFile && entryFile.length() <= 256_000)
+        val cardSource = when (json.optString("source")) {
+            "generated" -> CardSource.GENERATED
+            "xiaomi_maml" -> CardSource.XIAOMI_MAML
+            else -> source
+        }
         SmartPartnerCard(id, json.getString("name"), json.optInt("version", 1),
-            json.optString("description"), entry, source, dir)
+            json.optString("description"), entry, cardSource, dir)
     }.getOrNull()
 
     companion object {
