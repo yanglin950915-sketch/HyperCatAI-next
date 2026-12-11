@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
@@ -32,6 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -55,6 +61,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var selectedBackend by remember { mutableStateOf(RearPrivilegeBackend.SHIZUKU) }
     var diagnosticOutput by remember { mutableStateOf("") }
     var diagnosticBusy by remember { mutableStateOf(false) }
+    var previewCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
     val scope = rememberCoroutineScope()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -251,9 +258,71 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("版本 ${card.version} · 本地保存 · 尚未注册到妙享背屏",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (card.source == CardSource.GENERATED) {
+                            OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) {
+                                Text("安全预览")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                runCatching { store.deleteLocalCard(card.id) }
+                                    .onSuccess {
+                                        cards = store.list()
+                                        if (previewCard?.id == card.id) previewCard = null
+                                        importStatus = if (it) "已删除本地卡片副本（不会影响系统已安装卡片）" else "本地卡片文件不存在"
+                                    }
+                                    .onFailure { importStatus = "删除失败：${it.message}" }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("删除本地副本") }
+                    }
                 }
             }
         }
         item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    previewCard?.let { card ->
+        val html = remember(card.id) {
+            runCatching { java.io.File(card.packageDir, card.entry).readText().take(256_000) }
+                .getOrElse { "<html><body><h3>无法读取卡片预览</h3></body></html>" }
+        }
+        AlertDialog(
+            onDismissRequest = { previewCard = null },
+            title = { Text("预览：${card.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("预览运行在隔离 WebView 中：JavaScript、文件访问和网络请求均已关闭。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(280.dp),
+                        factory = { viewContext ->
+                            WebView(viewContext).apply {
+                                settings.javaScriptEnabled = false
+                                settings.domStorageEnabled = false
+                                settings.allowFileAccess = false
+                                settings.allowContentAccess = false
+                                settings.blockNetworkLoads = true
+                                settings.loadsImagesAutomatically = true
+                                settings.setSupportZoom(false)
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(
+                                        view: WebView?,
+                                        request: WebResourceRequest?
+                                    ): Boolean = true
+                                }
+                                loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                            }
+                        },
+                        update = { }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { previewCard = null }) { Text("关闭") }
+            }
+        )
     }
 }
