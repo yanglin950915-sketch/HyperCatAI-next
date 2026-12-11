@@ -1024,7 +1024,6 @@ private suspend fun playSpeechAudio(context: Context, bytes: ByteArray, usage: I
                                         energy += normalized * normalized
                                     }
                                     val rms = kotlin.math.sqrt(energy / waveform.size)
-                                    Live2DControllerHub.setMouth((rms * 2.8).coerceIn(0.0, 1.0).toFloat())
                                 }
                                 override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) = Unit
                             }, Visualizer.getMaxCaptureRate(), true, false)
