@@ -4137,7 +4137,7 @@ when (state) {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(40.dp)) {
-                                Icon(fluentIconResource(R.drawable.ic_fluent_chevron_left_24_regular), contentDescription = "返回设置", tint = MainText)
+                                Icon(fluentIconResource(R.drawable.ic_fluent_arrow_left_24_regular), contentDescription = "返回设置", tint = MainText)
                             }
                             Text("智能伙伴", color = MainText, fontWeight = FontWeight.Bold)
                         }
