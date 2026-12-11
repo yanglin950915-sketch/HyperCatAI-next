@@ -3,6 +3,9 @@ package com.hypercat.ai.rear
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.VideoView
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,6 +60,17 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var editingCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
     var editInstruction by remember { mutableStateOf("") }
     var pendingExportId by remember { mutableStateOf<String?>(null) }
+    var mediaCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
+    var mediaAssets by remember { mutableStateOf<List<PartnerAsset>>(emptyList()) }
+    var selectedMediaAsset by remember { mutableStateOf<PartnerAsset?>(null) }
+    var artworkPrompt by remember { mutableStateOf("完整全身二次元角色立绘，保持角色外观一致，干净背景，适合手机背屏显示。") }
+    var motionPrompt by remember { mutableStateOf("角色自然眨眼、轻轻挥手、身体微微摆动，镜头固定，保持脸部、发型和服装一致。") }
+    var mediaBusy by remember { mutableStateOf(false) }
+    var mediaStatus by remember { mutableStateOf("") }
+    var keyDialog by remember { mutableStateOf(false) }
+    var apiKeyDraft by remember { mutableStateOf(RunwayApiKeyStore(context).get()) }
+    val assetStore = remember { SmartPartnerAssetStore(context) }
+    val runwayProvider = remember { RunwayCharacterProvider({ RunwayApiKeyStore(context).get() }, File(context.filesDir, "smart_partner_generation")) }
     val scope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         val cardId = pendingExportId
@@ -80,6 +94,18 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
             }.onFailure {
                 importStatus = "导入失败：${it.message ?: "文件格式不支持"}"
             }
+        }
+    }
+    val sourceImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val targetCard = mediaCard
+        if (uri != null && targetCard != null) {
+            runCatching { assetStore.importSourceImage(targetCard.packageDir, uri) }
+                .onSuccess {
+                    mediaAssets = assetStore.list(targetCard.packageDir)
+                    selectedMediaAsset = it
+                    mediaStatus = "参考形象已导入，可以开始生成静态形象。"
+                }
+                .onFailure { mediaStatus = "导入参考图失败：" + (it.message ?: "读取失败") }
         }
     }
     LazyColumn(
@@ -160,8 +186,15 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
             }
         }
         item {
-            OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) },
-                modifier = Modifier.fillMaxWidth()) { Text("导入小米 .mtz / HyperCat / MAML 卡片包") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
+                    Text("导入 .mtz / MAML")
+                }
+                OutlinedButton(onClick = {
+                    keyDialog = true
+                    apiKeyDraft = RunwayApiKeyStore(context).get()
+                }, modifier = Modifier.weight(1f)) { Text("创作服务设置") }
+            }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
         item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
@@ -183,6 +216,15 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (card.source in setOf(CardSource.GENERATED, CardSource.XIAOMI_AI, CardSource.XIAOMI_MAML)) {
                             OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) { Text("安全预览") }
+                        }
+                        if (card.kind == CardKind.SMART_PARTNER) {
+                            OutlinedButton(onClick = {
+                                mediaCard = card
+                                mediaAssets = assetStore.list(card.packageDir)
+                                selectedMediaAsset = mediaAssets.lastOrNull { it.kind == PartnerAssetKind.GENERATED_IMAGE }
+                                    ?: mediaAssets.lastOrNull { it.kind == PartnerAssetKind.SOURCE_IMAGE }
+                                mediaStatus = ""
+                            }, modifier = Modifier.weight(1f)) { Text("形象创作") }
                         }
                         if (card.source == CardSource.GENERATED) {
                             OutlinedButton(onClick = {
