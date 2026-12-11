@@ -148,7 +148,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; aidl = true }
     // libmihomo-android loads libclash.so by absolute path from nativeLibraryDir.
     // Extract JNI libraries on install so Clash.load(nativeLibraryDir) can find them.
     packaging { jniLibs { useLegacyPackaging = true } }
