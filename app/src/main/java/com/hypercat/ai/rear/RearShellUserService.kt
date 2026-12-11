@@ -18,7 +18,7 @@ class RearShellUserService : IRearShellService.Stub() {
         if (ids.isEmpty() || ids.size > 20) return "诊断项目列表无效"
         return buildString {
             ids.forEach { id ->
-                append("\\n\\n===== ").append(id).append(" =====\\n")
+                append("\n\n===== ").append(id).append(" =====\n")
                 append(executeDiagnostic(id).take(48_000))
             }
         }.take(420_000)
