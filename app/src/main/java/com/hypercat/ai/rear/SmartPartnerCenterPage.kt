@@ -72,6 +72,10 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var motionPrompt by remember { mutableStateOf("角色自然眨眼、轻轻挥手、身体微微摆动，镜头固定，保持脸部、发型和服装一致。") }
     var mediaBusy by remember { mutableStateOf(false) }
     var mediaStatus by remember { mutableStateOf("") }
+    var showPartnerWizard by remember { mutableStateOf(false) }
+    var wizardStep by remember { mutableStateOf(0) }
+    var showAiAppDialog by remember { mutableStateOf(false) }
+    var actionCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
     var keyDialog by remember { mutableStateOf(false) }
     var apiKeyDraft by remember { mutableStateOf(RunwayApiKeyStore(context).get()) }
     val assetStore = remember { SmartPartnerAssetStore(context) }
@@ -113,254 +117,123 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                 .onFailure { mediaStatus = "导入参考图失败：" + (it.message ?: "读取失败") }
         }
     }
+    val visibleCards = cards.filter { card ->
+        when (selectedKind) {
+            CardKind.SMART_PARTNER -> card.kind == CardKind.SMART_PARTNER || card.kind == CardKind.XIAOMI_MAML
+            CardKind.AI_APPLICATION -> card.kind == CardKind.AI_APPLICATION
+            else -> false
+        }
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("背屏卡片中心", style = MaterialTheme.typography.headlineSmall)
-                Text("支持导入小米 .mtz 智能伙伴、HyperCat 与 MAML 卡片包，或用当前模型生成新卡片。", style = MaterialTheme.typography.bodyMedium,
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("妙享背屏", style = MaterialTheme.typography.headlineSmall)
+                Text("管理智能伙伴与 AI 应用卡片", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { selectedKind = CardKind.SMART_PARTNER; editingCard = null },
+                    modifier = Modifier.weight(1f), enabled = selectedKind != CardKind.SMART_PARTNER) {
+                    Text("智能伙伴")
+                }
+                Button(onClick = { selectedKind = CardKind.AI_APPLICATION; editingCard = null },
+                    modifier = Modifier.weight(1f), enabled = selectedKind != CardKind.AI_APPLICATION) {
+                    Text("AI 应用卡")
+                }
+            }
+        }
+        item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (selectedKind == CardKind.SMART_PARTNER) "创建智能伙伴" else "创建 AI 应用卡", style = MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { selectedKind = CardKind.AI_APPLICATION },
-                            modifier = Modifier.weight(1f)
-                        ) { Text(if (selectedKind == CardKind.AI_APPLICATION) "✓ AI 应用卡" else "AI 应用卡") }
-                        OutlinedButton(
-                            onClick = { selectedKind = CardKind.SMART_PARTNER },
-                            modifier = Modifier.weight(1f)
-                        ) { Text(if (selectedKind == CardKind.SMART_PARTNER) "✓ 智能伙伴" else "智能伙伴") }
-                    }
-                    OutlinedTextField(value = name, onValueChange = { name = it.take(48) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("卡片名称") }, singleLine = true)
-                    OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text(if (selectedKind == CardKind.SMART_PARTNER) "伙伴简介" else "描述你希望它做什么") }, minLines = 3)
-
-                    if (selectedKind == CardKind.SMART_PARTNER && editingCard == null && mediaCard == null) {
-                        OutlinedTextField(value = nicknameDraft, onValueChange = { nicknameDraft = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("伙伴昵称") }, singleLine = true)
-                        OutlinedTextField(value = addressDraft, onValueChange = { addressDraft = it.take(48) }, modifier = Modifier.fillMaxWidth(), label = { Text("对你的称呼") }, singleLine = true)
-                        OutlinedTextField(value = personaDraft, onValueChange = { personaDraft = it.take(500) }, modifier = Modifier.fillMaxWidth(), label = { Text("性格与人设") }, minLines = 2)
-                        OutlinedTextField(value = voiceDraft, onValueChange = { voiceDraft = it.take(64) }, modifier = Modifier.fillMaxWidth(), label = { Text("语音 ID") }, singleLine = true)
-                    }
-                    if (editingCard != null) {
-                        OutlinedTextField(value = editInstruction, onValueChange = { editInstruction = it.take(500) },
-                            modifier = Modifier.fillMaxWidth(), label = { Text("本次修改要求") }, minLines = 2)
-                        Text("正在修改：${editingCard?.name} · 保存后版本号自动递增",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        TextButton(onClick = {
-                            editingCard = null
-                            editInstruction = ""
-                            name = ""
-                            description = ""
-                        }) { Text("取消修改") }
-                    }
-                    if (selectedKind == CardKind.SMART_PARTNER && editingCard == null && mediaCard == null) {
-                        OutlinedButton(
-                            enabled = !generating && name.isNotBlank(),
-                            onClick = {
-                                val safeName = name.trim()
-                                val safeDescription = description.trim().ifBlank { personaDraft }
-                                val escapedName = safeName.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                                val escapedDescription = safeDescription.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                                runCatching {
-                                    store.saveGenerated(
-                                        CardDraft(
-                                            safeName,
-                                            safeDescription,
-                                            "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body><main><h1>" +
-                                                escapedName + "</h1><p>" + escapedDescription +
-                                                "</p><p>伙伴形象资源保存在 assets/partner/。</p></main></body></html>",
-                                            kind = CardKind.SMART_PARTNER
-                                        )
-                                    )
-                                }.onSuccess { card ->
-                                    cards = store.list()
-                                    File(card.packageDir, "smart-partner-profile.json").writeText(org.json.JSONObject().put("nickname", nicknameDraft.ifBlank { safeName }).put("userAddress", addressDraft).put("persona", personaDraft).put("voiceId", voiceDraft).toString(2))
-                                    mediaCard = card
-                                    mediaAssets = assetStore.list(card.packageDir)
-                                    selectedMediaAsset = null
-                                    mediaStatus = "伙伴已创建。可在下方继续完成形象和动作制作。"
-                                }.onFailure {
-                                    importStatus = "创建伙伴失败：" + (it.message ?: "本地保存失败")
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("创建智能伙伴") }
-                    }
-                        mediaCard?.let { card ->
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().height(520.dp).verticalScroll(rememberScrollState()),
-                                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Text("形象生成", style = MaterialTheme.typography.titleMedium)
-                                            Text("先导入或选择一张参考图片，再根据提示词生成新的静态形象。静态形象确认后，再进入第二阶段生成动作视频。", style = MaterialTheme.typography.bodySmall)
-                                            OutlinedButton(
-                                                enabled = !mediaBusy,
-                                                onClick = { sourceImageLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) { Text("导入参考图片") }
-                                            OutlinedTextField(
-                                                value = artworkPrompt,
-                                                onValueChange = { artworkPrompt = it.take(1000) },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                label = { Text("静态形象描述") },
-                                                minLines = 3
-                                            )
-                                            Button(
-                                                enabled = !mediaBusy && artworkPrompt.isNotBlank() &&
-                                                    selectedMediaAsset?.kind != PartnerAssetKind.GENERATED_MOTION &&
-                                                    selectedMediaAsset != null,
-                                                onClick = {
-                                                    mediaBusy = true
-                                                    mediaStatus = "正在提交静态形象生成任务…"
-                                                    scope.launch {
-                                                        try {
-                                                            val reference = selectedMediaAsset
-                                                                ?.takeIf { it.kind != PartnerAssetKind.GENERATED_MOTION }
-                                                                ?.let { File(card.packageDir, it.relativePath) }
-                                                                ?: error("请先导入或选择一张参考图片")
-                                                            val result = runwayProvider.generate(
-                                                                ArtworkGenerationRequest(artworkPrompt.trim(), referenceImage = reference, aspectRatio = "1080:1440")
-                                                            )
-                                                            val saved = assetStore.saveGenerated(
-                                                                card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_IMAGE, artworkPrompt
-                                                            )
-                                                            mediaAssets = assetStore.list(card.packageDir)
-                                                            selectedMediaAsset = saved
-                                                            mediaStatus = "静态形象已生成并保存。确认形象后，可继续生成动态动作。"
-                                                        } catch (error: Exception) {
-                                                            mediaStatus = "静态形象生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
-                                                        } finally { mediaBusy = false }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) { Text(if (mediaBusy) "正在生成…" else "生成静态形象") }
-                        
-                                            selectedMediaAsset?.let { asset ->
-                                                val selectedFile = File(card.packageDir, asset.relativePath)
-                                                if (asset.kind != PartnerAssetKind.GENERATED_MOTION && selectedFile.isFile) {
-                                                    val bitmap = remember(asset.relativePath) { BitmapFactory.decodeFile(selectedFile.absolutePath) }
-                                                    if (bitmap != null) {
-                                                        Image(
-                                                            bitmap.asImageBitmap(),
-                                                            contentDescription = "静态形象预览",
-                                                            modifier = Modifier.fillMaxWidth().height(220.dp),
-                                                            contentScale = ContentScale.Fit
-                                                        )
-                                                    }
-                                                }
-                                                Text("当前选择：" + asset.kind.name, style = MaterialTheme.typography.labelSmall)
-                                            }
-                        
-                                            mediaAssets.filter { it.kind == PartnerAssetKind.SOURCE_IMAGE || it.kind == PartnerAssetKind.GENERATED_IMAGE }.forEach { asset ->
-                                                OutlinedButton(
-                                                    enabled = !mediaBusy,
-                                                    onClick = { selectedMediaAsset = asset },
-                                                    modifier = Modifier.fillMaxWidth()
-                                                ) {
-                                                    Text((if (selectedMediaAsset?.id == asset.id) "✓ " else "") +
-                                                        (if (asset.kind == PartnerAssetKind.GENERATED_IMAGE) "已生成形象 · " else "参考原图 · ") + asset.relativePath.substringAfterLast('/'))
-                                                }
-                                            }
-                                            Text("动态动作", style = MaterialTheme.typography.titleMedium)
-                                            Text("只使用已生成的静态形象作为视频首帧，不会把 CSS 动画或帧循环当作 AI 视频。", style = MaterialTheme.typography.bodySmall)
-                                            OutlinedTextField(
-                                                value = motionPrompt,
-                                                onValueChange = { motionPrompt = it.take(1000) },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                label = { Text("动作描述") },
-                                                minLines = 3
-                                            )
-                                            Button(
-                                                enabled = !mediaBusy && selectedMediaAsset?.kind == PartnerAssetKind.GENERATED_IMAGE && motionPrompt.isNotBlank(),
-                                                onClick = {
-                                                    val imageAsset = selectedMediaAsset ?: return@Button
-                                                    val imageFile = File(card.packageDir, imageAsset.relativePath)
-                                                    mediaBusy = true
-                                                    mediaStatus = "正在提交图生视频任务…"
-                                                    scope.launch {
-                                                        try {
-                                                            val result = runwayProvider.animate(
-                                                                MotionGenerationRequest(motionPrompt.trim(), imageFile, 5, "720:1280")
-                                                            )
-                                                            val saved = assetStore.saveGenerated(
-                                                                card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_MOTION, motionPrompt
-                                                            )
-                                                            mediaAssets = assetStore.list(card.packageDir)
-                                                            selectedMediaAsset = imageAsset
-                                                            mediaStatus = "动态视频已生成并保存；静态形象仍保持选中。"
-                                                        } catch (error: Exception) {
-                                                            mediaStatus = "动态视频生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
-                                                        } finally { mediaBusy = false }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) { Text(if (mediaBusy) "正在生成…" else "根据当前静态形象生成动作视频（5 秒）") }
-                        
-                                            mediaAssets.filter { it.kind == PartnerAssetKind.GENERATED_MOTION }.forEach { asset ->
-                                                val videoFile = File(card.packageDir, asset.relativePath)
-                                                if (videoFile.isFile) {
-                                                    Text("动态预览 · " + videoFile.name, style = MaterialTheme.typography.labelMedium)
-                                                    AndroidView(
-                                                        factory = { viewContext ->
-                                                            VideoView(viewContext).apply {
-                                                                setVideoPath(videoFile.absolutePath)
-                                                                setOnPreparedListener { player -> player.isLooping = true; start() }
-                                                            }
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth().height(220.dp),
-                                                        update = { video -> if (!video.isPlaying) video.start() }
-                                                    )
-                                                }
-                                            }
-                                            if (mediaStatus.isNotBlank()) {
-                                                Text(mediaStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                            }
-                                            Text("生成结果会随伙伴卡片一起保存。",
-                                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        TextButton(enabled = !mediaBusy, onClick = { mediaCard = null; mediaStatus = ""; selectedMediaAsset = null }) { Text("完成伙伴创建") }
-                        }
-                    if (selectedKind == CardKind.AI_APPLICATION || editingCard != null) Button(
-                        enabled = !generating,
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (selectedKind == CardKind.SMART_PARTNER) "智能伙伴" else "AI 应用卡",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (selectedKind == CardKind.SMART_PARTNER)
+                            "创建有形象、有动作和个性资料的背屏伙伴。"
+                        else "独立创建和管理 AI 应用卡，不与伙伴形象混合。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
                         onClick = {
-                            val safeName = name.trim()
-                            val safeDescription = description.trim()
-                            val currentEdit = editingCard
-                            val requestedChange = if (currentEdit != null) editInstruction.trim() else safeDescription
-                            if (safeName.isNotBlank() && requestedChange.isNotBlank()) {
-                                generating = true
-                                scope.launch {
-                                    try {
-                                        val oldHtml = currentEdit?.let { java.io.File(it.packageDir, it.entry).readText().take(256_000) }
-                                        val html = onGenerateCard(safeName, requestedChange, selectedKind, oldHtml)
-                                            .removePrefix("```html").removePrefix("```").removeSuffix("```").trim()
-                                        val draftDescription = if (currentEdit != null) safeDescription.ifBlank { currentEdit.description } else safeDescription
-                                        val draft = CardDraft(safeName, draftDescription, html, kind = selectedKind)
-                                        val card = if (currentEdit != null) store.updateGenerated(currentEdit.id, draft) else store.saveGenerated(draft)
-                                        cards = store.list()
-                                        editingCard = null
-                                        editInstruction = ""
-                                        name = ""
-                                        description = ""
-                                        importStatus = if (currentEdit != null) "已修改并保存：${card.name}（版本 ${card.version}）" else "AI 已生成卡片：${card.name}"
-                                    } catch (error: Exception) {
-                                        importStatus = "AI 生成/修改失败：${error.message ?: "请检查模型配置"}"
-                                    } finally { generating = false }
+                            if (selectedKind == CardKind.SMART_PARTNER) {
+                                val draft = runCatching {
+                                    store.saveGenerated(CardDraft(
+                                        "新智能伙伴", "待完善的智能伙伴",
+                                        "<!doctype html><html><head><meta charset='utf-8'></head><body><main>Smart Partner</main></body></html>",
+                                        kind = CardKind.SMART_PARTNER
+                                    ))
+                                }.getOrElse {
+                                    importStatus = "创建失败：${it.message ?: "本地保存失败"}"
+                                    return@Button
                                 }
-                            } else importStatus = if (currentEdit != null) "请填写本次修改要求。" else "请填写卡片名称和功能描述。"
+                                mediaCard = draft
+                                mediaAssets = assetStore.list(draft.packageDir)
+                                selectedMediaAsset = null
+                                nicknameDraft = ""
+                                addressDraft = ""
+                                personaDraft = "性格亲切、活泼，善于自然交流。"
+                                voiceDraft = "default"
+                                wizardStep = 0
+                                mediaStatus = "先导入参考图片，再生成伙伴形象。"
+                                showPartnerWizard = true
+                            } else {
+                                name = ""
+                                description = ""
+                                editingCard = null
+                                editInstruction = ""
+                                showAiAppDialog = true
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (generating) "正在生成…" else if (editingCard != null) "AI 修改并保存卡片" else if (selectedKind == CardKind.AI_APPLICATION) "AI 生成应用卡" else "AI 生成智能伙伴卡片") }
-                    Text("卡片由当前配置的推理模型生成，并保存为可编辑的 HyperCat 卡片包。Agent 交互桥接及小米系统注册仍需完成后续适配。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ) { Text(if (selectedKind == CardKind.SMART_PARTNER) "创建智能伙伴" else "创建 AI 应用卡") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
+                            Text("导入卡片")
+                        }
+                        OutlinedButton(onClick = {
+                            keyDialog = true
+                            apiKeyDraft = RunwayApiKeyStore(context).get()
+                        }, modifier = Modifier.weight(1f)) { Text("生成服务设置") }
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                if (selectedKind == CardKind.SMART_PARTNER) "我的智能伙伴（${visibleCards.size}）"
+                else "我的 AI 应用卡（${visibleCards.size}）",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        if (visibleCards.isEmpty()) item {
+            Text(
+                if (selectedKind == CardKind.SMART_PARTNER) "还没有智能伙伴，点击上方按钮开始创建。"
+                else "还没有 AI 应用卡，点击上方按钮创建或导入。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        items(visibleCards, key = { it.id }) { card ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(card.name, style = MaterialTheme.typography.titleSmall)
+                        Text("v${card.version}", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(card.description, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    Text("本地卡片 · 尚未注册到妙享背屏", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(onClick = { actionCard = card }, modifier = Modifier.fillMaxWidth()) {
+                        Text("管理")
+                    }
                 }
             }
         }
@@ -376,57 +249,312 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
             }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
-        item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
-        if (cards.isEmpty()) item {
-            Text("还没有卡片。可以创建新卡片草稿，或导入兼容的 HyperCat 卡片包。",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-        items(cards, key = { it.id }) { card ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(card.name, style = MaterialTheme.typography.titleSmall)
-                        Text(when (card.kind) { CardKind.AI_APPLICATION -> "AI 应用卡"; CardKind.SMART_PARTNER -> "智能伙伴"; CardKind.XIAOMI_MAML -> "小米 MAML" }, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                    }
-                    Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("版本 ${card.version} · 本地保存 · 尚未注册到妙享背屏",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (card.source in setOf(CardSource.GENERATED, CardSource.XIAOMI_AI, CardSource.XIAOMI_MAML)) {
-                            OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) { Text("安全预览") }
-                        }
-                        if (card.source == CardSource.GENERATED) {
-                            OutlinedButton(onClick = {
-                                editingCard = card
-                                name = card.name
-                                description = card.description
-                                selectedKind = card.kind
-                                editInstruction = ""
-                            }, modifier = Modifier.weight(1f)) { Text("AI 修改") }
-                        }
-                        OutlinedButton(onClick = {
-                            pendingExportId = card.id
-                            val safeFileName = card.name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32).ifBlank { "rear-card" }
-                            exportLauncher.launch("$safeFileName.zip")
-                        }, modifier = Modifier.weight(1f)) { Text("导出 ZIP") }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    if (showPartnerWizard) {
+        val card = mediaCard
+        AlertDialog(
+            onDismissRequest = {
+                if (!mediaBusy) {
+                    showPartnerWizard = false
+                    mediaCard = null
+                }
+            },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("创建智能伙伴")
+                    Text(
+                        when (wizardStep) {
+                            0 -> "第 1 步 · 生成角色形象"
+                            1 -> "第 2 步 · 生成动态动作"
+                            else -> "第 3 步 · 设置伙伴资料"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().height(480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (card == null) {
+                        Text("伙伴草稿不可用，请关闭后重新创建。")
+                    } else if (wizardStep == 0) {
+                        Text("选择一张参考图片，AI 会以它为基础生成新的伙伴形象。对结果不满意，可以修改描述后重新生成。")
                         OutlinedButton(
+                            enabled = !mediaBusy,
+                            onClick = { sourceImageLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (mediaAssets.any { it.kind == PartnerAssetKind.SOURCE_IMAGE }) "更换参考图片" else "选择参考图片") }
+                        OutlinedTextField(
+                            value = artworkPrompt,
+                            onValueChange = { artworkPrompt = it.take(1000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("希望生成的角色形象") },
+                            minLines = 3
+                        )
+                        Button(
+                            enabled = !mediaBusy && artworkPrompt.isNotBlank() &&
+                                mediaAssets.any { it.kind == PartnerAssetKind.SOURCE_IMAGE },
                             onClick = {
-                                runCatching { store.deleteLocalCard(card.id) }
-                                    .onSuccess {
-                                        cards = store.list()
-                                        if (previewCard?.id == card.id) previewCard = null
-                                        importStatus = if (it) "已删除本地卡片副本（不会影响系统已安装卡片）" else "本地卡片文件不存在"
-                                    }
-                                    .onFailure { importStatus = "删除失败：${it.message}" }
+                                val referenceAsset = mediaAssets.lastOrNull { it.kind == PartnerAssetKind.SOURCE_IMAGE }
+                                    ?: return@Button
+                                val reference = File(card.packageDir, referenceAsset.relativePath)
+                                mediaBusy = true
+                                mediaStatus = "正在生成角色形象…"
+                                scope.launch {
+                                    try {
+                                        val result = runwayProvider.generate(
+                                            ArtworkGenerationRequest(artworkPrompt.trim(), referenceImage = reference, aspectRatio = "1080:1440")
+                                        )
+                                        val saved = assetStore.saveGenerated(
+                                            card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_IMAGE, artworkPrompt
+                                        )
+                                        mediaAssets = assetStore.list(card.packageDir)
+                                        selectedMediaAsset = saved
+                                        mediaStatus = "新形象已生成。可以重新生成，或确认当前形象进入下一步。"
+                                    } catch (error: Exception) {
+                                        mediaStatus = "形象生成失败：${error.message ?: "请检查服务配置和额度"}"
+                                    } finally { mediaBusy = false }
+                                }
                             },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("删除本地副本") }
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (mediaBusy) "正在生成…" else "生成 / 重新生成形象") }
+                        selectedMediaAsset?.takeIf { it.kind == PartnerAssetKind.GENERATED_IMAGE }?.let { asset ->
+                            val imageFile = File(card.packageDir, asset.relativePath)
+                            val bitmap = remember(asset.relativePath) { BitmapFactory.decodeFile(imageFile.absolutePath) }
+                            if (bitmap != null) Image(
+                                bitmap.asImageBitmap(), contentDescription = "AI 生成的伙伴形象",
+                                modifier = Modifier.fillMaxWidth().height(230.dp), contentScale = ContentScale.Fit
+                            )
+                            Text("当前形象：${asset.relativePath.substringAfterLast('/')}",
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                        mediaAssets.filter { it.kind == PartnerAssetKind.GENERATED_IMAGE }.forEach { asset ->
+                            OutlinedButton(
+                                enabled = !mediaBusy,
+                                onClick = { selectedMediaAsset = asset },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text((if (selectedMediaAsset?.id == asset.id) "✓ " else "") + "选择历史形象 · ${asset.relativePath.substringAfterLast('/')}") }
+                        }
+                    } else if (wizardStep == 1) {
+                        Text("确认静态形象后，再让 AI 生成真正的视频动作。视频将以当前选中的静态形象作为首帧。")
+                        val imageAsset = selectedMediaAsset?.takeIf { it.kind == PartnerAssetKind.GENERATED_IMAGE }
+                        if (imageAsset != null && card != null) {
+                            val imageFile = File(card.packageDir, imageAsset.relativePath)
+                            val bitmap = remember(imageAsset.relativePath) { BitmapFactory.decodeFile(imageFile.absolutePath) }
+                            if (bitmap != null) Image(
+                                bitmap.asImageBitmap(), contentDescription = "已确认的静态形象",
+                                modifier = Modifier.fillMaxWidth().height(190.dp), contentScale = ContentScale.Fit
+                            )
+                        }
+                        OutlinedTextField(
+                            value = motionPrompt,
+                            onValueChange = { motionPrompt = it.take(1000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("希望角色做什么动作") },
+                            minLines = 3
+                        )
+                        Button(
+                            enabled = !mediaBusy && imageAsset != null && motionPrompt.isNotBlank(),
+                            onClick = {
+                                val imageAssetNow = selectedMediaAsset ?: return@Button
+                                val imageFile = File(card.packageDir, imageAssetNow.relativePath)
+                                mediaBusy = true
+                                mediaStatus = "正在生成动态视频…"
+                                scope.launch {
+                                    try {
+                                        val result = runwayProvider.animate(MotionGenerationRequest(motionPrompt.trim(), imageFile, 5, "720:1280"))
+                                        assetStore.saveGenerated(card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_MOTION, motionPrompt)
+                                        mediaAssets = assetStore.list(card.packageDir)
+                                        selectedMediaAsset = imageAssetNow
+                                        mediaStatus = "动态视频已生成并保存。"
+                                    } catch (error: Exception) {
+                                        mediaStatus = "动态生成失败：${error.message ?: "请检查服务配置和额度"}"
+                                    } finally { mediaBusy = false }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (mediaBusy) "正在生成…" else "生成 / 重新生成动态视频") }
+                        mediaAssets.filter { it.kind == PartnerAssetKind.GENERATED_MOTION }.forEach { asset ->
+                            val videoFile = File(card.packageDir, asset.relativePath)
+                            if (videoFile.isFile) {
+                                Text("动态预览", style = MaterialTheme.typography.labelMedium)
+                                AndroidView(
+                                    factory = { viewContext ->
+                                        VideoView(viewContext).apply {
+                                            setVideoPath(videoFile.absolutePath)
+                                            setOnPreparedListener { player -> player.isLooping = true; start() }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().height(190.dp),
+                                    update = { video -> if (!video.isPlaying) video.start() }
+                                )
+                            }
+                        }
+                    } else {
+                        Text("最后完善伙伴资料。确认后，形象、视频和资料会一起保存在同一个伙伴卡片中。")
+                        OutlinedTextField(value = nicknameDraft, onValueChange = { nicknameDraft = it.take(48) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("伙伴昵称") }, singleLine = true)
+                        OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("伙伴简介") }, minLines = 2)
+                        OutlinedTextField(value = addressDraft, onValueChange = { addressDraft = it.take(48) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("伙伴怎么称呼你") }, singleLine = true)
+                        OutlinedTextField(value = personaDraft, onValueChange = { personaDraft = it.take(500) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("性格与人设") }, minLines = 2)
+                        OutlinedTextField(value = voiceDraft, onValueChange = { voiceDraft = it.take(64) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("语音 ID") }, singleLine = true)
                     }
+                    if (mediaStatus.isNotBlank()) Text(mediaStatus, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            confirmButton = {
+                when (wizardStep) {
+                    0 -> TextButton(
+                        enabled = !mediaBusy && selectedMediaAsset?.kind == PartnerAssetKind.GENERATED_IMAGE,
+                        onClick = { wizardStep = 1; mediaStatus = "" }
+                    ) { Text("确认形象，下一步") }
+                    1 -> TextButton(
+                        enabled = !mediaBusy && mediaAssets.any { it.kind == PartnerAssetKind.GENERATED_MOTION },
+                        onClick = { wizardStep = 2; mediaStatus = "" }
+                    ) { Text("确认动态，下一步") }
+                    else -> TextButton(
+                        enabled = !mediaBusy && nicknameDraft.isNotBlank(),
+                        onClick = {
+                            val target = card ?: return@TextButton
+                            runCatching {
+                                store.updateGeneratedProfile(
+                                    target.id, nicknameDraft.trim(),
+                                    description.trim().ifBlank { personaDraft.trim() },
+                                    addressDraft.trim(), personaDraft.trim(), voiceDraft.trim()
+                                )
+                            }.onSuccess {
+                                cards = store.list()
+                                showPartnerWizard = false
+                                mediaCard = null
+                                mediaStatus = ""
+                                importStatus = "智能伙伴已保存：${nicknameDraft.trim()}（本地卡片）"
+                            }.onFailure {
+                                mediaStatus = "保存伙伴资料失败：${it.message ?: "写入失败"}"
+                            }
+                        }
+                    ) { Text("完成并保存伙伴") }
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (wizardStep > 0) TextButton(enabled = !mediaBusy, onClick = { wizardStep--; mediaStatus = "" }) { Text("上一步") }
+                    TextButton(enabled = !mediaBusy, onClick = {
+                        showPartnerWizard = false
+                        mediaCard = null
+                        mediaStatus = ""
+                    }) { Text("取消") }
                 }
             }
-        }
-        item { Spacer(Modifier.height(24.dp)) }
+        )
+    }
+
+    if (showAiAppDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!generating) showAiAppDialog = false },
+            title = { Text(if (editingCard == null) "创建 AI 应用卡" else "修改 AI 应用卡") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().height(360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(value = name, onValueChange = { name = it.take(48) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("应用名称") }, singleLine = true)
+                    OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("应用功能描述") }, minLines = 3)
+                    if (editingCard != null) OutlinedTextField(value = editInstruction, onValueChange = { editInstruction = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("本次修改要求") }, minLines = 2)
+                    Text("AI 应用卡独立于智能伙伴；生成内容保存为 HyperCat 本地卡片。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !generating && name.isNotBlank() &&
+                        (if (editingCard != null) editInstruction.isNotBlank() else description.isNotBlank()),
+                    onClick = {
+                        val safeName = name.trim()
+                        val safeDescription = description.trim()
+                        val currentEdit = editingCard
+                        val requestedChange = if (currentEdit != null) editInstruction.trim() else safeDescription
+                        generating = true
+                        scope.launch {
+                            try {
+                                val oldHtml = currentEdit?.let { File(it.packageDir, it.entry).readText().take(256_000) }
+                                val html = onGenerateCard(safeName, requestedChange, CardKind.AI_APPLICATION, oldHtml)
+                                    .removePrefix("```html").removePrefix("```").removeSuffix("```").trim()
+                                val draftDescription = safeDescription.ifBlank { currentEdit?.description.orEmpty() }
+                                val draft = CardDraft(safeName, draftDescription, html, kind = CardKind.AI_APPLICATION)
+                                val saved = if (currentEdit != null) store.updateGenerated(currentEdit.id, draft) else store.saveGenerated(draft)
+                                cards = store.list()
+                                editingCard = null
+                                editInstruction = ""
+                                showAiAppDialog = false
+                                name = ""
+                                description = ""
+                                importStatus = if (currentEdit != null) "已修改并保存：${saved.name}" else "AI 应用卡已生成：${saved.name}"
+                            } catch (error: Exception) {
+                                importStatus = "AI 应用卡生成失败：${error.message ?: "请检查模型配置"}"
+                            } finally { generating = false }
+                        }
+                    }
+                ) { Text(if (generating) "正在生成…" else if (editingCard != null) "保存修改" else "生成 AI 应用卡") }
+            },
+            dismissButton = { TextButton(enabled = !generating, onClick = { showAiAppDialog = false; editingCard = null }) { Text("取消") } }
+        )
+    }
+
+    actionCard?.let { card ->
+        AlertDialog(
+            onDismissRequest = { actionCard = null },
+            title = { Text("管理：${card.name}") },
+            text = { Text("选择要执行的卡片操作。删除仅删除 HyperCat 本地副本，不会删除系统已安装内容。") },
+            confirmButton = {
+                TextButton(onClick = { previewCard = card; actionCard = null }) { Text("预览") }
+            },
+            dismissButton = {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    if (card.source == CardSource.GENERATED) TextButton(onClick = {
+                        actionCard = null
+                        if (card.kind == CardKind.AI_APPLICATION) {
+                            editingCard = card
+                            name = card.name
+                            description = card.description
+                            editInstruction = ""
+                            showAiAppDialog = true
+                        } else {
+                            importStatus = "智能伙伴资料可在重新编辑伙伴向导中修改；当前版本暂不提供二次编辑入口。"
+                        }
+                    }) { Text("编辑") }
+                    TextButton(onClick = {
+                        pendingExportId = card.id
+                        val safeFileName = card.name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32).ifBlank { "rear-card" }
+                        exportLauncher.launch("$safeFileName.zip")
+                        actionCard = null
+                    }) { Text("导出 ZIP") }
+                    TextButton(onClick = {
+                        runCatching { store.deleteLocalCard(card.id) }
+                            .onSuccess {
+                                cards = store.list()
+                                if (previewCard?.id == card.id) previewCard = null
+                                importStatus = "已删除本地卡片副本（不会影响系统已安装卡片）"
+                            }
+                            .onFailure { importStatus = "删除失败：${it.message}" }
+                        actionCard = null
+                    }) { Text("删除本地副本") }
+                    TextButton(onClick = { actionCard = null }) { Text("关闭") }
+                }
+            }
+        )
     }
 
     if (keyDialog) {
