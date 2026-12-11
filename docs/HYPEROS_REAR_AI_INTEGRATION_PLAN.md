@@ -63,3 +63,41 @@ Test each operation independently on Xiaomi 17 Pro and 17 Pro Max:
 - No release claim of Smart Partner support until a real device test confirms request, progress callback, response, and error handling.
 - No release claim of AI-card support until a generated card can be imported, listed by the system, launched on the rear display, and interact with the HyperCat Agent bridge.
 - CI success is not a substitute for Xiaomi 17 Pro / 17 Pro Max hardware validation.
+
+
+## Smart Partner card ecosystem (expanded requirement)
+
+Smart Partner must support both importing existing Xiaomi cards and creating original HyperCat cards.
+
+### A. Import and connect existing cards
+
+- Provide a card library/import screen that can discover or import cards already registered in Mi Enjoy / rear-display system storage, subject to the actual system contract and user authorization.
+- Support card metadata inspection, preview, enable/disable, update, remove-from-HyperCat, and safe export where the platform permits.
+- Distinguish a card merely visible to the system from a card whose interaction bridge is connected to HyperCat Agent.
+- For compatible existing cards, bind supported card events/actions to Agent capabilities through a versioned, permission-scoped bridge.
+- Preserve cards' original UI and behavior. Do not rewrite or silently replace a user's existing card.
+- If a card format is unsupported or protected by system verification, explain the limitation and offer the supported user-mediated import route.
+
+### B. Generate new Smart Partner cards
+
+- Add an Agent-driven "Create Smart Partner" workflow. The user describes the desired companion/card in natural language; Agent produces a structured card specification, then generates the UI package and interaction manifest.
+- Generated cards can define title, icon, theme, layout, supported rear-display sizes, states, touch/hold/swipe actions, voice entry where supported, loading/error/empty states, and Agent tool bindings.
+- Include preview, iterative natural-language editing, validation, package export, import/registration, and lifecycle management.
+- Generated card logic must call Agent through a narrow, versioned bridge. Tool execution requiring sensitive or destructive actions must retain existing Agent approval gates.
+- Support offline/local templates and online model generation; card generation must not require a specific avatar or portrait.
+- Store source/specification separately from built package so users can edit and regenerate cards later.
+- Provide compatibility checks against the actual installed HyperOS / Mi Enjoy / SubScreen Center version before packaging or deployment.
+
+### C. Card runtime and security
+
+- Use a sandboxed runtime with an explicit capability manifest. Default-deny filesystem, network, microphone, location, and cross-app access unless the card genuinely needs a capability and the user grants it.
+- Validate package paths, asset sizes, manifest schema, script origins, and bridge method names. Reject traversal paths, executable payloads outside the supported runtime, and undeclared capabilities.
+- Keep card identity, version, source, permissions, and install/update state auditable.
+- Do not assume that AI-generated app cards and Smart Partner cards share one package format. Implement separate adapters if device inspection confirms distinct registration/runtime contracts.
+
+### D. Acceptance tests
+
+- Import an existing compatible system Smart Partner card, launch it on the rear display, and verify its original interactions remain intact.
+- Connect at least one existing card interaction to HyperCat Agent and verify structured request/result delivery.
+- Generate a new card from a natural-language request, preview it, revise it, export/import it, register it with the system, and launch it on the rear display.
+- Verify permission denial, unsupported card format, invalid package, interrupted installation, app restart, and system update recovery.
