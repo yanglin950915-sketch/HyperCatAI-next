@@ -2,6 +2,8 @@ package com.hypercat.ai.rear
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.os.Build
 import org.json.JSONObject
 import java.io.File
@@ -79,10 +81,21 @@ object RearCardCapabilityProbe {
         val rootAvailable = false
         notes += "Root 尚未主动检测；点击“检测 Root 授权”后才会请求 su。"
 
-        // Public display enumeration does not reliably identify Xiaomi's rear panel;
-        // a version-specific system adapter must confirm it before deployment.
-        val rearDetected = false
-        notes += "背屏系统服务及 AI 卡片接口尚需在本机 HyperOS 版本上验证。"
+        // Xiaomi exposes the 17 Pro rear panel as a non-default logical display.
+        // Match its 904x572-class mode while avoiding the main display.
+        val rearDetected = runCatching {
+            val manager = context.getSystemService(DisplayManager::class.java)
+            manager.displays.any { display ->
+                if (display.displayId == Display.DEFAULT_DISPLAY) false else {
+                    val mode = display.mode
+                    val short = minOf(mode.physicalWidth, mode.physicalHeight)
+                    val long = maxOf(mode.physicalWidth, mode.physicalHeight)
+                    short in 500..700 && long in 800..1100
+                }
+            }
+        }.getOrDefault(false)
+        if (!rearDetected) notes += "尚未检测到 904×572 级别的独立背屏显示器。"
+        notes += "背屏 AI 卡片和智能伙伴的系统注册接口仍需在本机 HyperOS 版本上验证。"
         return CardCapability(rootAvailable, shizukuInstalled, shizukuBinder, shizukuGranted, rearDetected, supported, notes)
     }
 }
