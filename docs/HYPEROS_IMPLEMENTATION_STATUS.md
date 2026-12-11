@@ -2,7 +2,7 @@
 
 Branch: `feat/hyperos-rear-ai-cards-native-ui-no-avatar`
 
-Target app version: `0.9.212`
+Target app version: `0.9.213`
 
 ## Implemented in source
 
@@ -40,3 +40,12 @@ On Xiaomi 17 Pro / 17 Pro Max, grant either Root or Shizuku in the Smart Partner
 - Scan Theme Manager card asset paths
 
 Save the diagnostic output with device model, HyperOS build, Android version, and Theme Manager / SubScreen Center app versions. Use this to implement the Xiaomi-specific import, registration, and Smart Partner bridge adapters. Do not copy undocumented broadcasts or report success until the system itself lists and launches the card on the rear display.
+
+
+## Official Xiaomi platform research (2026-12-11)
+
+- Xiaomi's official Xiaomi 18 Pro product page describes generative AI rear-screen applications created from text prompts, including utility and mini-game experiences. This confirms the user-facing capability, but does not publish a third-party package schema or registration API.
+- Xiaomi's official AI-card showcase says its curated cards are accessed on Xiaomi 18 Pro through Mi Enjoy Rear Screen -> AI Generated Application Cards -> Featured. The showcase page is client-rendered and exposes no readable package schema in the public page text.
+- Xiaomi HyperOS Developer Platform's Agent publishing guide explicitly says Agent apps created there are distributed only in Miclaw. It documents natural-language generation, editable Prompt/Config/Profile and Tools/Skill/Memory workspace, ZIP upload/download, preview, and review. This is a separate Agent distribution contract, not proof of rear-screen card compatibility.
+- Therefore AI rear-screen application cards and Smart Partner/Agent packages remain separate adapters. Do not treat Miclaw Agent ZIP as a rear-screen card package, and do not invent Xiaomi registration APIs.
+- Official references: https://www.mi.com/tw/product/xiaomi-18-pro/ ; https://m.mi.com/appcard ; https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2305
