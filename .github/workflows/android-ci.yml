@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify Agent-first app source
+      - name: Verify HyperOS Smart Partner integration source
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -19,17 +19,17 @@ jobs:
           main = Path("app/src/main/java/com/hypercat/ai/MainActivity.kt").read_text(encoding="utf-8")
           manifest = Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
-          model_store = Path("app/src/main/java/com/hypercat/ai/avatar/Live2DModelStore.kt").read_text(encoding="utf-8")
+          card_store = Path("app/src/main/java/com/hypercat/ai/rear/SmartPartnerCardStore.kt").read_text(encoding="utf-8")
+          card_ui = Path("app/src/main/java/com/hypercat/ai/rear/SmartPartnerCenterPage.kt").read_text(encoding="utf-8")
 
-          assert "Live2DView(" in main, "main-screen Live2D avatar host missing"
-          assert "AvatarInteractionDispatcher.enqueue" in main, "main-screen avatar Agent interaction missing"
-          assert all(name in model_store for name in ("Haru.model3.json", "Hiyori.model3.json", "Mao.model3.json", "Natori.model3.json", "Rice.model3.json")), "built-in avatar catalogue incomplete"
-          assert "AvatarWorkshopPage" not in main and "AI 创建" not in main and "AI创建" not in main, "avatar creation/workshop UI must be removed"
-          assert "RearProjectionController" not in main and "背屏投放" not in main and "rearAvatarEnabled" not in main, "rear projection UI must be removed"
-          assert ".rear." not in manifest and "ShizukuProvider" not in manifest, "rear components or Shizuku provider remain registered"
-          assert "rikka.shizuku" not in gradle and "rearscreen" not in gradle and "aidl = true" not in gradle, "rear projection build dependencies remain"
-          assert not Path("rearscreen").exists(), "legacy rear-screen asset directory must be removed"
-          assert not Path("app/src/main/java/com/hypercat/ai/rear").exists(), "rear projection source package must be removed"
-          assert not Path("app/src/main/aidl/com/hypercat/ai/rear").exists(), "rear projection AIDL package must be removed"
-          print("Agent-first app source checks passed.")
+          assert "SmartPartnerCenterPage" in main, "Smart Partner center is not reachable from the app UI"
+          assert "importBundle" in card_store and "saveGenerated" in card_store, "card import/generation store missing"
+          assert "requestRootAuthorization" in card_store, "explicit Root permission check missing"
+          assert "requestPermission" in card_ui, "Shizuku permission request UI missing"
+          assert "ShizukuProvider" in manifest and "rikka.shizuku:api" in gradle, "Shizuku bootstrap is not configured"
+          assert "dynamicDarkColorScheme" in main and "dynamicLightColorScheme" in main, "system dynamic colors missing"
+          assert "AvatarMediaNotificationListener" not in manifest, "avatar-only notification listener remains registered"
+          assert "downloadBuiltInAvatar" not in gradle and "builtInAvatarAssets" not in gradle, "avatar model assets still downloaded during build"
+          assert "RearProjectionController" not in main and "背屏投放" not in main and "rearAvatarEnabled" not in main, "obsolete rear projection UI remains"
+          print("HyperOS Smart Partner source checks passed.")
           PY
