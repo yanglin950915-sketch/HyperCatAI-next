@@ -54,7 +54,8 @@ object RearCardCapabilityProbe {
         val notes = mutableListOf<String>()
         val manufacturer = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
         val model = Build.MODEL.lowercase()
-        val deviceCode = (Build.DEVICE + " " + Build.PRODUCT).lowercase()\n        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro") || deviceCode.contains("25098pn5ac"))
+        val deviceCode = (Build.DEVICE + " " + Build.PRODUCT).lowercase()
+        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro") || deviceCode.contains("25098pn5ac"))
         if (!supported) notes += "当前设备未确认为小米 17 Pro / 17 Pro Max，背屏部署需进一步验证。"
 
         val shizukuInstalled = runCatching {
