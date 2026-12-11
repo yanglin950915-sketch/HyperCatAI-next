@@ -233,12 +233,22 @@ class SmartPartnerCardStore(private val context: Context) {
     private fun sanitizeCardHtml(input: String): String {
         require(input.length <= 256_000) { "卡片 HTML 过大" }
         var html = input
+        // Generated cards are offline documents. Remove executable containers, active
+        // navigation, event attributes and CSS resource loads before they are persisted.
         html = Regex("""(?is)<(script|iframe|object|embed|form|base)[^>]*>.*?</\1\s*>""").replace(html, "")
-        html = Regex("""(?is)<(script|iframe|object|embed|form|base)[^>]*/?>""").replace(html, "")
+        html = Regex("""(?is)<(script|iframe|object|embed|form|base|link)[^>]*/?>""").replace(html, "")
+        html = Regex("""(?is)<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>""").replace(html, "")
         html = Regex("""(?i)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""").replace(html, "")
-        html = Regex("""(?i)(href|src)\s*=\s*(["'])\s*(javascript:|https?://|//)[^"']*\2""").replace(html, "")
-        html = Regex("""(?i)url\(\s*(['"]?)(https?://|//)[^)]*\)""").replace(html, "none")
-        return html
+        html = Regex("""(?i)\s+(srcdoc|srcset|formaction|action|xlink:href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""").replace(html, "")
+        html = Regex("""(?i)(href|src)\s*=\s*(["'])\s*(javascript:|https?://|//|file:|content:)[^"']*\2""").replace(html, "")
+        html = Regex("""(?is)@import\s+[^;]+;?""").replace(html, "")
+        html = Regex("""(?i)url\(\s*(['"]?)(?!data:)[^)]*\)""").replace(html, "none")
+        val csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">"""
+        return if (Regex("""(?i)<head\b[^>]*>""").containsMatchIn(html)) {
+            Regex("""(?i)(<head\b[^>]*>)""").replaceFirst(html) { it.value + csp }
+        } else {
+            "<!doctype html><html><head>$csp</head><body>$html</body></html>"
+        }
     }
 
     private fun readCard(dir: File, source: CardSource): SmartPartnerCard? = runCatching {
