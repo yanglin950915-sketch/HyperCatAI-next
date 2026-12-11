@@ -10,7 +10,21 @@ import java.util.concurrent.TimeUnit
  */
 @Keep
 class RearShellUserService : IRearShellService.Stub() {
-    override fun runDiagnostic(diagnosticId: String): String {
+    override fun runDiagnostic(diagnosticId: String): String = executeDiagnostic(diagnosticId)
+
+    /** Execute a fixed allow-listed batch within one Shizuku UserService session. */
+    override fun runDiagnostics(diagnosticIdsCsv: String): String {
+        val ids = diagnosticIdsCsv.split(',').filter { it.isNotBlank() }.distinct()
+        if (ids.isEmpty() || ids.size > 20) return "诊断项目列表无效"
+        return buildString {
+            ids.forEach { id ->
+                append("\\n\\n===== ").append(id).append(" =====\\n")
+                append(executeDiagnostic(id).take(48_000))
+            }
+        }.take(420_000)
+    }
+
+    private fun executeDiagnostic(diagnosticId: String): String {
         val command = DIAGNOSTICS[diagnosticId] ?: return "不支持的诊断项目"
         return runCatching {
             val process = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
@@ -30,9 +44,9 @@ class RearShellUserService : IRearShellService.Stub() {
                     }
                 }
             }.apply { isDaemon = true; start() }
-            val finished = process.waitFor(25, TimeUnit.SECONDS)
+            val finished = process.waitFor(30, TimeUnit.SECONDS)
             if (!finished) process.destroyForcibly()
-            reader.join(1_500)
+            reader.join(2_000)
             if (!finished) return@runCatching "诊断命令超时"
             synchronized(output) { output.toString() }
         }.getOrElse { "诊断失败：${it.message ?: it.javaClass.simpleName}" }
