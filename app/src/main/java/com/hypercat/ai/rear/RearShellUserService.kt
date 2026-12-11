@@ -30,7 +30,7 @@ class RearShellUserService : IRearShellService.Stub() {
                     }
                 }
             }.apply { isDaemon = true; start() }
-            val finished = process.waitFor(12, TimeUnit.SECONDS)
+            val finished = process.waitFor(25, TimeUnit.SECONDS)
             if (!finished) process.destroyForcibly()
             reader.join(1_500)
             if (!finished) return@runCatching "诊断命令超时"
@@ -72,8 +72,8 @@ class RearShellUserService : IRearShellService.Stub() {
                   fi
                 done
             """.trimIndent(),
-            "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com\.android\\.thememanager|com\.miui|com\.xiaomi|exported=' | head -500",
-            "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com\.xiaomi\\.subscreencenter|com\.miui|com\.xiaomi|exported=' | head -500",
+            "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.android.thememanager|com.miui|com.xiaomi|exported=' | head -500"n|com\.android\\.thememanager|com\.miui|com\.xiaomi|exported=' | head -500",
+            "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.xiaomi.subscreencenter|com.miui|com.xiaomi|exported=' | head -500"n|com\.xiaomi\\.subscreencenter|com\.miui|com\.xiaomi|exported=' | head -500",
             "card_catalog_files" to """
                 echo '===== known rear-screen catalog files ====='
                 for f in /system/media/rearscreen/appcard/default/rearScreen.json /product/media/rearscreen/appcard/default/rearScreen.json; do
