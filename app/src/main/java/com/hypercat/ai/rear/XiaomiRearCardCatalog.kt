@@ -103,38 +103,43 @@ object XiaomiRearCardCatalog {
         runCatching { parser.setFeature("http://xml.org/sax/features/external-general-entities", false) }
         runCatching { parser.setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
         parser.setInput(StringReader(xml))
-        var resourceType = ""
-        var companionType: String? = null
-        var editable = false
-        var isGame: Boolean? = null
-        var functionDescription: String? = null
-        var visualStyle: String? = null
-        var colorScheme: String? = null
-        var starScene: String? = null
         val attrs = LinkedHashMap<String, String>()
+        val textValues = LinkedHashMap<String, String>()
         var events = 0
         while (parser.next().also { events++ } != XmlPullParser.END_DOCUMENT) {
             require(events <= 20_000) { "XML 节点数量超出限制" }
             if (parser.eventType != XmlPullParser.START_TAG) continue
+            val tag = parser.name.orEmpty()
+            val locale = (0 until parser.attributeCount)
+                .firstOrNull { parser.getAttributeName(it).equals("locale", true) }
+                ?.let { parser.getAttributeValue(it) }.orEmpty()
             for (i in 0 until parser.attributeCount) {
                 val key = parser.getAttributeName(i)
                 val value = parser.getAttributeValue(i).orEmpty()
                 if (value.length <= 4096) attrs.putIfAbsent(key, value)
             }
-            fun attr(name: String) = (0 until parser.attributeCount)
-                .firstOrNull { parser.getAttributeName(it).equals(name, true) }
-                ?.let { parser.getAttributeValue(it) }
-            if (resourceType.isBlank()) resourceType = attr("subResourceType").orEmpty()
-            if (companionType == null) companionType = attr("aiCompanionType")
-            if (attr("editable") != null) editable = attr("editable").equals("true", true) || attr("editable") == "1"
-            if (attr("isGame") != null) isGame = attr("isGame").equals("true", true) || attr("isGame") == "1"
-            if (functionDescription == null) functionDescription = attr("funcDesc")
-            if (visualStyle == null) visualStyle = attr("visualStyle")
-            if (colorScheme == null) colorScheme = attr("colorScheme")
-            if (starScene == null) starScene = attr("starScene")
+            if (tag in setOf("title", "description", "appName", "funcDesc", "brief", "visualStyle", "colorScheme", "starScene")) {
+                val value = runCatching { parser.nextText().trim() }.getOrDefault("")
+                if (value.isNotBlank() && value.length <= 4096) {
+                    val key = if (locale.startsWith("zh", true)) "$tag.zh" else tag
+                    if (key !in textValues || key.endsWith(".zh")) textValues[key] = value
+                }
+            }
         }
-        return XiaomiCardDescription(resourceType, companionType, editable, isGame,
-            functionDescription, visualStyle, colorScheme, starScene, attrs)
+        fun text(tag: String): String = textValues["$tag.zh"] ?: textValues[tag] ?: ""
+        fun bool(tag: String): Boolean = text(tag).equals("true", true) || text(tag) == "1"
+        return XiaomiCardDescription(
+            resourceType = text("subResourceType").ifBlank { attrs["subResourceType"].orEmpty() },
+            companionType = text("aiCompanionType").ifBlank { attrs["aiCompanionType"] }.ifBlank { null },
+            editable = bool("editable") || attrs["editable"].equals("true", true) || attrs["editable"] == "1",
+            isGame = text("isGame").takeIf { it.isNotBlank() }?.let { it.equals("true", true) || it == "1" }
+                ?: attrs["isGame"]?.let { it.equals("true", true) || it == "1" },
+            functionDescription = text("funcDesc").ifBlank { text("description") }.ifBlank { null },
+            visualStyle = text("visualStyle").ifBlank { null },
+            colorScheme = text("colorScheme").ifBlank { null },
+            starScene = text("starScene").ifBlank { null },
+            attributes = attrs + textValues
+        )
     }
 
     fun parseEditConfig(text: String): Map<String, String> {
