@@ -81,11 +81,11 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         if (uri != null && diagnosticOutput.isNotBlank()) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
-                    it.write("HyperCat AI 背屏系统诊断报告\\n")
-                    it.write("生成时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}\\n")
-                    it.write("设备：${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\\n")
-                    it.write("系统：${android.os.Build.VERSION.RELEASE} / API ${android.os.Build.VERSION.SDK_INT}\\n")
-                    it.write("诊断后端：${selectedBackend.name}\\n\\n")
+                    it.write("HyperCat AI 背屏系统诊断报告\n")
+                    it.write("生成时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}\n")
+                    it.write("设备：${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n")
+                    it.write("系统：${android.os.Build.VERSION.RELEASE} / API ${android.os.Build.VERSION.SDK_INT}\n")
+                    it.write("诊断后端：${selectedBackend.name}\n\n")
                     it.write(diagnosticOutput)
                 } ?: error("无法创建报告文件")
             }.onSuccess { importStatus = "诊断报告已保存，可将 TXT 文件发给开发者。" }
@@ -205,7 +205,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                     val section = runCatching {
                                         RearSystemDiagnostics.run(context, selectedBackend, id)
                                     }.getOrElse { "诊断失败：${it.message ?: "权限或系统接口不可用"}" }
-                                    diagnosticOutput = (diagnosticOutput + "\\n\\n===== ${label} =====\\n" + section).takeLast(180_000)
+                                    diagnosticOutput = (diagnosticOutput + "\n\n===== ${label} =====\n" + section).takeLast(180_000)
                                     diagnosticBusy = false
                                 }
                             },
