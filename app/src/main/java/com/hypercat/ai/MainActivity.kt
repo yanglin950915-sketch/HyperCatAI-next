@@ -2067,13 +2067,14 @@ private fun HyperCatApp() {
                     },
                     openSettings = { page = Page.CHAT; openSettingsDrawer = true },
                     configured = saved,
-                    onGenerateSmartPartnerCard = { cardName, cardDescription, cardKind ->
+                    onGenerateSmartPartnerCard = { cardName, cardDescription, cardKind, existingHtml ->
                         check(saved && endpoint.isNotBlank() && model.isNotBlank()) { "请先在设置中配置并保存推理模型" }
                         val prompt = """
                             你是 HyperCat 背屏卡片 UI 设计器。
                             卡片类型：${if (cardKind == CardKind.AI_APPLICATION) "AI 应用卡" else "智能伙伴卡"}。
                             请为名为“$cardName”的背屏卡片生成一份完整、单文件、离线可运行的 HTML 页面。
-                            用户需求：$cardDescription
+                            用户需求或本次修改要求：$cardDescription
+                            ${if (existingHtml.isNullOrBlank()) "" else "以下是当前卡片 HTML，请在保留未要求修改的功能和布局基础上完成本次修改，并输出完整的新 HTML：\n" + existingHtml.take(80_000)}
                             若为 AI 应用卡，设计成可视化小工具/应用界面；若为智能伙伴卡，设计成伙伴状态、信息和交互入口界面。
                             输出规则：
                             1. 只输出 HTML 源码，不要 Markdown 代码围栏、解释或 JSON。
