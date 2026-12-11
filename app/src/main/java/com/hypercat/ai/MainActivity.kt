@@ -2240,20 +2240,6 @@ private fun HyperCatApp() {
                             onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
-                             avatarName = avatarName,
-                             avatarMood = avatarMood,
-                             onAvatarInteraction = { action ->
-                                 if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
-                                     ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
-                                 }
-                                 AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
-                             },
-                             onAvatarNameChange = { value ->
-                                 val clean = value.trim().take(16).ifBlank { "小橘" }
-                                 avatarName = clean
-                                 chatPrefs.edit().putString("avatar_name", clean).apply()
-                             },
                             appFontScale = appFontScale, onAppFontScale = { value -> appFontScale = value; chatPrefs.edit().putFloat("app_font_scale", value).apply() },
                              provider = provider, onProvider = { provider = it },
                             modelProfiles = modelProfiles.toList(),
@@ -5045,7 +5031,7 @@ private fun VoiceInputButton(isListening: Boolean, onPressStart: () -> Unit, onP
 
 @Composable
 private fun SettingsPage(
-    modifier: Modifier, avatarName: String, avatarMood: String, onAvatarInteraction: (String) -> Unit, onAvatarNameChange: (String) -> Unit,
+    modifier: Modifier,
     provider: String, onProvider: (String) -> Unit, modelProfiles: List<ModelProfile>, onAddProfile: (ModelProfile) -> Unit, onSelectProfile: (ModelProfile) -> Unit, onDeleteProfile: (ModelProfile) -> Unit,
     ttsProfiles: List<TtsProfile>, onAddTtsProfile: (TtsProfile) -> Unit, onSelectTtsProfile: (TtsProfile) -> Unit, onDeleteTtsProfile: (TtsProfile) -> Unit,
     endpoint: String, onEndpoint: (String) -> Unit, model: String, onModel: (String) -> Unit,
@@ -5066,9 +5052,7 @@ private fun SettingsPage(
     val keyboardController = LocalSoftwareKeyboardController.current
     var selectedSettingsCategory by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled = selectedSettingsCategory.isNotBlank()) { selectedSettingsCategory = "" }
-    var showPetNameDialog by rememberSaveable { mutableStateOf(false) }
     var showFontSizeDialog by rememberSaveable { mutableStateOf(false) }
-    var avatarNameDraft by rememberSaveable(avatarName) { mutableStateOf(avatarName) }
     var showPluginDialog by rememberSaveable { mutableStateOf(false) }
     var showMcpDialog by rememberSaveable { mutableStateOf(false) }
     var showHelpDialog by rememberSaveable { mutableStateOf(false) }
@@ -5838,13 +5822,6 @@ private fun SettingsPage(
         }
 
     }
-    if (showPetNameDialog) HyperCatDialog(
-        onDismissRequest = { showPetNameDialog = false },
-        title = { Text("给虚拟形象取个名字") },
-        text = { OutlinedTextField(value = avatarNameDraft, onValueChange = { avatarNameDraft = it.take(16) }, singleLine = true, label = { Text("虚拟形象名称") }) },
-        confirmButton = { HyperCatTextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
-        dismissButton = { HyperCatTextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
-    )
     if (showKnowledgeDialog) HyperCatDialog(
         onDismissRequest = { showKnowledgeDialog = false },
         title = { Text("本地知识库") },
