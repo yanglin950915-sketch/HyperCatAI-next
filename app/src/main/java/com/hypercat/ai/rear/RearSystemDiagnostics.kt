@@ -86,9 +86,27 @@ object RearSystemDiagnostics {
             "theme_manager_storage" to "主题管理器存储目录",
             "display_service" to "双屏与 Display 状态"
         )
+        if (backend == RearPrivilegeBackend.SHIZUKU) {
+            // One binding for the complete batch avoids service teardown between probes.
+            return runShizuku(context) { service ->
+                val raw = service.runDiagnostics(order.joinToString(","))
+                val sections = raw.split(Regex("(?=\\n\\n===== )"))
+                val byId = sections.mapNotNull { section ->
+                    Regex("===== ([a-z_]+) =====").find(section)?.groupValues?.get(1)?.let { it to section }
+                }.toMap()
+                buildString {
+                    order.forEach { id ->
+                        append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
+                        val section = byId[id]
+                        append(section?.substringAfter("===== ${id} =====")?.trimStart()
+                            ?: "诊断服务未返回该项目；请检查 UserService 输出。")
+                    }
+                }.take(420_000)
+            }
+        }
         val report = StringBuilder()
         for (id in order) {
-            report.append("\n\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\n")
+            report.append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
             val section = runCatching { run(context, backend, id) }
                 .getOrElse { "探测失败：${it.message ?: it.javaClass.simpleName}" }
             report.append(section.take(48_000))
