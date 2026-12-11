@@ -2,6 +2,7 @@ package com.hypercat.ai.rear
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 
 /**
  * First usable local Smart Partner workbench. Xiaomi system registration is deliberately
@@ -213,36 +218,63 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     }
 
     previewCard?.let { card ->
-        val previewText = remember(card.id) {
+        val previewBitmap = remember(card.id) {
             runCatching {
-                val source = java.io.File(card.packageDir, card.entry).readText().take(256_000)
-                val visibleHtml = source
-                    .replace(Regex("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>"), " ")
-                    .replace(Regex("(?is)<!--.*?-->"), " ")
-                android.text.Html.fromHtml(visibleHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
-                    .toString()
-                    .replace('\u00a0', ' ')
-                    .replace(Regex("[\\t\\x0B\\f\\r ]+"), " ")
-                    .replace(Regex("\\n[ \\t]+"), "\\n")
-                    .replace(Regex("\\n{3,}"), "\\n\\n")
-                    .trim()
-                    .ifBlank { "该卡片没有可提取的文字内容。" }
-            }.getOrElse { "无法读取卡片内容：${it.message ?: "文件读取失败"}" }
+                val candidates = card.packageDir.walkTopDown()
+                    .maxDepth(10)
+                    .filter { file ->
+                        file.isFile && file.length() in 1..(8L * 1024L * 1024L) &&
+                            file.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp")
+                    }
+                    .toList()
+                    .sortedBy { file ->
+                        val path = file.relativeTo(card.packageDir).invariantSeparatorsPath.lowercase()
+                        when {
+                            path.contains("preview") || path.contains("snapshot") -> 0
+                            path.contains("avatar") || path.contains("partner") || path.contains("companion") -> 1
+                            path.contains("rearscreen") -> 2
+                            path.contains("icon") || path.contains("cover") || path.contains("thumb") -> 3
+                            else -> 4
+                        }
+                    }
+                candidates.firstNotNullOfOrNull { file ->
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.absolutePath, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null else {
+                        var sample = 1
+                        while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) sample *= 2
+                        BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply {
+                            inSampleSize = sample
+                            inPreferredConfig = Bitmap.Config.ARGB_8888
+                        })
+                    }
+                }
+            }.getOrNull()
         }
         AlertDialog(
             onDismissRequest = { previewCard = null },
-            title = { Text("预览：${card.name}") },
+            title = { Text("伙伴形象：${card.name}") },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().height(320.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("文字预览", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(previewText, style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth())
+                    if (previewBitmap != null) {
+                        Image(
+                            bitmap = previewBitmap.asImageBitmap(),
+                            contentDescription = "${card.name} 伙伴形象预览",
+                            modifier = Modifier.fillMaxWidth().height(280.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Text(
+                            "这个卡片包中没有找到可直接展示的伙伴预览图片。请检查 .mtz 是否包含 preview、snapshot 或 rearscreen 图片资源。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
+                    Text(card.description, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
