@@ -11,6 +11,8 @@ import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
 
 /**
  * Domain model for HyperCat Smart Partner cards.
@@ -199,10 +201,20 @@ class SmartPartnerCardStore(private val context: Context) {
     /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
     fun requestRootAuthorization(): Boolean = runCatching {
         val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+        val output = StringBuilder()
+        val reader = Thread {
+            process.inputStream.bufferedReader().useLines { lines ->
+                lines.forEach { line -> synchronized(output) { if (output.length < 4096) output.append(line).append('\n') } }
+            }
+        }.apply { isDaemon = true; start() }
         val finished = process.waitFor(30, TimeUnit.SECONDS)
-        if (!finished) { process.destroyForcibly(); return@runCatching false }
-        val output = process.inputStream.bufferedReader().use { it.readText() }
-        process.exitValue() == 0 && output.contains("uid=0")
+        if (!finished) {
+            process.destroyForcibly()
+            reader.join(1_000)
+            return@runCatching false
+        }
+        reader.join(1_000)
+        process.exitValue() == 0 && synchronized(output) { output.contains("uid=0") }
     }.getOrDefault(false)
 
     /** Deletes only HyperCat's private local copy; never removes a system-installed card. */
@@ -214,27 +226,78 @@ class SmartPartnerCardStore(private val context: Context) {
     }
 
     /** Saves a generated draft in the same editable interchange format. */
-    fun saveGenerated(draft: CardDraft): SmartPartnerCard {
+    fun saveGenerated(draft: CardDraft): SmartPartnerCard = writeGenerated(draft, null)
+
+    /** Replaces a generated local draft and increments its package version. */
+    fun updateGenerated(id: String, draft: CardDraft): SmartPartnerCard {
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "无效卡片 ID" }
+        val existingDir = File(root, id)
+        val existing = readCard(existingDir, CardSource.IMPORTED) ?: error("找不到可编辑的本地卡片")
+        require(existing.source == CardSource.GENERATED) { "仅支持修改 HyperCat 生成的卡片" }
+        return writeGenerated(draft, existing)
+    }
+
+    private fun writeGenerated(draft: CardDraft, existing: SmartPartnerCard?): SmartPartnerCard {
         require(draft.name.isNotBlank() && draft.name.length <= 48)
         require(draft.description.length <= 500)
         require(draft.entryHtml.length <= 256_000)
         val safeHtml = sanitizeCardHtml(draft.entryHtml)
-        val id = "hc-" + UUID.randomUUID().toString().take(12)
-        val dir = File(root, id).apply { mkdirs() }
-        val manifest = JSONObject()
-            .put("format", "hypercat-smart-partner")
-            .put("formatVersion", 1)
-            .put("id", id)
-            .put("name", draft.name)
-            .put("version", 1)
-            .put("description", draft.description)
-            .put("source", "generated")
-            .put("kind", draft.kind.name.lowercase())
-            .put("entry", "index.html")
-            .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
-        File(dir, "card.json").writeText(manifest.toString(2))
-        File(dir, "index.html").writeText(safeHtml)
-        return readCard(dir, CardSource.GENERATED) ?: error("生成卡片校验失败")
+        val id = existing?.id ?: ("hc-" + UUID.randomUUID().toString().take(12))
+        val version = (existing?.version ?: 0) + 1
+        val staging = File(root, ".draft-${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val manifest = JSONObject()
+                .put("format", "hypercat-smart-partner")
+                .put("formatVersion", 1)
+                .put("id", id)
+                .put("name", draft.name)
+                .put("version", version)
+                .put("description", draft.description)
+                .put("source", "generated")
+                .put("kind", draft.kind.name.lowercase())
+                .put("entry", "index.html")
+                .put("capabilities", draft.capabilities.filter { it in ALLOWED_CAPABILITIES })
+            File(staging, "card.json").writeText(manifest.toString(2))
+            File(staging, "index.html").writeText(safeHtml)
+            require(readCard(staging, CardSource.GENERATED) != null) { "生成卡片校验失败" }
+            val destination = File(root, id)
+            val backup = File(root, ".backup-${UUID.randomUUID()}")
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) { "无法暂存旧版本" }
+            }
+            if (!staging.renameTo(destination)) {
+                if (backup.exists()) backup.renameTo(destination)
+                error("无法保存卡片")
+            }
+            backup.deleteRecursively()
+            return readCard(destination, CardSource.GENERATED) ?: error("卡片保存后校验失败")
+        } catch (error: Throwable) {
+            staging.deleteRecursively()
+            throw error
+        }
+    }
+
+    /** Exports a validated local card package as ZIP; this does not register it with Xiaomi. */
+    fun exportBundle(id: String, output: java.io.OutputStream) {
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "无效卡片 ID" }
+        val dir = File(root, id)
+        require(readCard(dir, CardSource.IMPORTED) != null || readMamlCard(dir) != null) { "卡片校验失败" }
+        ZipOutputStream(output.buffered()).use { zip ->
+            val files = dir.walkTopDown().filter { it.isFile }.toList()
+            require(files.size <= maxEntries) { "卡片文件数量超出限制" }
+            var total = 0L
+            files.forEach { file ->
+                val relative = file.relativeTo(dir).invariantSeparatorsPath
+                require(relative.isNotBlank() && !relative.startsWith("/") &&
+                    relative.split('/').none { it == ".." || it.isBlank() }) { "卡片路径不安全" }
+                total += file.length()
+                require(total <= maxExpandedBytes) { "卡片包超过 8 MiB" }
+                zip.putNextEntry(ZipEntry(relative))
+                file.inputStream().buffered().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+            zip.finish()
+        }
     }
 
     /** Conservative static-card sanitizer. Generated cards do not get arbitrary script/network access. */
