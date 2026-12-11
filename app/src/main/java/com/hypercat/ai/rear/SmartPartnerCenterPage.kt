@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
  * not simulated: the status text distinguishes local card management from system deployment.
  */
 @Composable
-fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspend (String, String, CardKind) -> String) {
+fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspend (String, String, CardKind, String?) -> String) {
     val context = LocalContext.current
     val store = remember { SmartPartnerCardStore(context) }
     var cards by remember { mutableStateOf(store.list()) }
@@ -62,7 +62,21 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var diagnosticOutput by remember { mutableStateOf("") }
     var diagnosticBusy by remember { mutableStateOf(false) }
     var previewCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
+    var editingCard by remember { mutableStateOf<SmartPartnerCard?>(null) }
+    var editInstruction by remember { mutableStateOf("") }
+    var pendingExportId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val cardId = pendingExportId
+        pendingExportId = null
+        if (uri != null && cardId != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { store.exportBundle(cardId, it) }
+                    ?: error("无法创建导出文件")
+            }.onSuccess { importStatus = "卡片 ZIP 已导出；仍需通过已验证的小米系统流程安装。" }
+                .onFailure { importStatus = "导出失败：${it.message ?: "文件写入异常"}" }
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -205,33 +219,49 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         modifier = Modifier.fillMaxWidth(), label = { Text("卡片名称") }, singleLine = true)
                     OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("描述你希望它做什么") }, minLines = 3)
+                    if (editingCard != null) {
+                        OutlinedTextField(value = editInstruction, onValueChange = { editInstruction = it.take(500) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("本次修改要求") }, minLines = 2)
+                        Text("正在修改：${editingCard?.name} · 保存后版本号自动递增",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        TextButton(onClick = {
+                            editingCard = null
+                            editInstruction = ""
+                            name = ""
+                            description = ""
+                        }) { Text("取消修改") }
+                    }
                     Button(
                         enabled = !generating,
                         onClick = {
                             val safeName = name.trim()
                             val safeDescription = description.trim()
-                            if (safeName.isNotBlank() && safeDescription.isNotBlank()) {
+                            val currentEdit = editingCard
+                            val requestedChange = if (currentEdit != null) editInstruction.trim() else safeDescription
+                            if (safeName.isNotBlank() && requestedChange.isNotBlank()) {
                                 generating = true
                                 scope.launch {
                                     try {
-                                        val html = onGenerateCard(safeName, safeDescription, selectedKind)
-                                            .removePrefix("```html").removePrefix("```")
-                                            .removeSuffix("```").trim()
-                                        val card = store.saveGenerated(CardDraft(safeName, safeDescription, html, kind = selectedKind))
+                                        val oldHtml = currentEdit?.let { java.io.File(it.packageDir, it.entry).readText().take(256_000) }
+                                        val html = onGenerateCard(safeName, requestedChange, selectedKind, oldHtml)
+                                            .removePrefix("```html").removePrefix("```").removeSuffix("```").trim()
+                                        val draftDescription = if (currentEdit != null) safeDescription.ifBlank { currentEdit.description } else safeDescription
+                                        val draft = CardDraft(safeName, draftDescription, html, kind = selectedKind)
+                                        val card = if (currentEdit != null) store.updateGenerated(currentEdit.id, draft) else store.saveGenerated(draft)
                                         cards = store.list()
+                                        editingCard = null
+                                        editInstruction = ""
                                         name = ""
                                         description = ""
-                                        importStatus = "AI 已生成智能伙伴卡片：${card.name}"
+                                        importStatus = if (currentEdit != null) "已修改并保存：${card.name}（版本 ${card.version}）" else "AI 已生成卡片：${card.name}"
                                     } catch (error: Exception) {
-                                        importStatus = "AI 生成失败：${error.message ?: "请检查模型配置"}"
-                                    } finally {
-                                        generating = false
-                                    }
+                                        importStatus = "AI 生成/修改失败：${error.message ?: "请检查模型配置"}"
+                                    } finally { generating = false }
                                 }
-                            } else importStatus = "请填写卡片名称和功能描述。"
+                            } else importStatus = if (currentEdit != null) "请填写本次修改要求。" else "请填写卡片名称和功能描述。"
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (generating) "正在生成…" else if (selectedKind == CardKind.AI_APPLICATION) "AI 生成应用卡" else "AI 生成智能伙伴卡片") }
+                    ) { Text(if (generating) "正在生成…" else if (editingCard != null) "AI 修改并保存卡片" else if (selectedKind == CardKind.AI_APPLICATION) "AI 生成应用卡" else "AI 生成智能伙伴卡片") }
                     Text("卡片由当前配置的推理模型生成，并保存为可编辑的 HyperCat 卡片包。Agent 交互桥接及小米系统注册仍需完成后续适配。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -260,10 +290,20 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (card.source == CardSource.GENERATED) {
-                            OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) {
-                                Text("安全预览")
-                            }
+                            OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) { Text("安全预览") }
+                            OutlinedButton(onClick = {
+                                editingCard = card
+                                name = card.name
+                                description = card.description
+                                selectedKind = card.kind
+                                editInstruction = ""
+                            }, modifier = Modifier.weight(1f)) { Text("AI 修改") }
                         }
+                        OutlinedButton(onClick = {
+                            pendingExportId = card.id
+                            val safeFileName = card.name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32).ifBlank { "rear-card" }
+                            exportLauncher.launch("$safeFileName.zip")
+                        }, modifier = Modifier.weight(1f)) { Text("导出 ZIP") }
                         OutlinedButton(
                             onClick = {
                                 runCatching { store.deleteLocalCard(card.id) }
