@@ -116,7 +116,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("背屏卡片中心", style = MaterialTheme.typography.headlineSmall)
-                Text("导入 HyperCat / Xiaomi MAML 卡片包，或用当前模型生成新卡片。", style = MaterialTheme.typography.bodyMedium,
+                Text("支持导入小米 .mtz 智能伙伴、HyperCat 与 MAML 卡片包，或用当前模型生成新卡片。", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -315,8 +315,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
             }
         }
         item {
-            OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                modifier = Modifier.fillMaxWidth()) { Text("导入 HyperCat / Xiaomi AI / MAML 卡片包") }
+            OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) },
+                modifier = Modifier.fillMaxWidth()) { Text("导入小米 .mtz / HyperCat / MAML 卡片包") }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
         item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
