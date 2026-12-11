@@ -126,8 +126,8 @@ android {
         applicationId = "com.hypercat.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 232
-        versionName = "0.9.213"
+        versionCode = 233
+        versionName = "0.9.214"
     // 0.9.211 removes frequent device/audio updates outside the Compose render path.
     }
     signingConfigs {
