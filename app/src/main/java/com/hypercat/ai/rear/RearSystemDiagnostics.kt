@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
 import android.os.IBinder
-import android.os.Process
 import android.content.pm.PackageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,8 +71,13 @@ object RearSystemDiagnostics {
                     if (continuation.isActive) continuation.resumeWithException(IllegalStateException("Shizuku UserService Binder 无效"))
                     return
                 }
-                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launchSafe(continuation) {
-                    action(service)
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                    val result = runCatching { action(service) }
+                    result.fold(
+                        onSuccess = { if (continuation.isActive) continuation.resume(it) },
+                        onFailure = { if (continuation.isActive) continuation.resumeWithException(it) }
+                    )
+                    runCatching { Shizuku.unbindUserService(args, connection, true) }
                 }
             }
 
@@ -88,15 +92,4 @@ object RearSystemDiagnostics {
             .onFailure { if (continuation.isActive) continuation.resumeWithException(it) }
     }
 
-    private fun kotlinx.coroutines.CoroutineScope.launchSafe(
-        continuation: kotlinx.coroutines.CancellableContinuation<String>,
-        block: suspend () -> String
-    ) {
-        launch(Dispatchers.IO) {
-            runCatching { block() }.fold(
-                onSuccess = { if (continuation.isActive) continuation.resume(it) },
-                onFailure = { if (continuation.isActive) continuation.resumeWithException(it) }
-            )
-        }
-    }
 }
