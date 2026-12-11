@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  * not simulated: the status text distinguishes local card management from system deployment.
  */
 @Composable
-fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspend (String, String) -> String) {
+fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspend (String, String, CardKind) -> String) {
     val context = LocalContext.current
     val store = remember { SmartPartnerCardStore(context) }
     var cards by remember { mutableStateOf(store.list()) }
@@ -51,6 +51,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var capability by remember { mutableStateOf<CardCapability?>(null) }
     var rootChecking by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
+    var selectedKind by remember { mutableStateOf(CardKind.SMART_PARTNER) }
     var selectedBackend by remember { mutableStateOf(RearPrivilegeBackend.SHIZUKU) }
     var diagnosticOutput by remember { mutableStateOf("") }
     var diagnosticBusy by remember { mutableStateOf(false) }
@@ -78,7 +79,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("智能伙伴", style = MaterialTheme.typography.headlineSmall)
+                Text("背屏卡片中心", style = MaterialTheme.typography.headlineSmall)
                 Text("导入 HyperCat / Xiaomi MAML 卡片包，或用当前模型生成新卡片。", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -182,7 +183,17 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("创建智能伙伴卡片", style = MaterialTheme.typography.titleMedium)
+                    Text("创建卡片", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { selectedKind = CardKind.AI_APPLICATION },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selectedKind == CardKind.AI_APPLICATION) "✓ AI 应用卡" else "AI 应用卡") }
+                        OutlinedButton(
+                            onClick = { selectedKind = CardKind.SMART_PARTNER },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selectedKind == CardKind.SMART_PARTNER) "✓ 智能伙伴" else "智能伙伴") }
+                    }
                     OutlinedTextField(value = name, onValueChange = { name = it.take(48) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("卡片名称") }, singleLine = true)
                     OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
@@ -196,10 +207,10 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                 generating = true
                                 scope.launch {
                                     try {
-                                        val html = onGenerateCard(safeName, safeDescription)
+                                        val html = onGenerateCard(safeName, safeDescription, selectedKind)
                                             .removePrefix("```html").removePrefix("```")
                                             .removeSuffix("```").trim()
-                                        val card = store.saveGenerated(CardDraft(safeName, safeDescription, html))
+                                        val card = store.saveGenerated(CardDraft(safeName, safeDescription, html, kind = selectedKind))
                                         cards = store.list()
                                         name = ""
                                         description = ""
@@ -213,7 +224,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             } else importStatus = "请填写卡片名称和功能描述。"
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (generating) "正在生成…" else "AI 生成智能伙伴卡片") }
+                    ) { Text(if (generating) "正在生成…" else if (selectedKind == CardKind.AI_APPLICATION) "AI 生成应用卡" else "AI 生成智能伙伴卡片") }
                     Text("卡片由当前配置的推理模型生成，并保存为可编辑的 HyperCat 卡片包。Agent 交互桥接及小米系统注册仍需完成后续适配。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -234,7 +245,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(card.name, style = MaterialTheme.typography.titleSmall)
-                        Text(when (card.source) { CardSource.GENERATED -> "AI 自建"; CardSource.XIAOMI_MAML -> "小米 MAML"; else -> "导入" }, style = MaterialTheme.typography.labelSmall,
+                        Text(when (card.kind) { CardKind.AI_APPLICATION -> "AI 应用卡"; CardKind.SMART_PARTNER -> "智能伙伴"; CardKind.XIAOMI_MAML -> "小米 MAML" }, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
                     }
                     Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
