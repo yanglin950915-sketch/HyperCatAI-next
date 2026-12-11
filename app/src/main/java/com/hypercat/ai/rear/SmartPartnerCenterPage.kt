@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import java.io.File
 
 /**
  * First usable local Smart Partner workbench. Xiaomi system registration is deliberately
@@ -360,6 +361,16 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         Text("当前选择：" + asset.kind.name, style = MaterialTheme.typography.labelSmall)
                     }
 
+                    mediaAssets.filter { it.kind == PartnerAssetKind.SOURCE_IMAGE || it.kind == PartnerAssetKind.GENERATED_IMAGE }.forEach { asset ->
+                        OutlinedButton(
+                            enabled = !mediaBusy,
+                            onClick = { selectedMediaAsset = asset },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text((if (selectedMediaAsset?.id == asset.id) "✓ " else "") +
+                                (if (asset.kind == PartnerAssetKind.GENERATED_IMAGE) "已生成形象 · " else "参考原图 · ") + asset.relativePath.substringAfterLast('/'))
+                        }
+                    }
                     Text("第二阶段 · 动态动作", style = MaterialTheme.typography.titleMedium)
                     Text("只使用已生成的静态形象作为视频首帧，不会把 CSS 动画或帧循环当作 AI 视频。", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
