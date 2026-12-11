@@ -1,0 +1,38 @@
+package com.hypercat.ai.rear
+
+import android.os.Process
+import androidx.annotation.Keep
+import java.util.concurrent.TimeUnit
+
+/**
+ * Shizuku UserService. It deliberately exposes a small read-only diagnostic allow-list,
+ * never a general-purpose shell command entry point.
+ */
+@Keep
+class RearShellUserService : IRearShellService.Stub() {
+    override fun runDiagnostic(diagnosticId: String): String {
+        val command = DIAGNOSTICS[diagnosticId] ?: return "不支持的诊断项目"
+        return runCatching {
+            val process = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+            val finished = process.waitFor(12, TimeUnit.SECONDS)
+            if (!finished) {
+                process.destroyForcibly()
+                return@runCatching "诊断命令超时"
+            }
+            process.inputStream.bufferedReader().use { it.readText().take(48_000) }
+        }.getOrElse { "诊断失败：${it.message ?: it.javaClass.simpleName}" }
+    }
+
+    override fun destroy() {
+        runCatching { Process.killProcess(Process.myPid()) }
+    }
+
+    companion object {
+        private val DIAGNOSTICS = mapOf(
+            "miui_properties" to "getprop ro.miui.ui.version.name; getprop ro.build.version.incremental; getprop ro.product.model; getprop ro.product.device",
+            "system_packages" to "pm list packages | grep -Ei 'thememanager|subscreencenter|smart|assistant|mishare'",
+            "display_service" to "dumpsys display",
+            "theme_manager_storage" to "ls -la /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI"
+        )
+    }
+}
