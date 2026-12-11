@@ -253,7 +253,7 @@ class SmartPartnerCardStore(private val context: Context) {
         html = Regex("""(?i)url\(\s*(['"]?)(?!data:)[^)]*\)""").replace(html, "none")
         val csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">"""
         val headMatch = Regex("""(?i)<head\b[^>]*>""").find(html)
-        if (headMatch != null) {
+        return if (headMatch != null) {
             html.replaceRange(headMatch.range, headMatch.value + csp)
         } else {
             "<!doctype html><html><head>$csp</head><body>$html</body></html>"
