@@ -2,7 +2,7 @@
 
 Branch: `feat/hyperos-rear-ai-cards-native-ui-no-avatar`
 
-Target app version: `0.9.213`
+Target app version: `0.9.214`
 
 ## Implemented in source
 
@@ -12,6 +12,9 @@ Target app version: `0.9.213`
 - Added a conservative generated HTML sanitizer with a restrictive offline Content Security Policy; scripts, active navigation, remote resources, and CSS resource loads are blocked.
 - Added an isolated WebView preview for generated cards with JavaScript, file/content access, and network access disabled.
 - Added deletion of HyperCat's private local card copy; it never removes a card installed in Xiaomi system UI. Imported MAML is not rendered in the preview.
+- Added explicit package-format detection adapters for HyperCat interchange and legacy Xiaomi MAML; unknown packages are rejected rather than guessed.
+- Added safe ZIP export of local card packages for backup and future format analysis.
+- Added natural-language modification of generated cards by providing the previous HTML to the configured model; updates keep the card ID and increment the local version.
 - Connected the card-generation workflow to the currently configured inference model. The model is instructed to produce a self-contained 904x572-oriented HTML page.
 - Added Root authorization probing only after an explicit user tap.
 - Added Shizuku API/provider and permission request controls.
@@ -27,7 +30,7 @@ Target app version: `0.9.213`
 2. Existing Xiaomi Smart Partner cards are not yet enumerated/imported from the system registry. The diagnostics screen is intended to collect the exact package names, storage paths, manifests, and service contracts from the target device.
 3. The actual Xiaomi card registration/install flow and launch lifecycle are not implemented yet.
 4. The generated card runtime is not yet connected to HyperCat Agent. Current generated HTML is static and sandboxed; no arbitrary JavaScript or network execution is allowed.
-5. The Smart Partner model prompt uses the active inference profile, but card editing/regeneration, action schema, Agent approval bridge, and lifecycle events remain to be implemented.
+5. The Smart Partner model prompt and natural-language card regeneration use the active inference profile. Agent action schema, approval bridge, and lifecycle events remain to be implemented.
 6. HyperOS styling has begun with dynamic colors and a shared Material 3 scheme. A complete page-by-page audit of spacing, iconography, dialogs, list rows, and interaction patterns is still required.
 7. No Xiaomi 17 Pro / 17 Pro Max hardware validation has been performed in this branch. The device diagnostics must be run on the actual target phone before claiming system integration.
 
@@ -49,3 +52,6 @@ Save the diagnostic output with device model, HyperOS build, Android version, an
 - Xiaomi HyperOS Developer Platform's Agent publishing guide explicitly says Agent apps created there are distributed only in Miclaw. It documents natural-language generation, editable Prompt/Config/Profile and Tools/Skill/Memory workspace, ZIP upload/download, preview, and review. This is a separate Agent distribution contract, not proof of rear-screen card compatibility.
 - Therefore AI rear-screen application cards and Smart Partner/Agent packages remain separate adapters. Do not treat Miclaw Agent ZIP as a rear-screen card package, and do not invent Xiaomi registration APIs.
 - Official references: https://www.mi.com/tw/product/xiaomi-18-pro/ ; https://m.mi.com/appcard ; https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2305
+
+- Xiaomi's official rear-seat entertainment-screen app publishing guide is for vehicle rear-seat display apps, not the phone's rear display; it is explicitly excluded as an integration contract: https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2055
+- See [REAR_CARD_FORMATS_AND_ADAPTERS.md](REAR_CARD_FORMATS_AND_ADAPTERS.md) for the current verified format boundary and evidence required before native installation.
