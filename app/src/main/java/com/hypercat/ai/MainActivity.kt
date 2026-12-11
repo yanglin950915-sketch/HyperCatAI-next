@@ -1326,16 +1326,7 @@ private fun HyperCatApp() {
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val audioSpectrumPrefs = remember(context) {
-        val current = context.getSharedPreferences("hypercat_audio_spectrum", Context.MODE_PRIVATE)
-        val legacy = context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE)
-        if (!current.contains("permission_asked")) {
-            current.edit()
-                .putBoolean("permission_asked", legacy.getBoolean("permission_asked", false))
-                .putBoolean("permission_granted", legacy.getBoolean("permission_granted", false))
-                .apply()
-        }
-        legacy.edit().clear().apply()
-        current
+        context.getSharedPreferences("hypercat_audio_spectrum", Context.MODE_PRIVATE)
     }
     val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         audioSpectrumPrefs.edit().putBoolean("permission_granted", granted).apply()
