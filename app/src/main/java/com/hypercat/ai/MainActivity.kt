@@ -294,7 +294,6 @@ class MainActivity : ComponentActivity() {
         runCatching { applyPlatformNightMode(this, savedMode) }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        AvatarDeviceStateStore.start(applicationContext)
         var splashThemeReady = false
         splashScreen.setKeepOnScreenCondition { !splashThemeReady }
         // Resolve the user's app appearance before allowing the system splash to exit.
