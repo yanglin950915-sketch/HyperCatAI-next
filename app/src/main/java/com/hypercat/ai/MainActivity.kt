@@ -2558,7 +2558,6 @@ private fun ChatPage(
         if (!callActive) {
             realtimeVisionController?.close()
             realtimeVisionController = null
-            RealtimeAvatarStateStore.set(RealtimeAvatarPhase.IDLE)
         }
     }
     var callPcmCaptureController by remember { mutableStateOf<CallPcmCaptureController?>(null) }
@@ -3107,7 +3106,6 @@ private fun ChatPage(
             return true
         }
         callActive = true; micEnabled = true; videoEnabled = false
-        RealtimeAvatarStateStore.set(RealtimeAvatarPhase.CONNECTING)
         showCallInfo = true
         // Snapshot the last historical reply before call startup so call TTS cannot replay chat history.
         lastCallSpokenText = messages.lastOrNull { !it.fromUser }?.text.orEmpty()
@@ -3128,18 +3126,7 @@ private fun ChatPage(
         val session = RealtimeAgentSession(context, engine, adapter, object : RealtimeAgentSession.Listener {
             override fun onStateChanged(state: RealtimeAgentSession.State) {
                 Handler(Looper.getMainLooper()).post {
-                    RealtimeAvatarStateStore.set(
-                        when (state) {
-                            RealtimeAgentSession.State.CONNECTING -> RealtimeAvatarPhase.CONNECTING
-                            RealtimeAgentSession.State.LISTENING -> RealtimeAvatarPhase.LISTENING
-                            RealtimeAgentSession.State.RESPONDING -> RealtimeAvatarPhase.RESPONDING
-                            RealtimeAgentSession.State.INTERRUPTED -> RealtimeAvatarPhase.INTERRUPTED
-                            RealtimeAgentSession.State.FAILED -> RealtimeAvatarPhase.FAILED
-                            RealtimeAgentSession.State.CLOSING, RealtimeAgentSession.State.CLOSED,
-                            RealtimeAgentSession.State.IDLE -> RealtimeAvatarPhase.IDLE
-                        }
-                    )
-                    when (state) {
+when (state) {
                         RealtimeAgentSession.State.CONNECTING -> speechStatus = "正在连接 Realtime…"
                         RealtimeAgentSession.State.LISTENING -> {
                             isListening = micEnabled
