@@ -32,7 +32,7 @@ data class SmartPartnerCard(
     val packageDir: File
 )
 
-enum class CardSource { IMPORTED, GENERATED, XIAOMI_MAML }
+enum class CardSource { IMPORTED, GENERATED, XIAOMI_MAML, XIAOMI_AI }
 enum class CardKind { AI_APPLICATION, SMART_PARTNER, XIAOMI_MAML }
 
 data class CardCapability(
@@ -112,8 +112,8 @@ object RearCardCapabilityProbe {
  */
 class SmartPartnerCardStore(private val context: Context) {
     private val root = File(context.filesDir, "smart_partner_cards").apply { mkdirs() }
-    private val maxEntries = 128
-    private val maxExpandedBytes = 8L * 1024L * 1024L
+    private val maxEntries = 512
+    private val maxExpandedBytes = 32L * 1024L * 1024L
 
     fun list(): List<SmartPartnerCard> = root.listFiles()?.filter { it.isDirectory }
         ?.mapNotNull { dir -> readCard(dir, CardSource.IMPORTED) }
@@ -160,6 +160,9 @@ class SmartPartnerCardStore(private val context: Context) {
                 RearCardPackageFormat.XIAOMI_MAML_LEGACY ->
                     readCard(staging, CardSource.IMPORTED) ?: readMamlCard(staging)
                         ?: error("旧版 Xiaomi MAML 卡片包校验失败")
+                RearCardPackageFormat.XIAOMI_AI_PARTNER,
+                RearCardPackageFormat.XIAOMI_AI_APPLICATION ->
+                    XiaomiAiCardImporter.importToLocal(staging) ?: error("小米 AI 卡片样本解析失败")
                 RearCardPackageFormat.UNKNOWN ->
                     error("无法识别卡片包格式；小米新 AI 应用卡和 Miclaw Agent ZIP 暂不按未知格式导入")
             }
@@ -335,7 +338,7 @@ class SmartPartnerCardStore(private val context: Context) {
         require(manifestFile.isFile && manifestFile.length() <= 32_768)
         val json = JSONObject(manifestFile.readText())
         val format = json.optString("format")
-        require(format == "hypercat-smart-partner" || format == "xiaomi-maml")
+        require(format == "hypercat-smart-partner" || format == "xiaomi-maml" || format == "xiaomi-ai-card")
         require(json.optInt("formatVersion") == 1)
         val id = json.getString("id")
         require(id.matches(Regex("[A-Za-z0-9._-]{1,64}")))
@@ -347,6 +350,7 @@ class SmartPartnerCardStore(private val context: Context) {
         val cardSource = when (json.optString("source")) {
             "generated" -> CardSource.GENERATED
             "xiaomi_maml" -> CardSource.XIAOMI_MAML
+            "xiaomi_ai" -> CardSource.XIAOMI_AI
             else -> source
         }
         val cardKind = when (json.optString("kind")) {
