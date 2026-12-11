@@ -280,6 +280,146 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                 }
             }
         }
+        item {
+        mediaCard?.let { card ->
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().height(520.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("第一阶段 · 静态形象", style = MaterialTheme.typography.titleMedium)
+                            Text("先导入或选择一张参考图片，再根据提示词生成新的静态形象。静态形象确认后，再进入第二阶段生成动作视频。", style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(
+                                enabled = !mediaBusy,
+                                onClick = { sourceImageLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("导入参考图片") }
+                            OutlinedTextField(
+                                value = artworkPrompt,
+                                onValueChange = { artworkPrompt = it.take(1000) },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("静态形象描述") },
+                                minLines = 3
+                            )
+                            Button(
+                                enabled = !mediaBusy && artworkPrompt.isNotBlank() &&
+                                    selectedMediaAsset?.kind != PartnerAssetKind.GENERATED_MOTION &&
+                                    selectedMediaAsset != null,
+                                onClick = {
+                                    mediaBusy = true
+                                    mediaStatus = "正在提交静态形象生成任务…"
+                                    scope.launch {
+                                        try {
+                                            val reference = selectedMediaAsset
+                                                ?.takeIf { it.kind != PartnerAssetKind.GENERATED_MOTION }
+                                                ?.let { File(card.packageDir, it.relativePath) }
+                                                ?: error("请先导入或选择一张参考图片")
+                                            val result = runwayProvider.generate(
+                                                ArtworkGenerationRequest(artworkPrompt.trim(), referenceImage = reference, aspectRatio = "1080:1440")
+                                            )
+                                            val saved = assetStore.saveGenerated(
+                                                card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_IMAGE, artworkPrompt
+                                            )
+                                            mediaAssets = assetStore.list(card.packageDir)
+                                            selectedMediaAsset = saved
+                                            mediaStatus = "静态形象已生成并保存。确认形象后，可继续生成动态动作。"
+                                        } catch (error: Exception) {
+                                            mediaStatus = "静态形象生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
+                                        } finally { mediaBusy = false }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (mediaBusy) "正在生成…" else "生成静态形象") }
+        
+                            selectedMediaAsset?.let { asset ->
+                                val selectedFile = File(card.packageDir, asset.relativePath)
+                                if (asset.kind != PartnerAssetKind.GENERATED_MOTION && selectedFile.isFile) {
+                                    val bitmap = remember(asset.relativePath) { BitmapFactory.decodeFile(selectedFile.absolutePath) }
+                                    if (bitmap != null) {
+                                        Image(
+                                            bitmap.asImageBitmap(),
+                                            contentDescription = "静态形象预览",
+                                            modifier = Modifier.fillMaxWidth().height(220.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    }
+                                }
+                                Text("当前选择：" + asset.kind.name, style = MaterialTheme.typography.labelSmall)
+                            }
+        
+                            mediaAssets.filter { it.kind == PartnerAssetKind.SOURCE_IMAGE || it.kind == PartnerAssetKind.GENERATED_IMAGE }.forEach { asset ->
+                                OutlinedButton(
+                                    enabled = !mediaBusy,
+                                    onClick = { selectedMediaAsset = asset },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text((if (selectedMediaAsset?.id == asset.id) "✓ " else "") +
+                                        (if (asset.kind == PartnerAssetKind.GENERATED_IMAGE) "已生成形象 · " else "参考原图 · ") + asset.relativePath.substringAfterLast('/'))
+                                }
+                            }
+                            Text("第二阶段 · 动态动作", style = MaterialTheme.typography.titleMedium)
+                            Text("只使用已生成的静态形象作为视频首帧，不会把 CSS 动画或帧循环当作 AI 视频。", style = MaterialTheme.typography.bodySmall)
+                            OutlinedTextField(
+                                value = motionPrompt,
+                                onValueChange = { motionPrompt = it.take(1000) },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("动作描述") },
+                                minLines = 3
+                            )
+                            Button(
+                                enabled = !mediaBusy && selectedMediaAsset?.kind == PartnerAssetKind.GENERATED_IMAGE && motionPrompt.isNotBlank(),
+                                onClick = {
+                                    val imageAsset = selectedMediaAsset ?: return@Button
+                                    val imageFile = File(card.packageDir, imageAsset.relativePath)
+                                    mediaBusy = true
+                                    mediaStatus = "正在提交图生视频任务…"
+                                    scope.launch {
+                                        try {
+                                            val result = runwayProvider.animate(
+                                                MotionGenerationRequest(motionPrompt.trim(), imageFile, 5, "720:1280")
+                                            )
+                                            val saved = assetStore.saveGenerated(
+                                                card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_MOTION, motionPrompt
+                                            )
+                                            mediaAssets = assetStore.list(card.packageDir)
+                                            selectedMediaAsset = saved
+                                            mediaStatus = "动态视频已生成并保存。"
+                                        } catch (error: Exception) {
+                                            mediaStatus = "动态视频生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
+                                        } finally { mediaBusy = false }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (mediaBusy) "正在生成…" else "根据当前静态形象生成动作视频（5 秒）") }
+        
+                            mediaAssets.filter { it.kind == PartnerAssetKind.GENERATED_MOTION }.forEach { asset ->
+                                val videoFile = File(card.packageDir, asset.relativePath)
+                                if (videoFile.isFile) {
+                                    Text("动态预览 · " + videoFile.name, style = MaterialTheme.typography.labelMedium)
+                                    AndroidView(
+                                        factory = { viewContext ->
+                                            VideoView(viewContext).apply {
+                                                setVideoPath(videoFile.absolutePath)
+                                                setOnPreparedListener { player -> player.isLooping = true; start() }
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                                        update = { video -> if (!video.isPlaying) video.start() }
+                                    )
+                                }
+                            }
+                            if (mediaStatus.isNotBlank()) {
+                                Text(mediaStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Text("生成结果保存在当前伙伴卡片的 assets/partner 目录，可随卡片 ZIP 一并导出。",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+            }
+        }
+        }
         item { Spacer(Modifier.height(24.dp)) }
     }
 
@@ -318,144 +458,6 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         )
     }
 
-    mediaCard?.let { card ->
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().height(520.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("第一阶段 · 静态形象", style = MaterialTheme.typography.titleMedium)
-                        Text("先导入或选择一张参考图片，再根据提示词生成新的静态形象。静态形象确认后，再进入第二阶段生成动作视频。", style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(
-                            enabled = !mediaBusy,
-                            onClick = { sourceImageLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("导入参考图片") }
-                        OutlinedTextField(
-                            value = artworkPrompt,
-                            onValueChange = { artworkPrompt = it.take(1000) },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("静态形象描述") },
-                            minLines = 3
-                        )
-                        Button(
-                            enabled = !mediaBusy && artworkPrompt.isNotBlank() &&
-                                selectedMediaAsset?.kind != PartnerAssetKind.GENERATED_MOTION &&
-                                selectedMediaAsset != null,
-                            onClick = {
-                                mediaBusy = true
-                                mediaStatus = "正在提交静态形象生成任务…"
-                                scope.launch {
-                                    try {
-                                        val reference = selectedMediaAsset
-                                            ?.takeIf { it.kind != PartnerAssetKind.GENERATED_MOTION }
-                                            ?.let { File(card.packageDir, it.relativePath) }
-                                            ?: error("请先导入或选择一张参考图片")
-                                        val result = runwayProvider.generate(
-                                            ArtworkGenerationRequest(artworkPrompt.trim(), referenceImage = reference, aspectRatio = "1080:1440")
-                                        )
-                                        val saved = assetStore.saveGenerated(
-                                            card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_IMAGE, artworkPrompt
-                                        )
-                                        mediaAssets = assetStore.list(card.packageDir)
-                                        selectedMediaAsset = saved
-                                        mediaStatus = "静态形象已生成并保存。确认形象后，可继续生成动态动作。"
-                                    } catch (error: Exception) {
-                                        mediaStatus = "静态形象生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
-                                    } finally { mediaBusy = false }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (mediaBusy) "正在生成…" else "生成静态形象") }
-    
-                        selectedMediaAsset?.let { asset ->
-                            val selectedFile = File(card.packageDir, asset.relativePath)
-                            if (asset.kind != PartnerAssetKind.GENERATED_MOTION && selectedFile.isFile) {
-                                val bitmap = remember(asset.relativePath) { BitmapFactory.decodeFile(selectedFile.absolutePath) }
-                                if (bitmap != null) {
-                                    Image(
-                                        bitmap.asImageBitmap(),
-                                        contentDescription = "静态形象预览",
-                                        modifier = Modifier.fillMaxWidth().height(220.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                }
-                            }
-                            Text("当前选择：" + asset.kind.name, style = MaterialTheme.typography.labelSmall)
-                        }
-    
-                        mediaAssets.filter { it.kind == PartnerAssetKind.SOURCE_IMAGE || it.kind == PartnerAssetKind.GENERATED_IMAGE }.forEach { asset ->
-                            OutlinedButton(
-                                enabled = !mediaBusy,
-                                onClick = { selectedMediaAsset = asset },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text((if (selectedMediaAsset?.id == asset.id) "✓ " else "") +
-                                    (if (asset.kind == PartnerAssetKind.GENERATED_IMAGE) "已生成形象 · " else "参考原图 · ") + asset.relativePath.substringAfterLast('/'))
-                            }
-                        }
-                        Text("第二阶段 · 动态动作", style = MaterialTheme.typography.titleMedium)
-                        Text("只使用已生成的静态形象作为视频首帧，不会把 CSS 动画或帧循环当作 AI 视频。", style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(
-                            value = motionPrompt,
-                            onValueChange = { motionPrompt = it.take(1000) },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("动作描述") },
-                            minLines = 3
-                        )
-                        Button(
-                            enabled = !mediaBusy && selectedMediaAsset?.kind == PartnerAssetKind.GENERATED_IMAGE && motionPrompt.isNotBlank(),
-                            onClick = {
-                                val imageAsset = selectedMediaAsset ?: return@Button
-                                val imageFile = File(card.packageDir, imageAsset.relativePath)
-                                mediaBusy = true
-                                mediaStatus = "正在提交图生视频任务…"
-                                scope.launch {
-                                    try {
-                                        val result = runwayProvider.animate(
-                                            MotionGenerationRequest(motionPrompt.trim(), imageFile, 5, "720:1280")
-                                        )
-                                        val saved = assetStore.saveGenerated(
-                                            card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_MOTION, motionPrompt
-                                        )
-                                        mediaAssets = assetStore.list(card.packageDir)
-                                        selectedMediaAsset = saved
-                                        mediaStatus = "动态视频已生成并保存。"
-                                    } catch (error: Exception) {
-                                        mediaStatus = "动态视频生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
-                                    } finally { mediaBusy = false }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (mediaBusy) "正在生成…" else "根据当前静态形象生成动作视频（5 秒）") }
-    
-                        mediaAssets.filter { it.kind == PartnerAssetKind.GENERATED_MOTION }.forEach { asset ->
-                            val videoFile = File(card.packageDir, asset.relativePath)
-                            if (videoFile.isFile) {
-                                Text("动态预览 · " + videoFile.name, style = MaterialTheme.typography.labelMedium)
-                                AndroidView(
-                                    factory = { viewContext ->
-                                        VideoView(viewContext).apply {
-                                            setVideoPath(videoFile.absolutePath)
-                                            setOnPreparedListener { player -> player.isLooping = true; start() }
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(220.dp),
-                                    update = { video -> if (!video.isPlaying) video.start() }
-                                )
-                            }
-                        }
-                        if (mediaStatus.isNotBlank()) {
-                            Text(mediaStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Text("生成结果保存在当前伙伴卡片的 assets/partner 目录，可随卡片 ZIP 一并导出。",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-        }
-    }
 
     previewCard?.let { card ->
         val previewBitmap = remember(card.id) {
