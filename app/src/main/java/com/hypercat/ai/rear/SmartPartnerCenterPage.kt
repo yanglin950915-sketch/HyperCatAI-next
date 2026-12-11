@@ -48,6 +48,9 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
     var capability by remember { mutableStateOf<CardCapability?>(null) }
     var rootChecking by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
+    var selectedBackend by remember { mutableStateOf(RearPrivilegeBackend.SHIZUKU) }
+    var diagnosticOutput by remember { mutableStateOf("") }
+    var diagnosticBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -121,6 +124,53 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("刷新权限状态") }
+                    Divider()
+                    Text("特权后端", style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = capability?.rootAvailable == true,
+                            onClick = { selectedBackend = RearPrivilegeBackend.ROOT },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selectedBackend == RearPrivilegeBackend.ROOT) "✓ Root" else "Root") }
+                        OutlinedButton(
+                            enabled = capability?.shizukuPermissionGranted == true,
+                            onClick = { selectedBackend = RearPrivilegeBackend.SHIZUKU },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selectedBackend == RearPrivilegeBackend.SHIZUKU) "✓ Shizuku" else "Shizuku") }
+                    }
+                    Text("授权后可运行只读诊断，收集系统包名、HyperOS 版本、背屏显示服务和主题管理器目录信息。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val diagnosticActions = listOf(
+                        "system_packages" to "扫描系统包",
+                        "miui_properties" to "读取 HyperOS 版本",
+                        "display_service" to "读取 Display 服务",
+                        "theme_manager_storage" to "检查主题管理器目录"
+                    )
+                    diagnosticActions.forEach { (id, label) ->
+                        OutlinedButton(
+                            enabled = !diagnosticBusy && when (selectedBackend) {
+                                RearPrivilegeBackend.ROOT -> capability?.rootAvailable == true
+                                RearPrivilegeBackend.SHIZUKU -> capability?.shizukuPermissionGranted == true
+                            },
+                            onClick = {
+                                diagnosticBusy = true
+                                scope.launch {
+                                    diagnosticOutput = runCatching {
+                                        RearSystemDiagnostics.run(context, selectedBackend, id)
+                                    }.getOrElse { "诊断失败：${it.message ?: "权限或系统接口不可用"}" }
+                                    diagnosticBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (diagnosticBusy) "正在读取…" else label) }
+                    }
+                    if (diagnosticOutput.isNotBlank()) {
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(diagnosticOutput, style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(12.dp)).padding(10.dp))
+                        }
+                    }
                     Text("系统卡片注册接口尚未通过本机 HyperOS 版本验证；本页不会伪报已部署到背屏。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
