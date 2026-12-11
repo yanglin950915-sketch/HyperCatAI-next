@@ -54,7 +54,7 @@ object RearCardCapabilityProbe {
         val notes = mutableListOf<String>()
         val manufacturer = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
         val model = Build.MODEL.lowercase()
-        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro"))
+        val deviceCode = (Build.DEVICE + " " + Build.PRODUCT).lowercase()\n        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro") || deviceCode.contains("25098pn5ac"))
         if (!supported) notes += "当前设备未确认为小米 17 Pro / 17 Pro Max，背屏部署需进一步验证。"
 
         val shizukuInstalled = runCatching {
@@ -150,7 +150,7 @@ class SmartPartnerCardStore(private val context: Context) {
     /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
     fun requestRootAuthorization(): Boolean = runCatching {
         val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
-        val finished = process.waitFor(4, TimeUnit.SECONDS)
+        val finished = process.waitFor(30, TimeUnit.SECONDS)
         if (!finished) { process.destroyForcibly(); return@runCatching false }
         val output = process.inputStream.bufferedReader().use { it.readText() }
         process.exitValue() == 0 && output.contains("uid=0")
