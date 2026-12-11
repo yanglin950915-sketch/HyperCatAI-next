@@ -150,6 +150,38 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             description = ""
                         }) { Text("取消修改") }
                     }
+                    if (selectedKind == CardKind.SMART_PARTNER && editingCard == null) {
+                        OutlinedButton(
+                            enabled = !generating && name.isNotBlank(),
+                            onClick = {
+                                val safeName = name.trim()
+                                val safeDescription = description.trim().ifBlank { "由图片生成形象，并可继续生成动态动作的智能伙伴。" }
+                                val escapedName = safeName.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                                val escapedDescription = safeDescription.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                                runCatching {
+                                    store.saveGenerated(
+                                        CardDraft(
+                                            safeName,
+                                            safeDescription,
+                                            "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body><main><h1>" +
+                                                escapedName + "</h1><p>" + escapedDescription +
+                                                "</p><p>伙伴形象资源保存在 assets/partner/。</p></main></body></html>",
+                                            kind = CardKind.SMART_PARTNER
+                                        )
+                                    )
+                                }.onSuccess { card ->
+                                    cards = store.list()
+                                    mediaCard = card
+                                    mediaAssets = assetStore.list(card.packageDir)
+                                    selectedMediaAsset = null
+                                    mediaStatus = "伙伴草稿已建立。先导入参考图片，再生成静态形象。"
+                                }.onFailure {
+                                    importStatus = "创建伙伴失败：" + (it.message ?: "本地保存失败")
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("新建智能伙伴并开始形象创作") }
+                    }
                     Button(
                         enabled = !generating,
                         onClick = {
