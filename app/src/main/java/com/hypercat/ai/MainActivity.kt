@@ -240,7 +240,7 @@ private fun applyPlatformNightMode(context: Context, mode: String) {
 }
 
 private fun drawerSectionRank(section: String): Int = when (section) {
-    "pet" -> 0
+    "home" -> 0
     "settings" -> 2
     else -> 0
 }
