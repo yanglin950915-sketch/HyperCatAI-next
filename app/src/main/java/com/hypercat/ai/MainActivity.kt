@@ -4429,13 +4429,13 @@ private fun ChatPage(
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(fluentIconResource(R.drawable.ic_fluent_apps_24_regular), contentDescription = null, tint = Cyan, modifier = Modifier.size(28.dp))
+                                Text("▦", color = Cyan, fontSize = 26.sp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("妙享背屏 · 智能伙伴", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                     Text("导入已有卡片，或创建新的智能伙伴", color = Muted, fontSize = 11.sp)
                                 }
-                                Icon(fluentIconResource(R.drawable.ic_fluent_chevron_right_24_regular), contentDescription = null, tint = Muted)
+                                Text("›", color = Muted, fontSize = 24.sp)
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
