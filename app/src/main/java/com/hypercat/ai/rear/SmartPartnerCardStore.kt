@@ -175,7 +175,7 @@ class SmartPartnerCardStore(private val context: Context) {
         val rawId = Regex("""(?i)(?:id|package)\s*=\s*["']([^"']+)["']""")
             .find(xml)?.groupValues?.get(1).orEmpty()
         val id = rawId.replace(Regex("[^A-Za-z0-9._-]"), "-")
-            .take(48).takeIf { it.isNotBlank() } ?: "maml-\${UUID.randomUUID().toString().take(12)}"
+            .take(48).takeIf { it.isNotBlank() } ?: "maml-" + UUID.randomUUID().toString().take(12)
         val name = Regex("""(?i)(?:name|title)\s*=\s*["']([^"']+)["']""")
             .find(xml)?.groupValues?.get(1)?.take(48)?.takeIf { it.isNotBlank() } ?: "Xiaomi MAML 卡片"
         val description = "从 .rearscreen / MAML 包导入；尚未注册到系统背屏。"
