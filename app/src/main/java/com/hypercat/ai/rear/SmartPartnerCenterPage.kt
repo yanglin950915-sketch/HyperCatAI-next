@@ -316,7 +316,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         }
         item {
             OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                modifier = Modifier.fillMaxWidth()) { Text("导入 HyperCat / MAML 卡片包") }
+                modifier = Modifier.fillMaxWidth()) { Text("导入 HyperCat / Xiaomi AI / MAML 卡片包") }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
         item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
@@ -336,8 +336,10 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     Text("版本 ${card.version} · 本地保存 · 尚未注册到妙享背屏",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (card.source == CardSource.GENERATED) {
+                        if (card.source in setOf(CardSource.GENERATED, CardSource.XIAOMI_AI, CardSource.XIAOMI_MAML)) {
                             OutlinedButton(onClick = { previewCard = card }, modifier = Modifier.weight(1f)) { Text("安全预览") }
+                        }
+                        if (card.source == CardSource.GENERATED) {
                             OutlinedButton(onClick = {
                                 editingCard = card
                                 name = card.name
