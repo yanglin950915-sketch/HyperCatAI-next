@@ -64,7 +64,8 @@ object RearSystemDiagnostics {
             .processNameSuffix("rear-diagnostics")
             .tag("hypercat-rear-diagnostics")
             .version(1)
-        val connection = object : ServiceConnection {
+        lateinit var connection: ServiceConnection
+        connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                 val service = IRearShellService.Stub.asInterface(binder)
                 if (service == null) {
