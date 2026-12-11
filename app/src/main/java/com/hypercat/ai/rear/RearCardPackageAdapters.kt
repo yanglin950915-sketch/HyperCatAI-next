@@ -32,11 +32,22 @@ object RearCardPackageAdapters {
             File(directory, "var_config.xml").isFile) {
             return RearCardPackageFormat.XIAOMI_MAML_LEGACY
         }
-        val description = File(directory, "description.xml")
-        val rearResource = File(directory, "rearscreen")
-        if (description.isFile && description.length() in 1..256_000 && rearResource.exists()) {
+        // Xiaomi .mtz theme archives keep AI companion resources below
+        // MIUI/.ai_companion/maml/<resource-id>/ rather than at the ZIP root.
+        // Search only a bounded depth/count because the archive has already been
+        // extracted under the importer's entry and expanded-size limits.
+        val xiaomiResourceDir = directory.walkTopDown()
+            .maxDepth(8)
+            .filter { it.isDirectory }
+            .take(512)
+            .firstOrNull { candidate ->
+                val description = File(candidate, "description.xml")
+                description.isFile && description.length() in 1..256_000 &&
+                    File(candidate, "rearscreen").exists()
+            }
+        if (xiaomiResourceDir != null) {
             val parsed = runCatching {
-                XiaomiRearCardCatalog.parseDescriptionXml(description.readText())
+                XiaomiRearCardCatalog.parseDescriptionXml(File(xiaomiResourceDir, "description.xml").readText())
             }.getOrNull()
             when (parsed?.resourceType?.lowercase()) {
                 "ai-mate" -> return RearCardPackageFormat.XIAOMI_AI_PARTNER
