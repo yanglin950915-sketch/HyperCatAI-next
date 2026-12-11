@@ -205,6 +205,14 @@ class SmartPartnerCardStore(private val context: Context) {
         process.exitValue() == 0 && output.contains("uid=0")
     }.getOrDefault(false)
 
+    /** Deletes only HyperCat's private local copy; never removes a system-installed card. */
+    fun deleteLocalCard(id: String): Boolean {
+        require(id.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "无效卡片 ID" }
+        val target = File(root, id)
+        require(target.canonicalFile.parentFile == root.canonicalFile) { "卡片路径越界" }
+        return !target.exists() || target.deleteRecursively()
+    }
+
     /** Saves a generated draft in the same editable interchange format. */
     fun saveGenerated(draft: CardDraft): SmartPartnerCard {
         require(draft.name.isNotBlank() && draft.name.length <= 48)
