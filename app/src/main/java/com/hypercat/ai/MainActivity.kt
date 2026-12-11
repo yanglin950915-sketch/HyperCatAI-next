@@ -203,6 +203,7 @@ import com.hypercat.ai.agent.AgentToolApproval
 import kotlin.random.Random
 
 private var appDarkState by mutableStateOf(true)
+private var hyperOsSystemColorTokens by mutableStateOf<androidx.compose.material3.ColorScheme?>(null)
 
 /** Fluent System Icons sourced from Microsoft's MIT-licensed Android VectorDrawable set. */
 @Composable
@@ -272,18 +273,18 @@ private object HyperCatMotion {
 }
 
 // Neutral graphite and porcelain surfaces with a clear, restrained tech-blue accent.
-private val Bg get() = if (appDarkState) Color(0xFF11151D) else Color(0xFFF5F5F2)
-private val Panel get() = if (appDarkState) Color(0xFF1A202B) else Color(0xFFFFFEFC)
-private val Panel2 get() = if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
-private val Cyan get() = if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
-private val Muted get() = if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
-private val GlassBorder get() = if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
-private val MainText get() = if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
-private val ActionAccent get() = if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
-private val ActionAccentDeep get() = if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
+private val Bg get() = hyperOsSystemColorTokens?.background ?: if (appDarkState) Color(0xFF11151D) else Color(0xFFF5F5F2)
+private val Panel get() = hyperOsSystemColorTokens?.surface ?: if (appDarkState) Color(0xFF1A202B) else Color(0xFFFFFEFC)
+private val Panel2 get() = hyperOsSystemColorTokens?.surfaceVariant ?: if (appDarkState) Color(0xFF252D38) else Color(0xFFE9EDF4)
+private val Cyan get() = hyperOsSystemColorTokens?.primary ?: if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
+private val Muted get() = hyperOsSystemColorTokens?.onSurfaceVariant ?: if (appDarkState) Color(0xFFA7B0BE) else Color(0xFF737D8C)
+private val GlassBorder get() = hyperOsSystemColorTokens?.outlineVariant ?: if (appDarkState) Color(0xFF8291A8).copy(alpha = .22f) else Color(0xFFDCE3ED)
+private val MainText get() = hyperOsSystemColorTokens?.onSurface ?: if (appDarkState) Color(0xFFF1F5FC) else Color(0xFF202938)
+private val ActionAccent get() = hyperOsSystemColorTokens?.primary ?: if (appDarkState) Color(0xFF4F91FF) else Color(0xFF176BFF)
+private val ActionAccentDeep get() = hyperOsSystemColorTokens?.primaryContainer ?: if (appDarkState) Color(0xFF263B5D) else Color(0xFFE8F0FF)
 // User messages use a restrained slate-blue surface: distinct from assistant content without a bright blue block.
-private val UserBubble get() = if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
-private val UserBubbleText get() = if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
+private val UserBubble get() = hyperOsSystemColorTokens?.secondaryContainer ?: if (appDarkState) Color(0xFF205FAE) else Color(0xFF91C2FF)
+private val UserBubbleText get() = hyperOsSystemColorTokens?.onSecondaryContainer ?: if (appDarkState) Color(0xFFF7FAFF) else Color(0xFF12365C)
 
 
 class MainActivity : ComponentActivity() {
@@ -1810,6 +1811,7 @@ private fun HyperCatApp() {
         typography = appTypography,
         shapes = appShapes
     ) {
+        SideEffect { hyperOsSystemColorTokens = appColorScheme }
         CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * appFontScale)) {
         Scaffold(
             containerColor = Bg
