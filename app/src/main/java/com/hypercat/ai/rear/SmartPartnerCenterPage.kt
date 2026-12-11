@@ -161,7 +161,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             description = ""
                         }) { Text("取消修改") }
                     }
-                    if (selectedKind == CardKind.SMART_PARTNER && editingCard == null) {
+                    if (selectedKind == CardKind.SMART_PARTNER && editingCard == null && mediaCard == null) {
                         OutlinedButton(
                             enabled = !generating && name.isNotBlank(),
                             onClick = {
@@ -323,9 +323,10 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                             if (mediaStatus.isNotBlank()) {
                                                 Text(mediaStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                             }
-                                            Text("生成结果保存在当前伙伴卡片的 assets/partner 目录，可随卡片 ZIP 一并导出。",
+                                            Text("生成结果会随伙伴卡片一起保存。",
                                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
+                                        TextButton(enabled = !mediaBusy, onClick = { mediaCard = null; mediaStatus = ""; selectedMediaAsset = null }) { Text("完成伙伴创建") }
                         }
                     if (selectedKind == CardKind.AI_APPLICATION || editingCard != null) Button(
                         enabled = !generating,
