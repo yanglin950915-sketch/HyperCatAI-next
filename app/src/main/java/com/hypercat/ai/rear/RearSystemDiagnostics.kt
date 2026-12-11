@@ -57,6 +57,45 @@ object RearSystemDiagnostics {
             """.trimIndent()
     )
 
+    /** Runs every read-only probe in a stable order and keeps failures visible in the report. */
+    suspend fun runAll(
+        context: Context,
+        backend: RearPrivilegeBackend
+    ): String {
+        val order = listOf(
+            "miui_properties",
+            "system_packages",
+            "target_package_details",
+            "subscreen_components",
+            "theme_manager_components",
+            "binder_services",
+            "card_storage_paths",
+            "card_catalog_files",
+            "theme_manager_storage",
+            "display_service"
+        )
+        val labels = mapOf(
+            "miui_properties" to "HyperOS 与设备属性",
+            "system_packages" to "相关系统包",
+            "target_package_details" to "关键系统包详情",
+            "subscreen_components" to "背屏中心组件与权限",
+            "theme_manager_components" to "主题管理器组件与权限",
+            "binder_services" to "Binder 系统服务",
+            "card_storage_paths" to "系统卡片资源目录",
+            "card_catalog_files" to "卡片清单与登记文件",
+            "theme_manager_storage" to "主题管理器存储目录",
+            "display_service" to "双屏与 Display 状态"
+        )
+        val report = StringBuilder()
+        for (id in order) {
+            report.append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
+            val section = runCatching { run(context, backend, id) }
+                .getOrElse { "探测失败：${it.message ?: it.javaClass.simpleName}" }
+            report.append(section.take(48_000))
+        }
+        return report.toString().take(420_000)
+    }
+
     suspend fun run(
         context: Context,
         backend: RearPrivilegeBackend,
