@@ -224,7 +224,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                     val section = runCatching {
                                         RearSystemDiagnostics.run(context, selectedBackend, id)
                                     }.getOrElse { "诊断失败：${it.message ?: "权限或系统接口不可用"}" }
-                                    diagnosticOutput = (diagnosticOutput + "\n\n===== ${label} =====\n" + section).takeLast(180_000)
+                                    diagnosticOutput = diagnosticOutput + "\\n\\n===== ${label} =====\\n" + section
                                     diagnosticBusy = false
                                 }
                             },
