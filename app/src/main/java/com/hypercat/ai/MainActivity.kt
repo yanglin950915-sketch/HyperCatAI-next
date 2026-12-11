@@ -2074,6 +2074,26 @@ private fun HyperCatApp() {
                     },
                     openSettings = { page = Page.CHAT; openSettingsDrawer = true },
                     configured = saved,
+                    onGenerateSmartPartnerCard = { cardName, cardDescription ->
+                        check(saved && endpoint.isNotBlank() && model.isNotBlank()) { "请先在设置中配置并保存推理模型" }
+                        val prompt = """
+                            你是 HyperCat 智能伙伴卡片 UI 设计器。
+                            请为名为“$cardName”的背屏智能伙伴生成一份完整、单文件、离线可运行的 HTML 页面。
+                            用户需求：$cardDescription
+                            输出规则：
+                            1. 只输出 HTML 源码，不要 Markdown 代码围栏、解释或 JSON。
+                            2. 适配 904×572 横向小屏，布局清晰、文字易读、触控区域足够大。
+                            3. 使用内联 CSS；不得加载外部字体、图片、脚本或网络资源。
+                            4. 不得包含 script、iframe、form、object、embed、事件处理属性或任何网络请求。
+                            5. 视觉风格贴近 HyperOS 系统卡片：克制、清晰、圆角卡片、支持浅色背景。
+                            6. 页面要体现伙伴名称、核心信息和用户描述的主要功能；暂时不要伪造已接入的系统能力。
+                        """.trimIndent()
+                        requestModelReply(
+                            context, endpoint, model, apiKey,
+                            listOf(ChatLine(prompt, fromUser = true)),
+                            allowToolCalls = false
+                        ).text
+                    },
                     ttsLanguage = ttsLanguage, ttsRate = ttsRate, ttsPitch = ttsPitch,
                     ttsMode = ttsMode, ttsProfileName = ttsProfileName, ttsModel = ttsModel, ttsVoice = ttsVoice,
                     autoReadReplies = autoReadReplies, onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
@@ -2427,7 +2447,7 @@ private fun ChatPage(
     modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, onAddModelProfile: (ModelProfile) -> Unit, onDeleteModelProfile: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
-    openSettings: () -> Unit, configured: Boolean, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
+    openSettings: () -> Unit, configured: Boolean, onGenerateSmartPartnerCard: suspend (String, String) -> String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
     ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
     showSettingsOnEnter: Boolean,
     onSettingsDrawerShown: () -> Unit,
@@ -4119,7 +4139,7 @@ when (state) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("智能伙伴", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         }
-                        com.hypercat.ai.rear.SmartPartnerCenterPage(Modifier.weight(1f).fillMaxWidth())
+                        com.hypercat.ai.rear.SmartPartnerCenterPage(Modifier.weight(1f).fillMaxWidth(), onGenerateCard = onGenerateSmartPartnerCard)
                     }
                 } else if (section == "settings") {
                     Column(Modifier.fillMaxSize()) {
