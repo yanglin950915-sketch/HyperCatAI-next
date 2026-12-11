@@ -2095,9 +2095,10 @@ private fun HyperCatApp() {
                     autoReadReplies = autoReadReplies, onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
                     showSettingsOnEnter = openSettingsDrawer,
                     onSettingsDrawerShown = { openSettingsDrawer = false },
-                    settingsContent = { drawerModifier ->
+                    settingsContent = { drawerModifier, onOpenRearCards ->
                         SettingsPage(
                             modifier = drawerModifier,
+                            onOpenRearCards = onOpenRearCards,
                             savedNotes = savedNotes,
                             onSaveNote = { note -> savedNotes = (listOf(note) + savedNotes).distinct().take(100); chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply(); scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.remember(AgentMemoryDraft(AgentMemoryType.FACT, note, "user_saved", 1.0f, true)) } } },
                             onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
@@ -2447,7 +2448,7 @@ private fun ChatPage(
     ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
     showSettingsOnEnter: Boolean,
     onSettingsDrawerShown: () -> Unit,
-    settingsContent: @Composable (Modifier) -> Unit,
+    settingsContent: @Composable (Modifier, () -> Unit) -> Unit,
 ) {
     val context: Context = LocalContext.current
     val isKeyboardVisible = WindowInsets.isImeVisible || WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -4142,7 +4143,7 @@ when (state) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("设置", color = MainText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         }
-                        settingsContent(Modifier.weight(1f).fillMaxWidth())
+                        settingsContent(Modifier.weight(1f).fillMaxWidth()) { drawerSection = "smart_partner" }
                     }
                 } else {
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -4150,21 +4151,6 @@ when (state) {
                             Text("个人空间", color = MainText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             IconButton(onClick = { drawerSection = "settings" }, modifier = Modifier.size(40.dp)) {
                                 Icon(fluentIconResource(R.drawable.ic_fluent_settings_24_regular), contentDescription = "设置", tint = Muted, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 9.dp).clickable { drawerSection = "smart_partner" },
-                            colors = CardDefaults.cardColors(containerColor = Panel2),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("▦", color = Cyan, fontSize = 26.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text("妙享背屏 · 智能伙伴", color = MainText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("导入已有卡片，或创建新的智能伙伴", color = Muted, fontSize = 11.sp)
-                                }
-                                Text("›", color = Muted, fontSize = 24.sp)
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -4808,7 +4794,8 @@ private fun SettingsPage(
     appFontScale: Float, onAppFontScale: (Float) -> Unit,
     savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit,
     autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
-    onCheckUpdates: () -> Unit, openUrl: (String) -> Unit
+    onCheckUpdates: () -> Unit, openUrl: (String) -> Unit,
+    onOpenRearCards: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -5057,8 +5044,9 @@ private fun SettingsPage(
                 SettingsAction("☼", "外观与主题", "深浅模式、应用字号与界面显示") { selectedSettingsCategory = "外观与主题" }
                 SettingsAction("♡", "Agent 偏好与数据", "回复习惯、自动朗读与长期记忆") { selectedSettingsCategory = "Agent 偏好与数据" }
             }
-            SettingsSectionHeader("设备与应用", "权限、版本与帮助")
+            SettingsSectionHeader("设备与应用", "背屏、权限、版本与帮助")
             SettingsListGroup {
+                SettingsAction("▦", "妙享背屏", "管理小米 AI 应用卡与智能伙伴卡") { onOpenRearCards() }
                 SettingsAction("⬡", "安全与权限", "隐私设置与设备能力授权") { selectedSettingsCategory = "安全与权限" }
                 SettingsAction("ⓘ", "应用与帮助", "版本更新、项目文档与问题反馈") { selectedSettingsCategory = "应用与帮助" }
             }
