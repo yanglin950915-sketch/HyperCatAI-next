@@ -156,16 +156,6 @@ import java.net.URL
 import android.webkit.URLUtil
 import com.hypercat.ai.rear.SmartPartnerCenterPage
 import com.hypercat.ai.llm.ModelHttpClient
-import com.hypercat.ai.avatar.AvatarInteractionStateStore
-import com.hypercat.ai.avatar.AvatarInteractionDispatcher
-import com.hypercat.ai.avatar.Live2DModel
-import com.hypercat.ai.avatar.AvatarDeviceStateStore
-import com.hypercat.ai.avatar.AvatarStatusBadges
-import com.hypercat.ai.avatar.Live2DModelStore
-import com.hypercat.ai.avatar.Live2DView
-import com.hypercat.ai.avatar.Live2DControllerHub
-import com.hypercat.ai.avatar.RealtimeAvatarPhase
-import com.hypercat.ai.avatar.RealtimeAvatarStateStore
 import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
 import com.hypercat.ai.agent.AgentMemoryType
@@ -251,7 +241,6 @@ private fun applyPlatformNightMode(context: Context, mode: String) {
 
 private fun drawerSectionRank(section: String): Int = when (section) {
     "pet" -> 0
-    "avatar_settings" -> 1
     "settings" -> 2
     else -> 0
 }
@@ -1370,10 +1359,6 @@ private fun HyperCatApp() {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    val initialAvatarState = remember { AvatarInteractionStateStore.read(context) }
-    // Main-screen avatar identity is persisted independently; never seed it from rear-card state.
-    val initialMainAvatarPrefs = remember { context.getSharedPreferences("hypercat_avatar", Context.MODE_PRIVATE) }
-    val avatarInteractionState by AvatarInteractionStateStore.state.collectAsState()
     var page by remember { mutableStateOf(Page.CHAT) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -1402,15 +1387,6 @@ private fun HyperCatApp() {
     var ttsVoice by remember { mutableStateOf("alloy") }
     var saved by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    var avatarName by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_name", "小橘")?.takeIf { it.isNotBlank() } ?: "小橘") }
-    var avatarId by remember { mutableStateOf(initialMainAvatarPrefs.getString("avatar_id", "haru")?.takeIf { it in setOf("haru", "hiyori", "mao", "natori", "rice") } ?: "haru") }
-    var avatarMood by remember { mutableStateOf(initialAvatarState.mood) }
-    var avatarReply by remember { mutableStateOf(initialAvatarState.reply) }
-    var avatarVoiceEnabled by remember { mutableStateOf(true) }
-    var avatarInteractionReply by remember { mutableStateOf("") }
-    var avatarInteractionReplyId by remember { mutableLongStateOf(0L) }
-    var hasObservedAvatarInteractionSnapshot by remember { mutableStateOf(false) }
-    var mainAvatarBackgroundColor by remember { mutableStateOf("#FFE6F0") }
     var themeMode by remember { mutableStateOf("system") }
     var timeRefresh by remember { mutableIntStateOf(0) }
     var updateStatus by remember { mutableStateOf("尚未检查") }
@@ -1483,13 +1459,9 @@ private fun HyperCatApp() {
                 }
                 val display = result
                 appendAgentReply(context, messages, display)
-                avatarReply = display
-                avatarMood = "happy"
             } catch (error: Exception) {
                 val failure = "天气查询失败：${error.message ?: "请稍后重试"}"
                 appendAgentReply(context, messages, failure)
-                avatarReply = failure
-                avatarMood = "sad"
             } finally { isThinking = false }
         }
     }
@@ -1542,8 +1514,6 @@ private fun HyperCatApp() {
                     is AgentStepExecution.Completed -> {
                         val summary = result.plan.steps.joinToString("\\n") { it.result ?: it.error.orEmpty() }
                         appendAgentReply(context, messages, "已恢复并完成上次 Agent 任务：\\n$summary")
-                        avatarReply = "上次任务已恢复完成"
-                        avatarMood = "happy"
                     }
                     is AgentStepExecution.WaitingForApproval -> {
                         pendingAgentPlan = result.plan
@@ -1551,8 +1521,6 @@ private fun HyperCatApp() {
                     }
                     is AgentStepExecution.Failed -> {
                         appendAgentReply(context, messages, "恢复上次 Agent 任务失败：${result.reason}")
-                        avatarReply = result.reason
-                        avatarMood = "sad"
                     }
                     is AgentStepExecution.Paused -> {
                         pendingAgentPlan = result.plan
@@ -1565,8 +1533,6 @@ private fun HyperCatApp() {
                             if (uncertainSideEffect) "上次任务中断时有一步可能已经执行。为避免重复操作，请先核实实际状态，再决定继续。"
                             else "上次 Agent 任务暂时无法自动恢复：${result.reason}"
                         )
-                        avatarReply = "任务已暂停"
-                        avatarMood = "thinking"
                     }
                     null -> {
                         agentPlanStore.delete(restoredPlan.id)
@@ -1593,8 +1559,6 @@ private fun HyperCatApp() {
                 is AgentStepExecution.Completed -> {
                     val summary = resumed.plan.steps.joinToString("\\n") { it.result ?: it.error.orEmpty() }
                     appendAgentReply(context, messages, "Agent 任务已恢复并完成：\\n$summary")
-                    avatarReply = "任务已完成"
-                    avatarMood = "happy"
                     pendingAgentPlan = null
                 }
                 is AgentStepExecution.WaitingForApproval -> {
@@ -1603,8 +1567,6 @@ private fun HyperCatApp() {
                 }
                 is AgentStepExecution.Failed -> {
                     appendAgentReply(context, messages, "Agent 任务恢复失败：${resumed.reason}")
-                    avatarReply = resumed.reason
-                    avatarMood = "sad"
                     pendingAgentPlan = null
                 }
                 is AgentStepExecution.Paused -> {
@@ -1613,8 +1575,6 @@ private fun HyperCatApp() {
                         pendingInterruptedPlan = resumed.plan
                     }
                     appendAgentReply(context, messages, "Agent 任务再次暂停：${resumed.reason}")
-                    avatarReply = "任务已暂停"
-                    avatarMood = "thinking"
                 }
                 null -> {
                     appendAgentReply(context, messages, "Agent 任务恢复没有返回结果，请重新检查任务状态。")
@@ -1699,10 +1659,6 @@ private fun HyperCatApp() {
             }
         }
         autoReadReplies = prefs.getBoolean("auto_read_replies", false)
-        avatarVoiceEnabled = prefs.getBoolean("avatar_voice_enabled", true)
-        avatarName = prefs.getString("avatar_name", prefs.getString("pet_name", "小橘"))?.takeIf { it.isNotBlank() } ?: "小橘"
-        avatarId = (prefs.getString("avatar_id", prefs.getString("pet_emoji", "haru")) ?: "haru").let { if (it in setOf("haru", "hiyori", "mao", "natori", "rice")) it else "haru" }
-        mainAvatarBackgroundColor = prefs.getString("avatar_preview_background_color", "#FFE6F0") ?: "#FFE6F0"
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
     }
 
@@ -1719,58 +1675,6 @@ private fun HyperCatApp() {
         } catch (_: Exception) {
             updateStatus = "自动检查暂不可用，可稍后手动检查"
         }
-    }
-
-    LaunchedEffect(avatarInteractionState.updatedAt) {
-        val isInitialPersistedSnapshot = !hasObservedAvatarInteractionSnapshot
-        hasObservedAvatarInteractionSnapshot = true
-        if (avatarInteractionState.updatedAt > 0L) {
-            val isAvatarInteractionEvent = avatarInteractionState.userText.startsWith("[互动")
-            if (!isInitialPersistedSnapshot && isAvatarInteractionEvent) {
-                ensureInteractionSession("虚拟形象互动")
-            }
-            avatarName = avatarInteractionState.avatarName
-            avatarMood = avatarInteractionState.mood
-            val transientAvatarFeedback = setOf("让我想一想……", "我准备休息啦。", "我在听，你想和我聊什么？", "嘿嘿，你摸到我啦！", "咦？你在带我移动吗？", "收到你的虚拟形象互动啦！")
-            val interactionText = when {
-                avatarInteractionState.userText.contains("摸了摸虚拟形象") -> "你摸了摸虚拟形象"
-                avatarInteractionState.userText.contains("长按虚拟形象") -> "你长按了虚拟形象"
-                avatarInteractionState.userText.contains("拖动了虚拟形象") -> "你拖动了虚拟形象"
-                avatarInteractionState.userText.contains("点击思考") -> "你让虚拟形象思考了一下"
-                avatarInteractionState.userText.contains("让你休息") -> "你让虚拟形象休息"
-                avatarInteractionState.userText.startsWith("[互动") -> "你与虚拟形象进行了互动"
-                else -> avatarInteractionState.userText.trim().ifBlank { "你与虚拟形象进行了互动" }
-            }
-            avatarReply = avatarInteractionState.reply
-            if (isAvatarInteractionEvent && avatarInteractionState.reply.isNotBlank() && avatarInteractionState.reply !in transientAvatarFeedback) {
-                // The interaction becomes a normal user/assistant exchange in the active Agent transcript.
-                if (!isInitialPersistedSnapshot) {
-                    if (messages.lastOrNull()?.let { it.fromUser && it.text == interactionText } != true) {
-                        messages.add(ChatLine(interactionText, fromUser = true))
-                    }
-                    messages.add(ChatLine(avatarInteractionState.reply, fromUser = false))
-                    avatarInteractionReply = avatarInteractionState.reply
-                    avatarInteractionReplyId = avatarInteractionState.updatedAt
-                }
-                isThinking = false
-            }
-        }
-    }
-
-    LaunchedEffect(isThinking) {
-        if (isThinking) avatarMood = "thinking"
-    }
-
-    LaunchedEffect(avatarName, avatarId, avatarMood, avatarReply) {
-        // This effect only mirrors local presentation state. It must never manufacture
-        // an interaction event or carry a previous interaction's userText marker forward.
-        // Main-screen avatar gesture replies are written by AvatarInteractionWorker.
-        // Keep rear-card identity independent from the in-app avatar selection.
-        AvatarInteractionStateStore.update(
-            context, avatarInteractionState.avatarName, avatarInteractionState.avatarId, avatarMood, avatarReply,
-            userText = "",
-            updatedAt = avatarInteractionState.updatedAt
-        )
     }
 
     val appTypography = Typography()
@@ -1953,13 +1857,9 @@ private fun HyperCatApp() {
                                                 } else null
                                             ) }
                                             appendAgentReply(context, messages, weatherReply)
-                                            avatarReply = weatherReply
-                                            avatarMood = "happy"
                                         } catch (error: Exception) {
                                             val failure = "天气查询失败：${error.message ?: "请稍后重试"}"
                                             appendAgentReply(context, messages, failure)
-                                            avatarReply = failure
-                                            avatarMood = "sad"
                                         }
                                         finally { isThinking = false }
                                     }
@@ -1971,13 +1871,9 @@ private fun HyperCatApp() {
                                             pendingToolApproval = gate.approval
                                             val notice = "这项手机操作尚未执行，需要你在确认窗口中授权：${value}"
                                             appendAgentReply(context, messages, notice)
-                                            avatarReply = notice
-                                            avatarMood = "thinking"
                                         }
                                         is AgentToolGate.Blocked -> {
                                             appendAgentReply(context, messages, gate.reason)
-                                            avatarReply = gate.reason
-                                            avatarMood = "sad"
                                         }
                                         is AgentToolGate.Allowed -> {
                                             appendAgentReply(context, messages, "该操作未配置为可自动执行。")
@@ -1987,13 +1883,9 @@ private fun HyperCatApp() {
                                     val localAction = AgentDeviceTools.handleSystemAction(context, value)
                                     if (localAction != null) {
                                         appendAgentReply(context, messages, localAction)
-                                        avatarReply = localAction
-                                        avatarMood = "happy"
                                     } else if (!saved || endpoint.isBlank() || model.isBlank()) {
                                     val setupHint = "请先在设置中完成模型配置，再发送消息。"
                                     messages.add(ChatLine(setupHint, false))
-                                    avatarReply = setupHint
-                                    avatarMood = "sad"
                                 }
                                 else {
                                     val requestHistory = messages.toList()
@@ -2023,7 +1915,6 @@ private fun HyperCatApp() {
                                                             messages[streamingIndex] = previous.copy(text = previous.text + delta)
                                                         }
                                                         avatarReply += delta
-                                                        avatarMood = inferMood(avatarReply)
                                                     }
                                                 }
                                                 if (requestGeneration != agentRequestGeneration) return@launch
@@ -2039,8 +1930,6 @@ private fun HyperCatApp() {
                                                     }
                                                 }
                                                 if (streamingIndex in messages.indices) messages[streamingIndex] = messages[streamingIndex].copy(text = finalText)
-                                                avatarReply = finalText
-                                                avatarMood = inferMood(finalText)
                                             } else {
                                                 var reply = withContext(Dispatchers.IO) {
                                                     try {
@@ -2132,8 +2021,6 @@ private fun HyperCatApp() {
                                                     }
                                                 }
                                                 appendAgentReply(context, messages, finalReply, reply.reasoning.takeIf { shouldShowReasoning(requestHistory) }.orEmpty())
-                                                avatarReply = finalReply
-                                                avatarMood = inferMood(finalReply)
                                             }
                                         } catch (cancelled: CancellationException) {
                                             if (requestGeneration == agentRequestGeneration && streamingIndex in messages.indices && messages[streamingIndex].text.isBlank()) messages.removeAt(streamingIndex)
@@ -2143,8 +2030,6 @@ private fun HyperCatApp() {
                                             val failure = if (isVoiceTurn) "通话模型请求未成功：${error.message ?: "网络或服务异常"}" else "模型请求未成功：${error.message ?: "网络或服务异常"}"
                                             if (streamingIndex in messages.indices) messages[streamingIndex] = messages[streamingIndex].copy(text = failure)
                                             else appendAgentReply(context, messages, failure)
-                                            avatarReply = failure
-                                            avatarMood = "sad"
                                         } finally {
                                             if (requestGeneration == agentRequestGeneration) {
                                                 isThinking = false
@@ -2159,13 +2044,9 @@ private fun HyperCatApp() {
                     },
                     onRealtimeUserTranscript = { text ->
                         callMessages.add(ChatLine(text, true))
-                        avatarReply = text
-                        avatarMood = "thinking"
                     },
                     onRealtimeAssistantReply = { text ->
                         callMessages.add(ChatLine(text, false))
-                        avatarReply = text
-                        avatarMood = "happy"
                     },
                     onCallInitiative = { prompt ->
                         if (saved && endpoint.isNotBlank() && model.isNotBlank()) {
@@ -2184,16 +2065,12 @@ private fun HyperCatApp() {
                                         withContext(Dispatchers.Main.immediate) {
                                             if (generation == callReplyGeneration && placeholderIndex in callMessages.indices) {
                                                 callMessages[placeholderIndex] = callMessages[placeholderIndex].copy(text = callMessages[placeholderIndex].text + delta)
-                                                avatarReply = callMessages[placeholderIndex].text
-                                                avatarMood = inferMood(avatarReply)
                                             }
                                         }
                                     }
                                     val finalText = streamed.ifBlank { "模型返回了空内容，请检查模型服务配置。" }
                                     if (generation == callReplyGeneration && placeholderIndex in callMessages.indices) {
                                         callMessages[placeholderIndex] = callMessages[placeholderIndex].copy(text = finalText)
-                                        avatarReply = finalText
-                                        avatarMood = inferMood(finalText)
                                     }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
@@ -2201,8 +2078,6 @@ private fun HyperCatApp() {
                                     if (generation == callReplyGeneration) {
                                         val failure = "通话主动对话暂时不可用：${error.message ?: "网络或模型服务异常"}"
                                         if (placeholderIndex in callMessages.indices) callMessages[placeholderIndex] = callMessages[placeholderIndex].copy(text = failure)
-                                        avatarReply = failure
-                                        avatarMood = "sad"
                                     }
                                 } finally { if (generation == callReplyGeneration) callThinking = false }
                             }
@@ -2277,8 +2152,6 @@ private fun HyperCatApp() {
                             onDeleteNote = { note -> savedNotes = savedNotes.filterNot { it == note }; scope.launch(Dispatchers.IO) { runCatching { agentMemoryEngine.forgetContent(note) } }; chatPrefs.edit().putString("saved_notes", savedNotes.joinToString("\n--NOTE--\n")).apply() },
                             autoReadReplies = autoReadReplies,
                             onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
-                    avatarName = avatarName,
-                    avatarMood = avatarMood,
                     
                     
                     appFontScale = appFontScale, onAppFontScale = { value -> appFontScale = value; chatPrefs.edit().putFloat("app_font_scale", value).apply() },
@@ -2513,8 +2386,6 @@ private fun HyperCatApp() {
                                         "${step.toolId}：${step.result ?: "已完成并通过验证"}"
                                     }
                                     appendAgentReply(context, messages, "Agent 任务已继续执行完成：\\n$result")
-                                    avatarReply = "任务已完成"
-                                    avatarMood = "happy"
                                     pendingAgentPlan = null
                                 }
                                 is AgentStepExecution.WaitingForApproval -> {
@@ -2523,14 +2394,10 @@ private fun HyperCatApp() {
                                 }
                                 is AgentStepExecution.Failed -> {
                                     appendAgentReply(context, messages, "Agent 任务执行失败：${resumed.reason}")
-                                    avatarReply = resumed.reason
-                                    avatarMood = "sad"
                                     pendingAgentPlan = null
                                 }
                                 is AgentStepExecution.Paused -> {
                                     appendAgentReply(context, messages, "Agent 任务已暂停：${resumed.reason}")
-                                    avatarReply = resumed.reason
-                                    avatarMood = "thinking"
                                     pendingAgentPlan = resumed.plan
                                 }
                             }
@@ -2542,8 +2409,6 @@ private fun HyperCatApp() {
                             onFailure = { "操作未执行：${it.message ?: "授权失败"}" }
                         )
                         appendAgentReply(context, messages, result)
-                        avatarReply = result
-                        avatarMood = if (result.startsWith("尚未执行") || result.startsWith("操作未执行")) "sad" else "happy"
                         pendingToolApproval = null
                     } else {
                         appendAgentReply(context, messages, "授权已失效，Agent 任务没有执行该步骤。")
