@@ -1325,24 +1325,25 @@ private fun HyperCatApp() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val activityRecognitionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE).edit()
-            .putBoolean("permission_granted", granted).apply()
-    }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 29 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED &&
-            !context.getSharedPreferences("hypercat_avatar_steps", Context.MODE_PRIVATE).getBoolean("permission_asked", false)
-        ) {
-            context.getSharedPreferences("hypercat_avatar_steps", Context.MODE_PRIVATE).edit().putBoolean("permission_asked", true).apply()
-            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+    val audioSpectrumPrefs = remember(context) {
+        val current = context.getSharedPreferences("hypercat_audio_spectrum", Context.MODE_PRIVATE)
+        val legacy = context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE)
+        if (!current.contains("permission_asked")) {
+            current.edit()
+                .putBoolean("permission_asked", legacy.getBoolean("permission_asked", false))
+                .putBoolean("permission_granted", legacy.getBoolean("permission_granted", false))
+                .apply()
         }
+        legacy.edit().clear().apply()
+        current
+    }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        audioSpectrumPrefs.edit().putBoolean("permission_granted", granted).apply()
     }
     // The in-app music spectrum uses Android's Visualizer API, which requires the runtime
     // RECORD_AUDIO grant even though the app never records or uploads microphone audio.
     LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("hypercat_avatar_spectrum", Context.MODE_PRIVATE)
+        val prefs = audioSpectrumPrefs
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED &&
             !prefs.getBoolean("permission_asked", false)
         ) {
@@ -1600,7 +1601,7 @@ private fun HyperCatApp() {
         }
     }
 
-    // Keep the active conversation available to main-screen avatar interactions.
+    // Persist the active conversation title for session restoration.
     LaunchedEffect(currentSessionTitle) {
         chatPrefs.edit().apply {
             if (currentSessionTitle.isBlank()) remove("current_session_title")
@@ -3552,7 +3553,7 @@ when (state) {
             onAgentAutoReadConsumed()
             return@LaunchedEffect
         }
-        // A pending read belongs to an explicit Agent send, not to avatar gestures or call state changes.
+        // A pending read belongs to an explicit Agent send, not unrelated UI or call-state changes.
         // Keep it pending only while that same visible Agent request is actively completing.
         if (!agentAutoReadPending || callActive || isThinking) return@LaunchedEffect
         if (agentAutoReadTargetIndex < 0) return@LaunchedEffect
