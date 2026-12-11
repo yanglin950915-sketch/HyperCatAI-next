@@ -69,12 +69,11 @@ class RunwayCharacterProvider(
             .put("promptText", request.prompt)
             .put("ratio", request.aspectRatio.takeIf { it in IMAGE_RATIOS } ?: "1080:1440")
             .put("outputCount", 1)
-        request.referenceImage?.let { source ->
-            body.put("referenceImages", JSONArray().put(
-                JSONObject().put("uri", imageDataUri(source)).put("tag", "PartnerRef")
-            ))
-            body.put("promptText", "@PartnerRef " + request.prompt)
-        }
+        val reference = request.referenceImage ?: error("请先导入或选择一张参考图片")
+        body.put("referenceImages", JSONArray().put(
+            JSONObject().put("uri", imageDataUri(reference)).put("tag", "PartnerRef")
+        ))
+        body.put("promptText", "@PartnerRef " + request.prompt)
         val taskId = createTask("/text_to_image", body)
         val outputUrl = awaitOutput(taskId)
         val target = downloadOutput(outputUrl, "partner-image", 20L * 1024L * 1024L)
