@@ -72,7 +72,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("智能伙伴", style = MaterialTheme.typography.headlineSmall)
-                Text("导入已有卡片，或创建 HyperCat 智能伙伴卡片草稿。", style = MaterialTheme.typography.bodyMedium,
+                Text("导入兼容的 HyperCat 卡片包，或创建新的智能伙伴卡片草稿。", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -105,7 +105,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
                         onClick = {
                             runCatching {
                                 val clazz = Class.forName("rikka.shizuku.Shizuku")
-                                clazz.getMethod("requestPermission", Int::class.javaPrimitiveType).invoke(null, 7314)
+                                clazz.getMethod("requestPermission", Int::class.javaPrimitiveType!!).invoke(null, 7314)
                             }.onSuccess { importStatus = "已发起 Shizuku 授权，请在系统弹窗中允许后刷新状态。" }
                                 .onFailure { importStatus = "Shizuku 授权请求失败：${it.message}" }
                         },
@@ -160,7 +160,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
         }
         item {
             OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                modifier = Modifier.fillMaxWidth()) { Text("导入已有卡片包") }
+                modifier = Modifier.fillMaxWidth()) { Text("导入兼容卡片包") }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
         item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
