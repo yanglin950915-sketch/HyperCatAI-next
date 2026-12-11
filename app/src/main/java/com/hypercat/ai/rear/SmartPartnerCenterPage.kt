@@ -180,6 +180,25 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     }
                     Text("授权后可运行只读深度探测：系统包与组件、Binder 服务、权限、卡片目录、预置清单及登记文件。Root 与 Shizuku 使用相同的诊断项目，不会自动切换权限后端。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(
+                        enabled = !diagnosticBusy && when (selectedBackend) {
+                            RearPrivilegeBackend.ROOT -> capability?.rootAvailable == true
+                            RearPrivilegeBackend.SHIZUKU -> capability?.shizukuPermissionGranted == true
+                        },
+                        onClick = {
+                            diagnosticBusy = true
+                            scope.launch {
+                                diagnosticOutput = withContext(Dispatchers.IO) {
+                                    RearSystemDiagnostics.runAll(context, selectedBackend)
+                                }
+                                diagnosticBusy = false
+                                importStatus = "完整诊断完成：已采集系统包、组件、Binder 服务、卡片目录和双屏信息。请导出完整 TXT 报告。"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (diagnosticBusy) "正在执行完整诊断…" else "一键完整诊断（推荐）") }
+                    Text("完整诊断会按顺序读取所有只读项目；单项失败会保留在报告中，不会中断其余项目。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("系统组件与接口探测", style = MaterialTheme.typography.titleSmall)
                     val diagnosticActions = listOf(
                         "system_packages" to "扫描相关系统包",
