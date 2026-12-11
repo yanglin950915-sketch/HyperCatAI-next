@@ -7,12 +7,23 @@ import java.util.UUID
 /** Converts the observed ai-mate / ai package layout to a safe local metadata preview. */
 object XiaomiAiCardImporter {
     fun importToLocal(dir: File): SmartPartnerCard? = runCatching {
-        val description = File(dir, "description.xml")
-        require(description.isFile && description.length() in 1..256_000)
-        require(File(dir, "rearscreen").exists())
+        // In real Xiaomi .mtz samples this resource is nested at
+        // MIUI/.ai_companion/maml/<resource-id>/, not at the archive root.
+        val resourceDir = dir.walkTopDown()
+            .maxDepth(8)
+            .filter { it.isDirectory }
+            .take(512)
+            .firstOrNull { candidate ->
+                val description = File(candidate, "description.xml")
+                description.isFile && description.length() in 1..256_000 &&
+                    File(candidate, "rearscreen").exists()
+            } ?: error("MTZ 中未找到 MIUI/.ai_companion/maml/<ID>/description.xml 与 rearscreen")
+        val description = File(resourceDir, "description.xml")
         val parsed = XiaomiRearCardCatalog.parseDescriptionXml(description.readText())
-        require(parsed.resourceType.equals("ai-mate", true) || parsed.resourceType.equals("ai", true))
-        val editFile = File(dir, "editConfig")
+        require(parsed.resourceType.equals("ai-mate", true) || parsed.resourceType.equals("ai", true)) {
+            "发现小米资源目录，但 subResourceType 不是 ai-mate 或 ai"
+        }
+        val editFile = File(resourceDir, "editConfig")
         val fields = if (editFile.isFile && editFile.length() <= 128_000)
             runCatching { XiaomiRearCardCatalog.parseEditConfig(editFile.readText()) }.getOrDefault(emptyMap())
         else emptyMap()
