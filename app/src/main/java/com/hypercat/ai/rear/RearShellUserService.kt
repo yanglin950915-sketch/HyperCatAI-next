@@ -47,7 +47,29 @@ class RearShellUserService : IRearShellService.Stub() {
             "miui_properties" to "getprop ro.miui.ui.version.name; getprop ro.build.version.incremental; getprop ro.product.model; getprop ro.product.device",
             "system_packages" to "pm list packages | grep -Ei 'thememanager|subscreencenter|smart|assistant|mishare'",
             "display_service" to "dumpsys display",
-            "theme_manager_storage" to "find /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI -maxdepth 5 -type f 2>/dev/null | head -200"
+            "theme_manager_storage" to "find /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI -maxdepth 5 -type f 2>/dev/null | head -200",
+            "target_package_details" to """
+                        for p in com.xiaomi.subscreencenter com.android.thememanager com.android.systemui com.miui.personalassistant; do
+                          echo "===== PACKAGE: \$p ====="
+                          pm path "\$p" 2>&1
+                          dumpsys package "\$p" 2>/dev/null | grep -E 'Package \[|versionName=|versionCode=|codePath=|Activity Resolver Table|Receiver Resolver Table|Service Resolver Table|Provider Resolver Table|requested permissions:|install permissions:|declared permissions:|android\.permission|com\.xiaomi|com\.miui|exported=' | head -260
+                        done
+                    """.trimIndent(),
+                    "binder_services" to "echo '===== service list ====='; service list 2>&1 | grep -Ei 'subscreen|rear|theme|assistant|widget|miui|xiaomi'; echo '===== dumpsys services ====='; dumpsys -l 2>&1 | grep -Ei 'subscreen|rear|theme|assistant|widget|miui|xiaomi'",
+                    "card_storage_paths" to """
+                        for d in /system/media/rearscreen/appcard/default /product/media/rearscreen/appcard/default /system/media/rearscreen /product/media/rearscreen /data/system/theme_magic/users/0/rearScreenAiApp_Theme /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI; do
+                          echo "===== PATH: \$d ====="
+                          if [ -d "\$d" ]; then
+                            ls -la "\$d" 2>&1
+                            find "\$d" -maxdepth 5 -type f -printf '%p | %s bytes\\n' 2>/dev/null | head -240
+                          else
+                            echo "NOT_FOUND_OR_NOT_ACCESSIBLE"
+                          fi
+                        done
+                    """.trimIndent(),
+                    "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com\\.android\\.thememanager|com\\.miui|com\\.xiaomi|exported=' | head -500",
+                    "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com\\.xiaomi\\.subscreencenter|com\\.miui|com\\.xiaomi|exported=' | head -500",
+                    "card_catalog_files" to "echo '===== known rear-screen catalog files ====='; for f in /system/media/rearscreen/appcard/default/rearScreen.json /product/media/rearscreen/appcard/default/rearScreen.json; do if [ -f \"\$f\" ]; then ls -l \"\$f\"; else echo \"NOT_FOUND_OR_NOT_ACCESSIBLE: \$f\"; fi; done; echo '===== appInfo candidates ====='; find /data/system/theme_magic /data/user/0/com.xiaomi.subscreencenter /data/user/0/com.android.thememanager -maxdepth 6 -type f \\( -iname '*appInfo*.json' -o -iname '*rearScreen*.json' -o -iname '*widget*.json' \\) -print 2>/dev/null | head -200"
         )
     }
 }
