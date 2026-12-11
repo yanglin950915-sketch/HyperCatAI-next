@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 /**
@@ -32,6 +33,7 @@ data class CardCapability(
     val rootAvailable: Boolean,
     val shizukuInstalled: Boolean,
     val shizukuBinderAvailable: Boolean,
+    val shizukuPermissionGranted: Boolean,
     val rearDisplayDetected: Boolean,
     val deviceSupported: Boolean,
     val notes: List<String>
@@ -63,23 +65,24 @@ object RearCardCapabilityProbe {
             val clazz = Class.forName("rikka.shizuku.Shizuku")
             clazz.getMethod("pingBinder").invoke(null) as? Boolean ?: false
         }.getOrDefault(false) else false
+        val shizukuGranted = if (shizukuBinder) runCatching {
+            val clazz = Class.forName("rikka.shizuku.Shizuku")
+            clazz.getMethod("checkSelfPermission").invoke(null) as? Int == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false) else false
         if (!shizukuInstalled) notes += "未安装 Shizuku。"
-        else if (!shizukuBinder) notes += "Shizuku 已安装，但服务尚未连接或 API 不可用。"
+        else if (!shizukuBinder) notes += "Shizuku 已安装，但服务尚未连接。"
+        else if (!shizukuGranted) notes += "Shizuku 服务已连接，但 HyperCat 尚未获得授权。"
 
-        // This is intentionally a conservative, non-invasive availability probe.
-        // Actual privileged commands are executed only after the user selects Root.
-        val rootAvailable = runCatching {
-            val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            process.waitFor() == 0 && output.contains("uid=0")
-        }.getOrDefault(false)
-        if (!rootAvailable) notes += "未检测到可用 Root shell。"
+        // Do not invoke su during passive inspection: that could unexpectedly show a
+        // superuser authorization prompt. Root is tested only after the user taps Detect.
+        val rootAvailable = false
+        notes += "Root 尚未主动检测；点击“检测 Root 授权”后才会请求 su。"
 
         // Public display enumeration does not reliably identify Xiaomi's rear panel;
         // a version-specific system adapter must confirm it before deployment.
         val rearDetected = false
         notes += "背屏系统服务及 AI 卡片接口尚需在本机 HyperOS 版本上验证。"
-        return CardCapability(rootAvailable, shizukuInstalled, shizukuBinder, rearDetected, supported, notes)
+        return CardCapability(rootAvailable, shizukuInstalled, shizukuBinder, shizukuGranted, rearDetected, supported, notes)
     }
 }
 
@@ -143,6 +146,15 @@ class SmartPartnerCardStore(private val context: Context) {
             throw error
         }
     }
+
+    /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
+    fun requestRootAuthorization(): Boolean = runCatching {
+        val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+        val finished = process.waitFor(4, TimeUnit.SECONDS)
+        if (!finished) { process.destroyForcibly(); return@runCatching false }
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        process.exitValue() == 0 && output.contains("uid=0")
+    }.getOrDefault(false)
 
     /** Saves a generated draft in the same editable interchange format. */
     fun saveGenerated(draft: CardDraft): SmartPartnerCard {
