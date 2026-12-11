@@ -67,7 +67,7 @@ class SmartPartnerAssetStore(private val context: Context) {
     fun saveGenerated(cardDir: File, media: GeneratedMedia, kind: PartnerAssetKind, prompt: String): PartnerAsset {
         require(kind == PartnerAssetKind.GENERATED_IMAGE || kind == PartnerAssetKind.GENERATED_MOTION)
         val limit = if (kind == PartnerAssetKind.GENERATED_MOTION) maxVideoBytes else maxImageBytes
-        require(media.file.isFile && media.file.length() in 1..limit) { "生成媒体文件不存在或超出大小限制" }
+        require(media.file.isFile && media.file.length() in 1L..limit) { "生成媒体文件不存在或超出大小限制" }
         require(if (kind == PartnerAssetKind.GENERATED_MOTION) media.mimeType == "video/mp4"
             else media.mimeType in setOf("image/png", "image/jpeg", "image/webp")) { "生成结果格式不受支持" }
         return media.file.inputStream().use { input ->
@@ -110,7 +110,7 @@ class SmartPartnerAssetStore(private val context: Context) {
                     output.write(buffer, 0, count)
                 }
             }
-            require(total > 0) { "媒体文件为空" }
+            require(total > 0L) { "媒体文件为空" }
             val asset = PartnerAsset(id, kind, "assets/partner/${target.name}", mime, providerId, modelId, prompt.take(1000))
             val manifest = File(cardDir, "partner-assets.json")
             val root = if (manifest.isFile && manifest.length() <= 128_000) JSONObject(manifest.readText()) else JSONObject()
