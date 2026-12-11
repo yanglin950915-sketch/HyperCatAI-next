@@ -21,14 +21,21 @@ jobs:
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
           card_store = Path("app/src/main/java/com/hypercat/ai/rear/SmartPartnerCardStore.kt").read_text(encoding="utf-8")
           card_ui = Path("app/src/main/java/com/hypercat/ai/rear/SmartPartnerCenterPage.kt").read_text(encoding="utf-8")
+          shizuku_service = Path("app/src/main/java/com/hypercat/ai/rear/RearShellUserService.kt").read_text(encoding="utf-8")
+          aidl = Path("app/src/main/aidl/com/hypercat/ai/rear/IRearShellService.aidl")
 
           assert "SmartPartnerCenterPage" in main, "Smart Partner center is not reachable from the app UI"
           assert "importBundle" in card_store and "saveGenerated" in card_store, "card import/generation store missing"
           assert "requestRootAuthorization" in card_store, "explicit Root permission check missing"
           assert "requestPermission" in card_ui, "Shizuku permission request UI missing"
+          assert "runDiagnostic" in shizuku_service and aidl.is_file(), "Shizuku UserService diagnostics bridge missing"
+          assert "aidl = true" in gradle, "AIDL compilation is not enabled"
           assert "ShizukuProvider" in manifest and "rikka.shizuku:api" in gradle, "Shizuku bootstrap is not configured"
           assert "dynamicDarkColorScheme" in main and "dynamicLightColorScheme" in main, "system dynamic colors missing"
           assert "AvatarMediaNotificationListener" not in manifest, "avatar-only notification listener remains registered"
+          assert not Path("app/src/main/java/com/hypercat/ai/avatar").exists(), "avatar source package remains"
+          assert not Path("app/src/main/assets/web/live2d").exists(), "Live2D renderer assets remain"
+          assert "虚拟形象" not in main and "avatar_settings" not in main, "avatar UI references remain in main activity"
           assert "downloadBuiltInAvatar" not in gradle and "builtInAvatarAssets" not in gradle, "avatar model assets still downloaded during build"
           assert "RearProjectionController" not in main and "背屏投放" not in main and "rearAvatarEnabled" not in main, "obsolete rear projection UI remains"
           print("HyperOS Smart Partner source checks passed.")
