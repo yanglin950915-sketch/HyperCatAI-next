@@ -79,7 +79,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("智能伙伴", style = MaterialTheme.typography.headlineSmall)
-                Text("导入兼容的 HyperCat 卡片包，或创建新的智能伙伴卡片草稿。", style = MaterialTheme.typography.bodyMedium,
+                Text("导入 HyperCat / Xiaomi MAML 卡片包，或用当前模型生成新卡片。", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -221,7 +221,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
         }
         item {
             OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                modifier = Modifier.fillMaxWidth()) { Text("导入兼容卡片包") }
+                modifier = Modifier.fillMaxWidth()) { Text("导入 HyperCat / MAML 卡片包") }
             if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
         }
         item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
@@ -234,7 +234,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(card.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (card.source == CardSource.GENERATED) "自建" else "导入", style = MaterialTheme.typography.labelSmall,
+                        Text(when (card.source) { CardSource.GENERATED -> "AI 自建"; CardSource.XIAOMI_MAML -> "小米 MAML"; else -> "导入" }, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
                     }
                     Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
