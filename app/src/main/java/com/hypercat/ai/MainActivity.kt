@@ -1838,9 +1838,6 @@ private fun HyperCatApp() {
                     messages = messages,
                     callMessages = callMessages,
                     callThinking = callThinking,
-                    avatarInteractionReply = avatarInteractionReply,
-                    avatarInteractionReplyId = avatarInteractionReplyId,
-                    avatarVoiceEnabled = avatarVoiceEnabled,
                     agentAutoReadPending = agentAutoReadPending,
                     agentAutoReadTargetIndex = agentAutoReadTargetIndex,
                     onAgentAutoReadConsumed = { agentAutoReadPending = false; agentAutoReadTargetIndex = -1 },
@@ -1884,17 +1881,8 @@ private fun HyperCatApp() {
                     onShareCurrentSession = { shareChatText(context, formatChatForSharing(currentSessionTitle, messages)) },
                     onClearCurrentSession = { agentAutoReadPending = false; agentAutoReadTargetIndex = -1; currentSessionTitle = "" },
                     currentSessionTitle = currentSessionTitle,
-                    onAvatarInteraction = { action ->
-                        if (action in setOf("avatar_touch", "avatar_happy", "avatar_long_press", "avatar_drag", "avatar_thinking", "avatar_rest", "avatar_voice")) {
-                            ensureInteractionSession("虚拟形象互动")
-                            messages.add(ChatLine(avatarActionLabel(action), fromUser = true))
-                            isThinking = true
-                            avatarInteractionReply = ""
-                            avatarInteractionReplyId = System.currentTimeMillis()
-                        }
-                        AvatarInteractionDispatcher.enqueue(context, action, "[互动] 应用内虚拟形象互动")
-                    },
-                    onAvatarNameChange = { value -> val clean = value.trim().take(16).ifBlank { "小橘" }; avatarName = clean; chatPrefs.edit().putString("avatar_name", clean).apply() },
+                    
+                    
                     modelProfiles = modelProfiles.toList(), ttsProfiles = ttsProfiles.toList(), activeModel = model.ifBlank { "未选择模型" },
                     onSelectModel = { p -> provider=p.provider; endpoint=p.endpoint; model=p.model; apiKey=p.apiKey; saved=true; chatPrefs.edit().putString("provider",provider).putString("endpoint",endpoint).putString("model",model).putString("api_key",apiKey).putString("active_realtime_protocol",p.realtimeProtocol).putString("active_realtime_endpoint",p.realtimeEndpoint).apply() },
                     onAddModelProfile = { p -> modelProfiles.removeAll { it.name == p.name }; modelProfiles.add(0, p); val a = org.json.JSONArray(); modelProfiles.forEach { x -> a.put(JSONObject().put("name", x.name).put("provider", x.provider).put("endpoint", x.endpoint).put("model", x.model).put("apiKey", x.apiKey).put("realtimeProtocol", x.realtimeProtocol).put("realtimeEndpoint", x.realtimeEndpoint)) }; chatPrefs.edit().putString("model_profiles", a.toString()).apply() },
@@ -2222,16 +2210,11 @@ private fun HyperCatApp() {
                     },
                     openSettings = { page = Page.CHAT; openSettingsDrawer = true },
                     configured = saved,
-                    avatarName = avatarName,
-                    avatarId = avatarId,
-                    avatarMood = avatarMood,
                     ttsLanguage = ttsLanguage, ttsRate = ttsRate, ttsPitch = ttsPitch,
                     ttsMode = ttsMode, ttsProfileName = ttsProfileName, ttsModel = ttsModel, ttsVoice = ttsVoice,
                     autoReadReplies = autoReadReplies, onAutoReadReplies = { enabled -> autoReadReplies = enabled; chatPrefs.edit().putBoolean("auto_read_replies", enabled).apply() },
-                    onMood = { mood -> avatarMood = mood },
                     showSettingsOnEnter = openSettingsDrawer,
                     onSettingsDrawerShown = { openSettingsDrawer = false },
-                    avatarSettingsContent = { _, _ -> },
                     settingsContent = { drawerModifier ->
                         SettingsPage(
                             modifier = drawerModifier,
@@ -2597,16 +2580,14 @@ private fun HyperCatApp() {
 @Composable
 private fun ChatPage(
     ttsReady: Boolean, onTtsReady: (Boolean) -> Unit, systemTtsFallbackEnabled: Boolean,
-    modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, avatarInteractionReply: String, avatarInteractionReplyId: Long, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, onAddModelProfile: (ModelProfile) -> Unit, onDeleteModelProfile: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
+    modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, onAddModelProfile: (ModelProfile) -> Unit, onDeleteModelProfile: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
-    openSettings: () -> Unit, configured: Boolean, avatarName: String, avatarId: String,
-    avatarMood: String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
-    ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, avatarVoiceEnabled: Boolean, onAutoReadReplies: (Boolean) -> Unit, onMood: (String) -> Unit, onAvatarInteraction: (String) -> Unit, onAvatarNameChange: (String) -> Unit,
+    openSettings: () -> Unit, configured: Boolean, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
+    ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
     showSettingsOnEnter: Boolean,
     onSettingsDrawerShown: () -> Unit,
     settingsContent: @Composable (Modifier) -> Unit,
-    avatarSettingsContent: @Composable (Modifier, Boolean) -> Unit
 ) {
     val context: Context = LocalContext.current
     val isKeyboardVisible = WindowInsets.isImeVisible || WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -2635,8 +2616,6 @@ private fun ChatPage(
     val visibleSkillPrompts = remember(currentSessionTitle, skillPromptShuffle) { skillPromptOptions.shuffled().take(4) }
     val latestCameraFrame = remember { AtomicReference<ByteArray?>(null) }
     var cameraVisionStatus by remember { mutableStateOf("") }
-    val live2dModel by Live2DModelStore.state.collectAsState()
-    LaunchedEffect(Unit) { Live2DModelStore.load(context) }
     val chatListState = androidx.compose.foundation.lazy.rememberLazyListState()
     var userMovedChat by remember(currentSessionTitle) { mutableStateOf(false) }
     var userDraggingChat by remember { mutableStateOf(false) }
@@ -2708,9 +2687,7 @@ private fun ChatPage(
             if (isAtLatestMessage) userMovedChat = false
         }
     }
-    var drawerSection by remember { mutableStateOf("pet") }
-    var showPetNameDialog by remember { mutableStateOf(false) }
-    var avatarNameDraft by remember(avatarName) { mutableStateOf(avatarName) }
+    var drawerSection by remember { mutableStateOf("home") }
     var selectedFiles by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var selectedPhotos by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var previewPhoto by remember { mutableStateOf<Bitmap?>(null) }
@@ -3714,61 +3691,6 @@ private fun ChatPage(
             }
         }
     }
-    var lastAvatarAutoReadId by remember { mutableLongStateOf(avatarInteractionReplyId) }
-    LaunchedEffect(avatarInteractionReplyId, avatarInteractionReply, avatarVoiceEnabled, callActive, isSpeaking, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
-        if (avatarInteractionReplyId <= 0L || avatarInteractionReplyId == lastAvatarAutoReadId) return@LaunchedEffect
-        if (callActive) {
-            // Consume avatar-state updates produced by live-call replies while the call is active.
-            lastAvatarAutoReadId = avatarInteractionReplyId
-            return@LaunchedEffect
-        }
-        if (!avatarVoiceEnabled || isSpeaking) {
-            // Avatar speech is independent from Agent auto-read; never overlap another playback.
-            lastAvatarAutoReadId = avatarInteractionReplyId
-            return@LaunchedEffect
-        }
-        if (avatarInteractionReply.isBlank() || !canSpeakForChat) return@LaunchedEffect
-        lastAvatarAutoReadId = avatarInteractionReplyId
-        val spokenText = speechText(avatarInteractionReply)
-        if (spokenText.isBlank()) return@LaunchedEffect
-        if (ttsMode == "cloud") {
-            val profile = selectedTtsProfile
-            if (profile == null || ttsModel.isBlank()) {
-                if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-avatar-auto")
-                return@LaunchedEffect
-            }
-            cloudSpeechJob?.cancel()
-            cloudSpeechJob = speechScope.launch {
-                isSpeaking = true
-                try {
-                    speakWithCloudTts(context, profile, ttsModel, ttsVoice, spokenText, ttsRate)
-                    speechStatus = "虚拟形象互动朗读完成"
-                } catch (cancelled: CancellationException) {
-                    speechStatus = "已停止朗读"
-                    throw cancelled
-                } catch (error: Exception) {
-                    if (systemTtsFallbackEnabled && ttsReady) speakWithSystemTtsNow(spokenText, "hypercat-avatar-fallback")
-                    else {
-                        speechStatus = "虚拟形象互动朗读失败：${error.message ?: "TTS 服务异常"}"
-                        ttsDiagnostic = safeTtsDiagnostic(error, profile, ttsModel)
-                    }
-                } finally { if (!(systemTtsFallbackEnabled && ttsReady && speechStatus.startsWith("正在使用手机系统语音"))) isSpeaking = false }
-            }
-        } else if (ttsReady) {
-            val chunks = splitSpeechText(spokenText)
-            val prefix = "hypercat-avatar-auto-${avatarInteractionReplyId}"
-            isSpeaking = true
-            chunks.forEachIndexed { index, chunk ->
-                val id = prefix + if (index == chunks.lastIndex) "-last" else "-${index}"
-                val result = speechEngine.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, id)
-                if (result == TextToSpeech.ERROR) {
-                    isSpeaking = false
-                    speechStatus = "虚拟形象互动朗读请求失败，请检查系统 TTS 引擎"
-                }
-            }
-        }
-    }
-
     var lastAutoReadKey by remember { mutableStateOf("") }
     LaunchedEffect(autoReadReplies, agentAutoReadPending, callActive, messages.size, isThinking, drawerSection, currentSessionTitle, ttsMode, ttsProfileName, ttsModel, ttsVoice, ttsRate, ttsReady, canSpeak, systemTtsFallbackEnabled) {
         if (!autoReadReplies || drawerSection == "settings") {
@@ -3873,7 +3795,7 @@ private fun ChatPage(
             previewPhoto != null -> previewPhoto = null
             showComposerActions -> showComposerActions = false
             showCallInfo -> endCall()
-            drawerSection == "settings" || drawerSection == "avatar_settings" -> drawerSection = "pet"
+            drawerSection == "settings" -> drawerSection = "pet"
             drawerState.isOpen -> drawerScope.launch { drawerState.close() }
         }
     }
@@ -4311,7 +4233,7 @@ private fun ChatPage(
                         BasicTextField(value = draft, onValueChange = onDraft,
                             modifier = Modifier.weight(1f).heightIn(min = 42.dp, max = 132.dp).padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                             textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 14.sp, lineHeight = 20.sp),
-                            decorationBox = { inner -> if (draft.isEmpty()) Text("发送消息给$avatarName…", color = Muted, fontSize = 14.sp); inner() })
+                            decorationBox = { inner -> if (draft.isEmpty()) Text("发送消息给 HyperCat AI…", color = Muted, fontSize = 14.sp); inner() })
                         if (draft.length > 80) IconButton(onClick = { showFullScreenEditor = true }, modifier = Modifier.size(36.dp)) {
                             Icon(fluentIconResource(R.drawable.ic_fluent_arrow_expand_24_regular), contentDescription = "展开输入框", tint = Muted, modifier = Modifier.size(16.dp))
                         }
@@ -4408,7 +4330,7 @@ private fun ChatPage(
                             if (orderedRecent.isEmpty()) item { Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("暂无历史对话", color = MainText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text("开始聊天后，记录会显示在这里", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp)) } }
                             items(orderedRecent, key = { prompt -> prompt }, contentType = { "recent-chat" }) { prompt ->
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f).clickable { onOpenRecentSession(prompt); drawerScope.launch { drawerState.close() } }.padding(vertical = 5.dp)) { Text(prompt, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2); Text("与 " + avatarName + " 的对话", color = Muted, fontSize = 10.sp) }
+                                    Column(Modifier.weight(1f).clickable { onOpenRecentSession(prompt); drawerScope.launch { drawerState.close() } }.padding(vertical = 5.dp)) { Text(prompt, color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2); Text("HyperCat AI 对话", color = Muted, fontSize = 10.sp) }
                                     IconButton(onClick = { onShareRecentSession(prompt) }, modifier = Modifier.size(36.dp)) { Icon(fluentIconResource(R.drawable.ic_fluent_share_24_regular), contentDescription = "分享完整对话", tint = Cyan, modifier = Modifier.size(17.dp)) }
                                     IconButton(onClick = { onDeleteRecentPrompt(prompt) }, modifier = Modifier.size(36.dp)) { Icon(fluentIconResource(R.drawable.ic_fluent_delete_24_regular), contentDescription = "删除对话", tint = Color(0xFFE07878), modifier = Modifier.size(17.dp)) }
                                 }
@@ -4662,13 +4584,6 @@ private fun ChatPage(
             }
         }
     }
-    if (showPetNameDialog) HyperCatDialog(
-        onDismissRequest = { showPetNameDialog = false },
-        title = { Text("编辑虚拟形象资料") },
-        text = { OutlinedTextField(value = avatarNameDraft, onValueChange = { avatarNameDraft = it.take(16) }, singleLine = true, label = { Text("虚拟形象名称") }) },
-        confirmButton = { HyperCatTextButton(onClick = { onAvatarNameChange(avatarNameDraft); showPetNameDialog = false }) { Text("保存") } },
-        dismissButton = { HyperCatTextButton(onClick = { showPetNameDialog = false }) { Text("取消") } }
-    )
     if (showRemember) HyperCatDialog(
         onDismissRequest = { showRemember = false },
         title = { Text("Agent 长期记忆") },
