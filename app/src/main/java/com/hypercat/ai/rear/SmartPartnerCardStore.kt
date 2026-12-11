@@ -1,15 +1,10 @@
 package com.hypercat.ai.rear
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.hardware.display.DisplayManager
-import android.view.Display
-import android.os.Build
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
@@ -35,16 +30,6 @@ data class SmartPartnerCard(
 enum class CardSource { IMPORTED, GENERATED, XIAOMI_MAML, XIAOMI_AI }
 enum class CardKind { AI_APPLICATION, SMART_PARTNER, XIAOMI_MAML }
 
-data class CardCapability(
-    val rootAvailable: Boolean,
-    val shizukuInstalled: Boolean,
-    val shizukuBinderAvailable: Boolean,
-    val shizukuPermissionGranted: Boolean,
-    val rearDisplayDetected: Boolean,
-    val deviceSupported: Boolean,
-    val notes: List<String>
-)
-
 data class CardDraft(
     val name: String,
     val description: String,
@@ -52,58 +37,6 @@ data class CardDraft(
     val kind: CardKind = CardKind.SMART_PARTNER,
     val capabilities: Set<String> = emptySet()
 )
-
-/** Conservative checks for device family and privilege tooling; no commands are run here. */
-object RearCardCapabilityProbe {
-    private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
-
-    fun inspect(context: Context): CardCapability {
-        val notes = mutableListOf<String>()
-        val manufacturer = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
-        val model = Build.MODEL.lowercase()
-        val deviceCode = (Build.DEVICE + " " + Build.PRODUCT).lowercase()
-        val supported = manufacturer && (model.contains("17 pro") || model.contains("17pro") || deviceCode.contains("25098pn5ac"))
-        if (!supported) notes += "当前设备未确认为小米 17 Pro / 17 Pro Max，背屏部署需进一步验证。"
-
-        val shizukuInstalled = runCatching {
-            context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
-            true
-        }.getOrDefault(false)
-        val shizukuBinder = if (shizukuInstalled) runCatching {
-            val clazz = Class.forName("rikka.shizuku.Shizuku")
-            clazz.getMethod("pingBinder").invoke(null) as? Boolean ?: false
-        }.getOrDefault(false) else false
-        val shizukuGranted = if (shizukuBinder) runCatching {
-            val clazz = Class.forName("rikka.shizuku.Shizuku")
-            clazz.getMethod("checkSelfPermission").invoke(null) as? Int == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false) else false
-        if (!shizukuInstalled) notes += "未安装 Shizuku。"
-        else if (!shizukuBinder) notes += "Shizuku 已安装，但服务尚未连接。"
-        else if (!shizukuGranted) notes += "Shizuku 服务已连接，但 HyperCat 尚未获得授权。"
-
-        // Do not invoke su during passive inspection: that could unexpectedly show a
-        // superuser authorization prompt. Root is tested only after the user taps Detect.
-        val rootAvailable = false
-        notes += "Root 尚未主动检测；点击“检测 Root 授权”后才会请求 su。"
-
-        // Xiaomi exposes the 17 Pro rear panel as a non-default logical display.
-        // Match its 904x572-class mode while avoiding the main display.
-        val rearDetected = runCatching {
-            val manager = context.getSystemService(DisplayManager::class.java)
-            manager.displays.any { display ->
-                if (display.displayId == Display.DEFAULT_DISPLAY) false else {
-                    val mode = display.mode
-                    val short = minOf(mode.physicalWidth, mode.physicalHeight)
-                    val long = maxOf(mode.physicalWidth, mode.physicalHeight)
-                    short in 500..700 && long in 800..1100
-                }
-            }
-        }.getOrDefault(false)
-        if (!rearDetected) notes += "尚未检测到 904×572 级别的独立背屏显示器。"
-        notes += "背屏 AI 卡片和智能伙伴的系统注册接口仍需在本机 HyperOS 版本上验证。"
-        return CardCapability(rootAvailable, shizukuInstalled, shizukuBinder, shizukuGranted, rearDetected, supported, notes)
-    }
-}
 
 /**
  * Imports HyperCat interchange bundles into app-private storage.
@@ -207,25 +140,6 @@ class SmartPartnerCardStore(private val context: Context) {
         File(dir, "card.json").writeText(sidecar.toString(2))
         SmartPartnerCard(id, name, 1, description, entry, CardSource.XIAOMI_MAML, CardKind.XIAOMI_MAML, dir)
     }.getOrNull()
-
-    /** Runs only after an explicit user tap; may trigger the installed su manager's consent UI. */
-    fun requestRootAuthorization(): Boolean = runCatching {
-        val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
-        val output = StringBuilder()
-        val reader = Thread {
-            process.inputStream.bufferedReader().useLines { lines ->
-                lines.forEach { line -> synchronized(output) { if (output.length < 4096) output.append(line).append('\n') } }
-            }
-        }.apply { isDaemon = true; start() }
-        val finished = process.waitFor(30, TimeUnit.SECONDS)
-        if (!finished) {
-            process.destroyForcibly()
-            reader.join(1_000)
-            return@runCatching false
-        }
-        reader.join(1_000)
-        process.exitValue() == 0 && synchronized(output) { output.contains("uid=0") }
-    }.getOrDefault(false)
 
     /** Deletes only HyperCat's private local copy; never removes a system-installed card. */
     fun deleteLocalCard(id: String): Boolean {
