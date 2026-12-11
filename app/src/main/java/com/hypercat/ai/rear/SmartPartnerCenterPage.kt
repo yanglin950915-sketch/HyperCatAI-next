@@ -294,8 +294,8 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                                                                 card.packageDir, result.getOrThrow(), PartnerAssetKind.GENERATED_MOTION, motionPrompt
                                                             )
                                                             mediaAssets = assetStore.list(card.packageDir)
-                                                            selectedMediaAsset = saved
-                                                            mediaStatus = "动态视频已生成并保存。"
+                                                            selectedMediaAsset = imageAsset
+                                                            mediaStatus = "动态视频已生成并保存；静态形象仍保持选中。"
                                                         } catch (error: Exception) {
                                                             mediaStatus = "动态视频生成失败：" + (error.message ?: "请检查 API Key、网络和服务商额度")
                                                         } finally { mediaBusy = false }
