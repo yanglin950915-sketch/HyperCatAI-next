@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main]
+    branches: [main, feat/hyperos-rear-ai-cards-native-ui-no-avatar]
   pull_request:
     branches: [main]
 permissions:
