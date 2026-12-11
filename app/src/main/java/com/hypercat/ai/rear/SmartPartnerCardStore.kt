@@ -154,8 +154,15 @@ class SmartPartnerCardStore(private val context: Context) {
                     zip.closeEntry()
                 }
             }
-            val card = readCard(staging, CardSource.IMPORTED) ?: readMamlCard(staging)
-                ?: error("文件不是受支持的 HyperCat 或 Xiaomi MAML 卡片包")
+            val card = when (RearCardPackageAdapters.detect(staging)) {
+                RearCardPackageFormat.HYPERCAT_INTERCHANGE ->
+                    readCard(staging, CardSource.IMPORTED) ?: error("HyperCat 卡片包校验失败")
+                RearCardPackageFormat.XIAOMI_MAML_LEGACY ->
+                    readCard(staging, CardSource.IMPORTED) ?: readMamlCard(staging)
+                        ?: error("旧版 Xiaomi MAML 卡片包校验失败")
+                RearCardPackageFormat.UNKNOWN ->
+                    error("无法识别卡片包格式；小米新 AI 应用卡和 Miclaw Agent ZIP 暂不按未知格式导入")
+            }
             val destination = File(root, card.id)
             require(!destination.exists()) { "卡片 ID 已存在，请修改卡片 ID 后重新导入" }
             check(staging.renameTo(destination)) { "无法保存卡片" }
