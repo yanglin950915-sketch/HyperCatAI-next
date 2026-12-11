@@ -305,7 +305,7 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("第一阶段 · 静态形象", style = MaterialTheme.typography.titleMedium)
-                    Text("可先导入一张参考图，也可以直接根据文字生成。静态形象确认后，再进入第二阶段生成动作视频。", style = MaterialTheme.typography.bodySmall)
+                    Text("先导入或选择一张参考图片，再根据提示词生成新的静态形象。静态形象确认后，再进入第二阶段生成动作视频。", style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
                         enabled = !mediaBusy,
                         onClick = { sourceImageLauncher.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
@@ -319,15 +319,18 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                         minLines = 3
                     )
                     Button(
-                        enabled = !mediaBusy && artworkPrompt.isNotBlank(),
+                        enabled = !mediaBusy && artworkPrompt.isNotBlank() &&
+                            selectedMediaAsset?.kind != PartnerAssetKind.GENERATED_MOTION &&
+                            selectedMediaAsset != null,
                         onClick = {
                             mediaBusy = true
                             mediaStatus = "正在提交静态形象生成任务…"
                             scope.launch {
                                 try {
                                     val reference = selectedMediaAsset
-                                        ?.takeIf { it.kind == PartnerAssetKind.SOURCE_IMAGE }
+                                        ?.takeIf { it.kind != PartnerAssetKind.GENERATED_MOTION }
                                         ?.let { File(card.packageDir, it.relativePath) }
+                                        ?: error("请先导入或选择一张参考图片")
                                     val result = runwayProvider.generate(
                                         ArtworkGenerationRequest(artworkPrompt.trim(), referenceImage = reference, aspectRatio = "1080:1440")
                                     )
