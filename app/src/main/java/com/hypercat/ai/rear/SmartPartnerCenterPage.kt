@@ -531,8 +531,23 @@ fun SmartPartnerCenterPage(modifier: Modifier = Modifier, onGenerateCard: suspen
                             description = card.description
                             editInstruction = ""
                             showAiAppDialog = true
-                        } else {
-                            importStatus = "智能伙伴资料可在重新编辑伙伴向导中修改；当前版本暂不提供二次编辑入口。"
+                        } else if (card.kind == CardKind.SMART_PARTNER) {
+                            mediaCard = card
+                            mediaAssets = assetStore.list(card.packageDir)
+                            selectedMediaAsset = mediaAssets.lastOrNull { it.kind == PartnerAssetKind.GENERATED_IMAGE }
+                                ?: mediaAssets.lastOrNull { it.kind == PartnerAssetKind.SOURCE_IMAGE }
+                            val profile = runCatching {
+                                val file = File(card.packageDir, "smart-partner-profile.json")
+                                if (file.isFile && file.length() <= 32_768) org.json.JSONObject(file.readText()) else org.json.JSONObject()
+                            }.getOrDefault(org.json.JSONObject())
+                            nicknameDraft = profile.optString("nickname", card.name)
+                            addressDraft = profile.optString("userAddress", "")
+                            personaDraft = profile.optString("persona", "性格亲切、活泼，善于自然交流。")
+                            voiceDraft = profile.optString("voiceId", "default")
+                            description = card.description
+                            wizardStep = 0
+                            mediaStatus = "正在编辑已有伙伴，可以重新生成形象或动作，也可以直接进入资料步骤。"
+                            showPartnerWizard = true
                         }
                     }) { Text("编辑") }
                     TextButton(onClick = {
