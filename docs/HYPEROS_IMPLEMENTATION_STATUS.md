@@ -2,14 +2,16 @@
 
 Branch: `feat/hyperos-rear-ai-cards-native-ui-no-avatar`
 
-Target app version: `0.9.211`
+Target app version: `0.9.212`
 
 ## Implemented in source
 
 - Added a Smart Partner workbench entry to the personal-space drawer.
 - Added a HyperCat card interchange package with a manifest, HTML entry, app-private storage, bundle import, and generated-card persistence.
 - Added ZIP import limits and path traversal checks.
-- Added a conservative generated HTML sanitizer that removes script-capable and remote-resource elements/attributes. Generated cards currently have a static UI; no Agent bridge is exposed to the HTML runtime yet.
+- Added a conservative generated HTML sanitizer with a restrictive offline Content Security Policy; scripts, active navigation, remote resources, and CSS resource loads are blocked.
+- Added an isolated WebView preview for generated cards with JavaScript, file/content access, and network access disabled.
+- Added deletion of HyperCat's private local card copy; it never removes a card installed in Xiaomi system UI. Imported MAML is not rendered in the preview.
 - Connected the card-generation workflow to the currently configured inference model. The model is instructed to produce a self-contained 904x572-oriented HTML page.
 - Added Root authorization probing only after an explicit user tap.
 - Added Shizuku API/provider and permission request controls.
