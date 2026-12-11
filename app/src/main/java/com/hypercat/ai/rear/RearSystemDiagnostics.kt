@@ -96,7 +96,7 @@ object RearSystemDiagnostics {
                 }.toMap()
                 buildString {
                     order.forEach { id ->
-                        append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
+                        append("\n\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\n")
                         val section = byId[id]
                         append(section?.substringAfter("===== ${id} =====")?.trimStart()
                             ?: "诊断服务未返回该项目；请检查 UserService 输出。")
@@ -106,7 +106,7 @@ object RearSystemDiagnostics {
         }
         val report = StringBuilder()
         for (id in order) {
-            report.append("\\n\\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\\n")
+            report.append("\n\n===== ").append(labels[id] ?: id).append(" [").append(id).append("] =====\n")
             val section = runCatching { run(context, backend, id) }
                 .getOrElse { "探测失败：${it.message ?: it.javaClass.simpleName}" }
             report.append(section.take(48_000))
