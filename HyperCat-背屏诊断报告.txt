@@ -1,0 +1,1414 @@
+HyperCat AI 背屏系统诊断报告
+生成时间：2026-12-11 21:28:57
+设备：Xiaomi 25098PN5AC
+系统：17 / API 37
+诊断后端：SHIZUKU
+
+
+
+===== HyperOS 与设备属性 [miui_properties] =====
+V816
+OS4.0.10.0.XBLCNXM
+25098PN5AC
+pandora
+
+
+===== 相关系统包 [system_packages] =====
+探测失败：Shizuku UserService 已断开
+
+===== 关键系统包详情 [target_package_details] =====
+===== PACKAGE: com.xiaomi.subscreencenter =====
+package:/product/app/subscreencenter/subscreencenter.apk
+Activity Resolver Table:
+        551490b com.xiaomi.subscreencenter/.pin.PinReceiveActivity filter 15fa3e8
+        551490b com.xiaomi.subscreencenter/.pin.PinReceiveActivity filter 15fa3e8
+        551490b com.xiaomi.subscreencenter/.pin.PinReceiveActivity filter 15fa3e8
+        551490b com.xiaomi.subscreencenter/.pin.PinReceiveActivity filter 15fa3e8
+        719aa01 com.xiaomi.subscreencenter/.SubScreenLauncher filter 57fe0a6
+        23fea85 com.xiaomi.subscreencenter/.settings.AppCardListActivity filter 68990da
+        551490b com.xiaomi.subscreencenter/.pin.PinReceiveActivity filter 15fa3e8
+Receiver Resolver Table:
+        475e53d com.xiaomi.subscreencenter/androidx.profileinstaller.ProfileInstallReceiver filter 1810800
+      com.xiaomi.mihomemanager.resetAppDataOrSetting:
+        4496ae7 com.xiaomi.subscreencenter/.settings.RestoreByMiShowReceiver filter 77f1694
+          Action: "com.xiaomi.mihomemanager.resetAppDataOrSetting"
+        475e53d com.xiaomi.subscreencenter/androidx.profileinstaller.ProfileInstallReceiver filter c396132
+        475e53d com.xiaomi.subscreencenter/androidx.profileinstaller.ProfileInstallReceiver filter eb7ce83
+        475e53d com.xiaomi.subscreencenter/androidx.profileinstaller.ProfileInstallReceiver filter 4609839
+Service Resolver Table:
+        cb7d718 com.xiaomi.subscreencenter/.gesture.TouchInteractionService filter 2601571 permission android.permission.STATUS_BAR_SERVICE
+        cdf4cc4 com.xiaomi.subscreencenter/androidx.appfunctions.service.PlatformAppFunctionService filter 80f97ad permission android.permission.BIND_APP_FUNCTION_SERVICE
+        ba87ae2 com.xiaomi.subscreencenter/androidx.appfunctions.service.ExtensionAppFunctionService filter 8f95e73 permission android.permission.BIND_APP_FUNCTION_SERVICE
+      com.xiaomi.subscreencenter.service.SubScreenService:
+        257e48a com.xiaomi.subscreencenter/.service.SubScreenService filter 3ca8afb permission com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE
+          Action: "com.xiaomi.subscreencenter.service.SubScreenService"
+        fd7bf56 com.xiaomi.subscreencenter/.smartassistant.SmartAssistantNotificationListenerService filter dacdbd7 permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+Provider Resolver Table:
+      com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG:
+        2eea42c com.xiaomi.subscreencenter/com.miui.bugreport.logprovider.DumpLogProvider filter ba97ef5
+          Action: "com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG"
+        985e7e com.xiaomi.subscreencenter/.settings.SettingsSearchProvider filter 11ecfdf
+  Permission [com.xiaomi.subscreencenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (57bf02):
+    sourcePackage=com.xiaomi.subscreencenter
+    perm=PermissionInfo{f1b2013 com.xiaomi.subscreencenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+  Permission [com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE] (404a250):
+    sourcePackage=com.xiaomi.subscreencenter
+    perm=PermissionInfo{94dac49 com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE}
+  com.xiaomi.subscreencenter/com.miui.bugreport.logprovider.DumpLogProvider:
+    Provider{2eea42c com.xiaomi.subscreencenter/com.miui.bugreport.logprovider.DumpLogProvider}
+  com.xiaomi.subscreencenter/.settings.SettingsSearchProvider:
+    Provider{985e7e com.xiaomi.subscreencenter/.settings.SettingsSearchProvider}
+  com.xiaomi.subscreencenter/.settings.SubScreenAppProvider:
+    Provider{a06c94e com.xiaomi.subscreencenter/.settings.SubScreenAppProvider}
+  com.xiaomi.subscreencenter/androidx.startup.InitializationProvider:
+    Provider{68daa6f com.xiaomi.subscreencenter/androidx.startup.InitializationProvider}
+  [com.xiaomi.subscreencenter.settings.SubScreenAppProvider]:
+    Provider{a06c94e com.xiaomi.subscreencenter/.settings.SubScreenAppProvider}
+      applicationInfo=ApplicationInfo{519937c com.xiaomi.subscreencenter}
+  [com.xiaomi.subscreencenter.androidx-startup]:
+    Provider{68daa6f com.xiaomi.subscreencenter/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{4bbc405 com.xiaomi.subscreencenter}
+  [com.xiaomi.subscreencenter.provider.bugreport]:
+    Provider{2eea42c com.xiaomi.subscreencenter/com.miui.bugreport.logprovider.DumpLogProvider}
+      applicationInfo=ApplicationInfo{a8a2c5a com.xiaomi.subscreencenter}
+  [com.xiaomi.subscreencenter.settings.SettingsSearchProvider]:
+    Provider{985e7e com.xiaomi.subscreencenter/.settings.SettingsSearchProvider}
+      applicationInfo=ApplicationInfo{df47e8b com.xiaomi.subscreencenter}
+  [com.xiaomi.subscreencenter]
+  Package [com.xiaomi.subscreencenter] (a2a6b68):
+    pkg=Package{b399b81 com.xiaomi.subscreencenter}
+    codePath=/product/app/subscreencenter
+    versionCode=426110614 minSdk=35 targetSdk=37
+    versionName=RELEASE-1.0.2611061453
+    declared permissions:
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE: prot=signature
+      com.xiaomi.subscreencenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.REAL_GET_TASKS
+      android.permission.POST_NOTIFICATIONS
+      android.permission.START_TASKS_FROM_RECENTS
+      android.permission.MONITOR_INPUT
+      com.miui.securitycenter.permission.ACCESS_SECURITY_CENTER_PROVIDER
+      com.xiaomi.mihomemanager.permission.receiveBroadcast
+      android.permission.INTERNAL_SYSTEM_WINDOW
+      android.permission.START_ANY_ACTIVITY
+      android.permission.MANAGE_ACTIVITY_TASKS
+      android.permission.DEVICE_POWER
+      com.xiaomi.subscreencenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      android.permission.REMOVE_TASKS
+      android.permission.UPDATE_DEVICE_STATS
+      android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS
+      android.permission.USE_EXACT_ALARM
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.BIND_APPWIDGET
+      android.permission.WRITE_SECURE_SETTINGS
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      android.permission.STATUS_BAR_SERVICE
+      android.permission.SYSTEM_APPLICATION_OVERLAY
+      android.permission.MANAGE_USERS
+      android.permission.USER_ACTIVITY
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      com.miui.securitycenter.permission.WIDGET_PROVIDER
+      com.xiaomi.xms.auth.permission.BIND_AUTH_SERVICE
+      com.miui.calendar.permission.READ_CALENDAR
+      android.permission.SCHEDULE_EXACT_ALARM
+      android.permission.MANAGE_NOTIFICATION_LISTENERS
+      com.xiaomi.permission.ACCESS_AON_INTERNAL
+      android.permission.VIBRATE
+      android.permission.ACCESS_WIFI_STATE
+      android.permission.STATUS_BAR
+      android.permission.QUERY_ALL_PACKAGES
+      android.permission.WAKE_LOCK
+      android.permission.INJECT_EVENTS
+    install permissions:
+      android.permission.REAL_GET_TASKS: granted=true
+      android.permission.START_TASKS_FROM_RECENTS: granted=true
+      android.permission.MONITOR_INPUT: granted=true
+      com.miui.securitycenter.permission.ACCESS_SECURITY_CENTER_PROVIDER: granted=true
+      com.xiaomi.mihomemanager.permission.receiveBroadcast: granted=true
+      android.permission.INTERNAL_SYSTEM_WINDOW: granted=true
+      android.permission.START_ANY_ACTIVITY: granted=true
+      android.permission.MANAGE_ACTIVITY_TASKS: granted=true
+      android.permission.DEVICE_POWER: granted=true
+      com.xiaomi.subscreencenter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.REMOVE_TASKS: granted=true
+      android.permission.UPDATE_DEVICE_STATS: granted=true
+      android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE: granted=true
+      android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS: granted=true
+      android.permission.USE_EXACT_ALARM: granted=true
+      android.permission.INTERACT_ACROSS_USERS_FULL: granted=true
+      android.permission.BIND_APPWIDGET: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE: granted=true
+      android.permission.STATUS_BAR_SERVICE: granted=true
+      android.permission.SYSTEM_APPLICATION_OVERLAY: granted=true
+      android.permission.MANAGE_USERS: granted=true
+      android.permission.USER_ACTIVITY: granted=true
+      com.miui.bugreport.permission.DUMP_CACHED_LOG: granted=true
+      com.miui.securitycenter.permission.WIDGET_PROVIDER: granted=true
+      com.xiaomi.xms.auth.permission.BIND_AUTH_SERVICE: granted=true
+      com.miui.calendar.permission.READ_CALENDAR: granted=true
+      android.permission.SCHEDULE_EXACT_ALARM: granted=true
+      android.permission.MANAGE_NOTIFICATION_LISTENERS: granted=true
+      com.xiaomi.permission.ACCESS_AON_INTERNAL: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      android.permission.STATUS_BAR: granted=true
+      android.permission.QUERY_ALL_PACKAGES: granted=true
+      android.permission.WAKE_LOCK: granted=true
+      android.permission.INJECT_EVENTS: granted=true
+      dataDir=/data/user/0/com.xiaomi.subscreencenter
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        com.xiaomi.subscreencenter.pin.PinReceiveActivity
+        com.xiaomi.subscreencenter.settings.ServiceAssistantSetting
+        com.xiaomi.subscreencenter.settings.SubScreenNotificationSetting
+    [com.miui.personalassistant, com.android.thememanager, com.mipay.wallet, com.miui.packageinstaller, com.hypercat.ai, com.miui.voiceassist, com.android.providers.downloads.ui]
+    [com.coolapk.market, com.miui.securitycenter, com.android.updater, com.android.fileexplorer, com.xiaomi.smarthome, com.xunlei.downloadprovider, moe.shizuku.privileged.api, com.android.incallui, com.google.android.documentsui, com.tmri.app.main, com.android.contacts, com.android.calendar, com.android.phone, com.milink.service, cn.wps.moffice_eng, com.android.intentresolver, com.hypercat.ai, com.miui.voicetrigger, com.xiaomi.bestphotos, com.xiaomi.phone, com.android.providers.downloads, com.miui.huanji]
+    {com.ss.android.ugc.aweme=3, com.milink.service=3, com.android.email=3, com.miui.aod=3, com.eg.android.AlipayGphone=3, com.miui.voicetrigger=3, cn.com.spdb.mobilebank.per=3, com.xiaomi.phone=3, com.miui.securitycore=1, com.tencent.mobileqq=3, com.tencent.androidqqmail=3, com.android.phone=3, com.miui.packageinstaller=1, com.phoenix.read=3, com.miui.huanji=3, com.hypercat.ai=1, com.android.browser=1, org.lsposed.manager=3, com.xiaomi.account=3, moe.shizuku.privileged.api=3, com.cmbchina.ccd.pluto.cmbActivity=3, com.miui.voiceassist=3, com.miui.passwords=3, bin.mt.plus=3, com.xiaomi.smarthome=3, com.android.vending=3, com.quark.browser=3, com.miui.personalassistant=3, com.baidu.carlife.xiaomi=3, com.ftsafe.otp.activity=1, com.xiaomi.bestphotos=1, com.dragon.read=1, cmb.pb=3, com.android.camera=1, com.android.photopicker=1, com.openai.chatgpt=1, com.android.vpndialogs=3, com.huawei.welink=3, com.miui.cloudservice=3, com.retroarch=3, com.miui.yellowpage=3, com.larus.nova=1}
+    [com.phoenix.read, tv.danmaku.bili, com.xiaomi.subscreencenter, com.coolapk.market, com.openai.chatgpt, com.dragon.read, com.miui.home, com.xunlei.downloadprovider, com.android.browser, com.hypercat.ai, com.tencent.mm, com.larus.nova, com.android.thememanager, com.ss.android.ugc.aweme, com.autonavi.minimap, com.miui.cloudbackup, com.jingdong.app.mall, com.huawei.works, com.android.settings, com.android.incallui, com.miui.carlink, dev.idroid.panel, com.taobao.taobao, com.xiaomi.market, com.miui.gallery, com.android.deskclock, mark.via, top.zainzh.rearscreen, com.xiaomi.smarthome, cn.longmaster.pengpeng, com.quark.browser, com.miui.securitycenter, com.android.updater, com.huawei.welink, com.cmbchina.ccd.pluto.cmbActivity, com.sankuai.meituan, com.eg.android.AlipayGphone, me.weishu.kernelsu, com.android.camera, com.android.fileexplorer, com.android.providers.downloads.ui, com.tgwgroup.MiRearScreenSwitchers, com.miui.packageinstaller, org.lsposed.manager, com.follow.clash, com.greenpoint.android.mc10086.activity, com.miui.weather2, com.ftsafe.otp.activity, com.sevtinge.hyperceiler, com.jczy.cyclone, com.miui.voiceassist, com.android.permissioncontroller, com.mipay.wallet, com.mi.health, li.songe.gkd, com.android.vending, com.retroarch, com.android.email, com.xiaomi.shop, com.tmri.app.main, moe.shizuku.privileged.api, com.android.mms, cmb.pb, com.milink.service, com.netease.cloudmusic, com.miui.mediaeditor, cn.com.spdb.mobilebank.per, com.miui.cloudservice, bin.mt.plus, com.android.calendar, com.miui.personalassistant, com.miui.aod, com.tencent.mobileqq, com.google.android.gms, com.xunmeng.pinduoduo, com.google.android.documentsui, com.xiaomi.account, com.baidu.carlife.xiaomi, com.miui.mishare.connectivity, com.tencent.androidqqmail, com.xiaomi.phone, com.miui.voicetrigger, com.xiaomi.finddevice, miui.systemui.plugin, com.baidu.carlife, com.miui.passwords, com.android.contacts, com.sohu.inputmethod.sogou.xiaomi, com.xingin.xhs, com.miui.securitycore, com.xiaomi.bestphotos, com.mi17pro.onekey, com.android.systemui, com.android.phone, com.xiaomi.aicr, com.android.intentresolver, cn.fitdays.fitdays, com.miui.newmidrive, com.miui.screenshot, com.android.photopicker]
+    AppLaunchData[size=98, allApps=[com.miui.home:-1:976, com.android.settings:8:125, com.tencent.mm:8:105, tv.danmaku.bili:8:84, com.coolapk.market:4:69, com.miui.securitycenter:4:61, com.android.permissioncontroller:8:57, com.phoenix.read:8:47, com.openai.chatgpt:8:33, com.android.browser:8:32, com.larus.nova:8:27, com.tgwgroup.MiRearScreenSwitchers:8:25, com.xiaomi.subscreencenter:8:25, com.miui.gallery:-1:25, com.xiaomi.market:8:22, com.android.updater:4:21, com.huawei.works:8:21, com.android.deskclock:8:20, com.follow.clash:8:19, com.ss.android.ugc.aweme:8:18, com.android.thememanager:8:17, com.xiaomi.smarthome:4:16, com.android.fileexplorer:4:16, me.weishu.kernelsu:8:16, com.xunlei.downloadprovider:4:15, com.eg.android.AlipayGphone:8:15, moe.shizuku.privileged.api:4:14, mark.via:8:14, com.miui.packageinstaller:8:13, com.miui.weather2:-1:12, com.android.mms:8:12, com.taobao.taobao:8:11, com.quark.browser:8:11, cn.longmaster.pengpeng:8:10, com.android.incallui:4:9, li.songe.gkd:8:9, com.miui.carlink:8:8, com.mipay.wallet:8:8, com.miui.cloudbackup:8:8, com.sevtinge.hyperceiler:8:7, com.miui.cloudservice:8:7, com.sankuai.meituan:8:7, com.xiaomi.account:8:7, com.android.camera:8:7, com.huawei.welink:8:7, com.tmri.app.main:4:6, com.android.systemui:8:6, com.google.android.documentsui:4:6, com.android.contacts:4:5, com.miui.aod:8:5, com.cmbchina.ccd.pluto.cmbActivity:8:4, com.dragon.read:8:4, com.greenpoint.android.mc10086.activity:8:4, com.miui.voiceassist:8:4, com.baidu.carlife.xiaomi:8:4, com.android.email:8:4, com.ftsafe.otp.activity:8:4, com.milink.service:4:3, com.xunmeng.pinduoduo:8:3, com.xingin.xhs:8:3, cmb.pb:8:3, com.android.calendar:4:3, com.miui.securitycore:8:3, com.android.phone:4:3, com.mi.health:8:3, com.autonavi.minimap:8:3, bin.mt.plus:8:3, cn.com.spdb.mobilebank.per:8:3, com.google.android.gms:8:3, com.tencent.androidqqmail:8:2, moe.ouom.neriplayer:8:2, org.lsposed.manager:8:2, com.jczy.cyclone:8:2, com.miui.voicetrigger:4:2, com.xiaomi.bestphotos:4:2, com.jingdong.app.mall:8:2, com.xiaomi.phone:4:2, com.android.intentresolver:4:2, com.netease.cloudmusic:8:2, com.hypercat.ai:4:2, cn.wps.moffice_eng:4:2, com.android.providers.downloads.ui:8:2, com.android.photopicker:8:2, com.miui.securitymanager:8:1, com.tencent.mobileqq:8:1, com.miui.huanji:4:1, miui.systemui.plugin:9:1, com.android.vpndialogs:8:1, cn.fitdays.fitdays:8:1, com.miui.mishare.connectivity:8:1, com.baidu.carlife:8:1, com.miui.passwords:8:1, com.xiaomi.misettings:8:1, com.sohu.inputmethod.sogou.xiaomi:8:1, com.xiaomi.shop:8:1, com.android.providers.downloads:4:1, com.android.htmlviewer:8:1, com.miui.yellowpage:8:1]]
+    2026-12-11 17:10:14 pkg=com.xiaomi.misettings status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:14 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:14 pkg=com.xiaomi.bestphotos status=Compile result=10 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:14 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:14 pkg=com.android.permissioncontroller status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:13 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:12 pkg=com.miui.securitycenter status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:11 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:06 pkg=com.xiaomi.subscreencenter status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=29.78 lastCompile=1970-01-01 08:00:00 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:06 pkg=com.miui.screenshot status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=29.78 lastCompile=1970-01-01 08:00:00 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-10 19:08:27 pkg=com.xiaomi.market status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=35.12 lastCompile=2026-12-10 19:08:25 sinceLastCompile=11h31m11s deviceWorkingState { audio=false downloading=false dexopting=false}
+  [1/415] com.xiaomi.aiservice | SKIPPED | verify arm64-v8a
+  [4/415] com.xiaomi.aiasst.vision | SKIPPED | verify arm64-v8a
+  [5/415] com.xiaomi.account | SKIPPED | verify arm64-v8a
+  [6/415] com.miui.core | SKIPPED | verify arm64-v8a
+  [7/415] com.miui.mishare.connectivity | SKIPPED | verify arm64-v8a
+  [9/415] com.xiaomi.finddevice | SKIPPED | verify arm64-v8a
+  [10/415] com.xiaomi.scanner | SKIPPED | verify arm64-v8a
+  [11/415] com.miui.passwords | SKIPPED | verify arm64-v8a
+  [14/415] com.xiaomi.misettings | PERFORMED | verify arm64-v8a wall=1070ms cpu=20ms 0B->9.7MB
+  [15/415] com.xiaomi.aicr | PERFORMED | verify arm64-v8a wall=2305ms cpu=10ms 0B->1.0MB
+  [16/415] com.xiaomi.smarthome | SKIPPED | verify arm64-v8a
+  [17/415] com.xiaomi.mi_connect_service | SKIPPED | verify arm64-v8a
+  [18/415] com.miui.phrase | SKIPPED | verify arm64-v8a
+  [23/415] com.miui.micloudsync | SKIPPED | verify arm64-v8a
+  [24/415] com.miui.yellowpage | SKIPPED | verify arm64-v8a
+  [25/415] com.xiaomi.mirror | SKIPPED | verify arm64-v8a
+  [26/415] com.miui.notes | PERFORMED | verify arm64-v8a wall=1898ms cpu=10ms 0B->906.1KB
+  [29/415] com.xiaomi.ab | SKIPPED | verify arm64-v8a
+  [30/415] com.miui.cloudservice | SKIPPED | verify arm64-v8a
+  [33/415] com.miui.securitycore | SKIPPED | verify arm64-v8a
+  [35/415] com.miui.guardprovider | SKIPPED | verify arm64-v8a
+  [38/415] com.miui.hybrid | SKIPPED | verify arm64-v8a
+  [40/415] com.miui.wmsvc | SKIPPED | verify arm64-v8a
+  [42/415] com.xiaomi.simactivate.service | SKIPPED | verify arm64-v8a
+  [44/415] com.miui.misightservice | SKIPPED | verify arm64-v8a
+  [45/415] com.miui.securitymanager | SKIPPED | verify arm64-v8a
+  [46/415] com.xiaomi.registration | PERFORMED | verify arm64-v8a wall=395ms cpu=10ms 62.5KB->62.5KB
+  [47/415] com.miui.tsmclient | SKIPPED | verify arm64-v8a
+  [48/415] com.miui.systemAdSolution | SKIPPED | verify arm64-v8a
+  [51/415] com.miui.video | SKIPPED | verify arm64-v8a
+  [52/415] com.miui.notification | SKIPPED | verify arm64-v8a
+  [59/415] com.miui.aod | SKIPPED | verify arm64-v8a
+  [60/415] com.xiaomi.xmsf | PERFORMED | verify arm64-v8a wall=1057ms cpu=10ms 0B->11.4MB | verify arm64-v8a wall=458ms cpu=10ms 0B->1014.8KB | verify arm64-v8a wall=385ms cpu=10ms 0B->164.3KB | verify arm64-v8a wall=653ms 0B->4.5MB | verify arm64-v8a wall=448ms cpu=10ms 0B->1.3MB | verify arm64-v8a wall=781ms cpu=10ms 0B->3.0MB | verify arm64-v8a wall=584ms cpu=10ms 0B->216.3KB | verify arm64-v8a wall=327ms cpu=10ms 0B->87.7KB | verify arm64-v8a wall=347ms cpu=10ms 0B->70.9KB
+  [62/415] com.xiaomi.aon | SKIPPED | verify arm64-v8a
+  [63/415] com.miui.personalassistant | SKIPPED | verify arm64-v8a
+  [64/415] com.miui.greenguard | SKIPPED | verify arm64-v8a
+  [65/415] com.xiaomi.gnss.polaris | SKIPPED | verify arm64-v8a
+  [66/415] com.xiaomi.bsgamecenter | SKIPPED | verify arm64-v8a
+  [67/415] com.xiaomi.phone | PERFORMED | verify arm64-v8a wall=818ms cpu=10ms 11.6MB->7.9MB
+  [68/415] com.xiaomi.trustservice | SKIPPED | verify arm64-v8a
+  [69/415] com.miui.misound | SKIPPED | verify arm64-v8a
+  [71/415] com.miui.analytics | SKIPPED | verify arm64-v8a
+  [72/415] com.miui.powerkeeper | SKIPPED | verify arm64-v8a
+  [79/415] com.xiaomi.mibrain.speech | PERFORMED | verify arm64-v8a wall=1352ms cpu=10ms 18.5MB->17.7MB
+  [81/415] com.miui.powerinsight | SKIPPED | verify arm64-v8a
+  [82/415] com.xiaomi.metoknlp | SKIPPED | verify arm64-v8a
+  [85/415] com.xiaomi.xmsfkeeper | SKIPPED | verify arm64-v8a
+  [87/415] com.miui.cleanmaster | PERFORMED | verify arm64-v8a wall=742ms cpu=10ms 0B->8.6MB
+  [88/415] com.xiaomi.cameramind | SKIPPED | verify arm64-v8a
+  [89/415] com.xiaomi.bluetooth | SKIPPED | verify arm64-v8a
+  [90/415] com.xiaomi.joyose | PERFORMED | verify arm64-v8a wall=913ms 4.6MB->3.3MB
+  [91/415] com.xiaomi.barrage | SKIPPED | verify arm64-v8a
+  [93/415] com.xiaomi.devauth | SKIPPED | verify arm64-v8a
+  [94/415] com.xiaomi.minigame | SKIPPED | verify arm64-v8a
+  [100/415] com.xiaomi.hypercomm | PERFORMED | verify arm64-v8a wall=621ms cpu=10ms 4.7MB->3.7MB
+  [103/415] com.miui.miwallpaper | SKIPPED | verify arm64-v8a
+  [110/415] com.miui.virtualsim | SKIPPED | verify arm64-v8a
+  [111/415] com.miui.screenrecorder | PERFORMED | verify arm64-v8a wall=512ms cpu=10ms 0B->4.0MB
+  [114/415] com.xiaomi.aiasst.service | SKIPPED | verify arm64-v8a
+  [116/415] com.miui.securityadd | SKIPPED | verify arm64-v8a
+  [121/415] com.xiaomi.mis | SKIPPED | verify arm64-v8a
+  [122/415] com.miui.touchassistant | SKIPPED | verify arm64-v8a
+  [124/415] com.xiaomi.type | SKIPPED | verify arm64-v8a
+  [125/415] com.miui.screenshot | SKIPPED | verify arm64-v8a
+  [127/415] com.miui.accessibility | SKIPPED | verify arm64-v8a
+  [129/415] com.miui.securityinputmethod | SKIPPED | verify arm64-v8a
+  [135/415] com.xiaomi.shop | SKIPPED | verify arm64-v8a
+  [137/415] com.miui.thirdappassistant | PERFORMED | verify arm64-v8a wall=864ms cpu=10ms 6.1MB->6.1MB
+  [139/415] com.miui.mediaeditor | SKIPPED | verify arm64-v8a
+  [141/415] com.miui.voicetrigger | PERFORMED | verify arm64-v8a wall=1938ms cpu=10ms 23.8MB->18.9MB
+  [146/415] com.miui.compass | SKIPPED | verify arm64-v8a
+  [148/415] com.miui.huanji | SKIPPED | verify arm64-v8a
+  [149/415] com.miui.backup | SKIPPED | verify arm64-v8a
+  [151/415] com.miui.nextpay | SKIPPED | verify arm64-v8a
+  [155/415] com.xiaomi.macro | SKIPPED | verify arm64-v8a
+  [156/415] com.miui.voiceassistProxy | SKIPPED | verify arm64-v8a
+  [159/415] com.xiaomi.mico | SKIPPED | verify arm64-v8a
+  [160/415] com.xiaomi.bestphotos | PERFORMED | verify arm64-v8a wall=1656ms cpu=10ms 7.4MB->324.1KB
+  [172/415] com.miui.audiomonitor | PERFORMED | verify arm64-v8a wall=1954ms cpu=10ms 17.5MB->17.6MB
+  [176/415] com.miui.newmidrive | SKIPPED | verify arm64-v8a
+  [179/415] com.miui.extraphoto | PERFORMED | verify arm64-v8a wall=1422ms cpu=10ms 290.2KB->290.5KB
+  [181/415] com.miui.newhome | SKIPPED | verify arm64-v8a
+  [184/415] com.miui.contentcatcher | SKIPPED | verify arm64-v8a
+  [185/415] com.miui.vsimcore | SKIPPED | verify arm64-v8a
+  [186/415] com.xiaomi.vipaccount | SKIPPED | verify arm64-v8a
+  [187/415] com.xiaomi.carrierconfig | SKIPPED | verify arm64-v8a
+  [188/415] com.xiaomi.micloud.sdk | SKIPPED | verify arm64-v8a
+  [190/415] com.xiaomi.gamecenter.sdk.service | SKIPPED | verify arm64-v8a
+  [191/415] com.xiaomi.apn | SKIPPED | verify arm64-v8a
+  [193/415] com.miui.system | SKIPPED | verify arm64-v8a
+  [197/415] com.miuix.editor | SKIPPED | verify arm64-v8a
+  [203/415] com.xiaomi.ecc | SKIPPED | verify arm64-v8a
+  [207/415] com.xiaomi.continuity.sdkapp | SKIPPED | verify arm64-v8a
+  [210/415] com.miui.miwallpaper.snowmountain | SKIPPED | verify arm64-v8a
+  [211/415] com.miui.miwallpaper.moon | SKIPPED | verify arm64-v8a
+  [212/415] com.miui.miwallpaper.earth | SKIPPED | verify arm64-v8a
+  [216/415] com.miui.miwallpaper.saturn | SKIPPED | verify arm64-v8a
+  [219/415] com.miui.miwallpaper.mars | SKIPPED | verify arm64-v8a
+  [226/415] com.xiaomi.youpin | SKIPPED | verify arm64-v8a
+  [228/415] com.xiaomi.gamecenter | SKIPPED | verify arm64-v8a
+  [232/415] com.xiaomi.tinygame | SKIPPED | verify arm64-v8a
+  [255/415] com.miui.themestore | SKIPPED | verify arm64-v8a
+  [257/415] com.miui.calculator | SKIPPED | verify arm64-v8a
+===== PACKAGE: com.android.thememanager =====
+package:/data/app/~~EbzrQ0JavjtYS1mAJcuhxA==/com.android.thememanager-w1yV27vmCa2Rk724Us7PTQ==/base.apk
+Activity Resolver Table:
+          Authority: "com.miui.gallery.open": -1
+          Authority: "com.miui.gallery.open": -1
+          Authority: "com.miui.gallery.open": -1
+        1426175 com.android.thememanager/com.miui.keyguard.editor.settings.HistoryActivity filter 873550a
+      com.miui.theme.action.VIEW_HOME:
+          Action: "com.miui.theme.action.VIEW_HOME"
+          Authority: "com.miui.gallery.open": -1
+Receiver Resolver Table:
+      com.miui.aod.AOD_CHANGED:
+          Action: "com.miui.aod.AOD_CHANGED"
+      com.miui.miservice.action.SWITCH_UPDATE:
+          Action: "com.miui.miservice.action.SWITCH_UPDATE"
+      com.xiaomi.mipush.ERROR:
+          Action: "com.xiaomi.mipush.ERROR"
+      com.miui.nfc.action.PHONECASE_OFF:
+          Action: "com.miui.nfc.action.PHONECASE_OFF"
+          Action: "com.miui.nfc.action.PHONECASE_ON"
+        c4caf6b com.android.thememanager/com.xiaomi.push.service.receivers.NetworkStatusReceiver filter 1db7ac8
+      com.miui.nfc.action.PHONECASE_ON:
+          Action: "com.miui.nfc.action.PHONECASE_OFF"
+          Action: "com.miui.nfc.action.PHONECASE_ON"
+      com.miui.action.APP_REPLACED_ACTION_FOR_THEME:
+          Action: "com.miui.action.APP_REPLACED_ACTION_FOR_THEME"
+      com.miui.core.intent.ACTION_DUMP_CACHED_LOG:
+          Action: "com.miui.core.intent.ACTION_DUMP_CACHED_LOG"
+      com.xiaomi.bluetooth.action.POCKET_MUSICIAN_CONNECTION_STATE:
+          Action: "com.xiaomi.bluetooth.action.POCKET_MUSICIAN_CONNECTION_STATE"
+      com.xiaomi.micloudPush.REGISTRATION:
+          Action: "com.xiaomi.micloudPush.REGISTRATION"
+      com.xiaomi.push.PING_TIMER:
+        88c6761 com.android.thememanager/com.xiaomi.push.service.receivers.PingReceiver filter 14dc286
+          Action: "com.xiaomi.push.PING_TIMER"
+      com.xiaomi.mipush.RECEIVE_MESSAGE:
+          Action: "com.xiaomi.mipush.RECEIVE_MESSAGE"
+Service Resolver Table:
+      com.miui.service.THEMESERVICE:
+          Action: "com.miui.service.THEMESERVICE"
+        14bfd28 com.android.thememanager/.cloudbackup.ThemeCloudBackupService filter 96d2a41 permission com.xiaomi.permission.CLOUD_MANAGER
+        e70f072 com.android.thememanager/androidx.appfunctions.service.PlatformAppFunctionService filter 9854cc3 permission android.permission.BIND_APP_FUNCTION_SERVICE
+        cf74940 com.android.thememanager/androidx.appfunctions.service.ExtensionAppFunctionService filter 51be079 permission android.permission.BIND_APP_FUNCTION_SERVICE
+      com.miui.icon.IMiuiModIcon:
+          Action: "com.miui.icon.IMiuiModIcon"
+        14bfd28 com.android.thememanager/.cloudbackup.ThemeCloudBackupService filter 96d2a41 permission com.xiaomi.permission.CLOUD_MANAGER
+        bf4bc10 com.android.thememanager/.service.VideoWallpaperService filter ce12309 permission android.permission.BIND_WALLPAPER
+Provider Resolver Table:
+      com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG:
+        6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider filter 43888d3
+          Action: "com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG"
+  Permission [android.permission.SET_LOCK_WALLPAPER] (7837e98):
+    perm=PermissionInfo{51f66f1 android.permission.SET_LOCK_WALLPAPER}
+  com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider:
+    Provider{6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider}
+  [com.miui.maml.provider]:
+    Provider{6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider}
+  Package [com.android.thememanager] (a0fdbc2):
+    codePath=/data/app/~~EbzrQ0JavjtYS1mAJcuhxA==/com.android.thememanager-w1yV27vmCa2Rk724Us7PTQ==
+    versionCode=11622 minSdk=34 targetSdk=35
+    versionName=11.6.2.2
+    queriesPackages=[com.miui.fliphome, com.xiaomi.aiservice, com.xiaomi.aicr]
+      com.miui.system
+    installerPackageName=com.xiaomi.market
+    initiatingPackageName=com.xiaomi.market
+    declared permissions:
+      android.permission.SET_LOCK_WALLPAPER: prot=normal
+      com.miui.miwallpaper.permission.BROADCAST: prot=signature
+    requested permissions:
+      android.permission.REAL_GET_TASKS
+      android.permission.ACCESS_CACHE_FILESYSTEM
+      android.permission.DOWNLOAD_WITHOUT_NOTIFICATION
+      android.permission.WRITE_SETTINGS
+      android.permission.READ_WALLPAPER_INTERNAL
+      android.permission.SET_LOCK_WALLPAPER
+      android.permission.POST_NOTIFICATIONS
+      com.xiaomi.aiservice.permission.AI_ABILITY
+      android.permission.USE_CREDENTIALS
+      com.xiaomi.vip.permission.SERVICE
+      android.permission.ACCESS_LOCAL_NETWORK
+      com.xiaomi.xmsf.permission.PAYMENT
+      android.permission.NFC
+      android.permission.BIND_WALLPAPER
+      com.xiaomi.channel.GAME_SERVICE_PERMISSION
+      android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS
+      android.permission.FOREGROUND_SERVICE
+      android.permission.WRITE_SYNC_SETTINGS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.EXPAND_STATUS_BAR
+      android.permission.INTERNET
+      android.permission.REORDER_TASKS
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      com.miui.systemAdSolution.adSwitch.PROVIDER
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.WRITE_SECURE_SETTINGS
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      android.permission.SET_ACTIVITY_WATCHER
+      android.permission.AMBIENT_WALLPAPER
+      android.permission.CONTROL_DEVICE_STATE
+      android.permission.ACCESS_DOWNLOAD_MANAGER
+      android.permission.BROADCAST_STICKY
+      com.xiaomi.permission.CLOUD_MANAGER
+      android.permission.USE_BIOMETRIC_INTERNAL
+      android.permission.CONTROL_DISPLAY_BRIGHTNESS
+      android.permission.ACCESS_KEYGUARD_SECURE_STORAGE
+      android.permission.MANAGE_BIOMETRIC
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.SET_WALLPAPER_COMPONENT
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.CHANGE_CONFIGURATION
+      com.miui.powercenter.permission.POWER_COMMAND
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      android.permission.INTERACT_ACROSS_USERS
+      android.permission.SET_WALLPAPER
+      com.miui.securitycenter.permission.WIDGET_PROVIDER
+      android.permission.KILL_BACKGROUND_PROCESSES
+      android.permission.READ_SYNC_STATS
+      android.permission.REBOOT
+      com.miui.calendar.permission.READ_CALENDAR
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE
+      android.permission.SET_WALLPAPER_HINTS
+      android.permission.START_ACTIVITIES_FROM_BACKGROUND
+      com.xiaomi.permission.ACCESS_AON_INTERNAL
+      com.xiaomi.gallery.permission.CLOUD
+      com.miui.weather2.permission.WRITE_DB
+      android.permission.FORCE_STOP_PACKAGES
+      android.permission.VIBRATE
+      android.permission.ACCESS_WIFI_STATE
+      android.permission.READ_FRAME_BUFFER
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE
+      com.xiaomi.security.permission.ACCESS_XSOF
+      android.permission.WAKE_LOCK
+      com.miui.permission.RECEIVE_NFC_PHONECASE
+      android.permission.MEDIA_CONTENT_CONTROL
+    install permissions:
+      android.permission.REAL_GET_TASKS: granted=true
+      android.permission.ACCESS_CACHE_FILESYSTEM: granted=true
+      android.permission.DOWNLOAD_WITHOUT_NOTIFICATION: granted=true
+      android.permission.WRITE_SETTINGS: granted=true
+      android.permission.READ_WALLPAPER_INTERNAL: granted=true
+      android.permission.SET_LOCK_WALLPAPER: granted=true
+      com.xiaomi.aiservice.permission.AI_ABILITY: granted=true
+      android.permission.USE_CREDENTIALS: granted=true
+      android.permission.NFC: granted=true
+      android.permission.BIND_WALLPAPER: granted=true
+      android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.WRITE_SYNC_SETTINGS: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.EXPAND_STATUS_BAR: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.REORDER_TASKS: granted=true
+      com.miui.systemAdSolution.adSwitch.PROVIDER: granted=true
+      android.permission.INTERACT_ACROSS_USERS_FULL: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE: granted=true
+      android.permission.SET_ACTIVITY_WATCHER: granted=true
+      android.permission.AMBIENT_WALLPAPER: granted=true
+      android.permission.CONTROL_DEVICE_STATE: granted=true
+      android.permission.ACCESS_DOWNLOAD_MANAGER: granted=true
+      android.permission.BROADCAST_STICKY: granted=true
+      com.xiaomi.permission.CLOUD_MANAGER: granted=true
+      android.permission.USE_BIOMETRIC_INTERNAL: granted=true
+      android.permission.CONTROL_DISPLAY_BRIGHTNESS: granted=true
+      android.permission.ACCESS_KEYGUARD_SECURE_STORAGE: granted=true
+      android.permission.MANAGE_BIOMETRIC: granted=true
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC: granted=true
+      android.permission.SET_WALLPAPER_COMPONENT: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      android.permission.CHANGE_CONFIGURATION: granted=true
+      com.miui.powercenter.permission.POWER_COMMAND: granted=true
+      com.miui.bugreport.permission.DUMP_CACHED_LOG: granted=true
+      android.permission.INTERACT_ACROSS_USERS: granted=true
+      android.permission.SET_WALLPAPER: granted=true
+      com.miui.securitycenter.permission.WIDGET_PROVIDER: granted=true
+      android.permission.KILL_BACKGROUND_PROCESSES: granted=true
+      android.permission.READ_SYNC_STATS: granted=true
+      android.permission.REBOOT: granted=true
+      com.miui.calendar.permission.READ_CALENDAR: granted=true
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE: granted=true
+      android.permission.SET_WALLPAPER_HINTS: granted=true
+      android.permission.START_ACTIVITIES_FROM_BACKGROUND: granted=true
+      com.xiaomi.permission.ACCESS_AON_INTERNAL: granted=true
+      com.xiaomi.gallery.permission.CLOUD: granted=true
+      android.permission.FORCE_STOP_PACKAGES: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      android.permission.READ_FRAME_BUFFER: granted=true
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE: granted=true
+      com.xiaomi.security.permission.ACCESS_XSOF: granted=true
+      android.permission.WAKE_LOCK: granted=true
+      com.miui.permission.RECEIVE_NFC_PHONECASE: granted=true
+      android.permission.MEDIA_CONTENT_CONTROL: granted=true
+      com.miui.system overlay paths:
+      com.miui.system legacy overlay paths:
+      lastDisabledCaller: com.xiaomi.market
+        com.xiaomi.push.service.XMPushService
+  Package [com.android.thememanager] (44718a7):
+    codePath=/product/app/MIUIThemeManager
+    versionCode=11600 minSdk=34 targetSdk=35
+    versionName=11.6.0.0
+    queriesPackages=[com.miui.fliphome, com.xiaomi.aiservice, com.xiaomi.aicr]
+      com.miui.system
+    declared permissions:
+      android.permission.SET_LOCK_WALLPAPER: prot=normal
+      com.miui.miwallpaper.permission.BROADCAST: prot=signature
+    requested permissions:
+      android.permission.REAL_GET_TASKS
+      android.permission.ACCESS_CACHE_FILESYSTEM
+      android.permission.DOWNLOAD_WITHOUT_NOTIFICATION
+      android.permission.WRITE_SETTINGS
+      android.permission.READ_WALLPAPER_INTERNAL
+      android.permission.SET_LOCK_WALLPAPER
+      android.permission.POST_NOTIFICATIONS
+      com.xiaomi.aiservice.permission.AI_ABILITY
+      android.permission.USE_CREDENTIALS
+      com.xiaomi.vip.permission.SERVICE
+      android.permission.ACCESS_LOCAL_NETWORK
+      com.xiaomi.xmsf.permission.PAYMENT
+      android.permission.NFC
+      android.permission.BIND_WALLPAPER
+      com.xiaomi.channel.GAME_SERVICE_PERMISSION
+      android.permission.START_ANY_ACTIVITY
+      android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS
+      android.permission.FOREGROUND_SERVICE
+      android.permission.WRITE_SYNC_SETTINGS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.EXPAND_STATUS_BAR
+      android.permission.INTERNET
+      android.permission.REORDER_TASKS
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      com.miui.systemAdSolution.adSwitch.PROVIDER
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.WRITE_SECURE_SETTINGS
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      android.permission.SET_ACTIVITY_WATCHER
+      android.permission.AMBIENT_WALLPAPER
+      android.permission.CONTROL_DEVICE_STATE
+      android.permission.ACCESS_DOWNLOAD_MANAGER
+      android.permission.BROADCAST_STICKY
+      com.xiaomi.permission.CLOUD_MANAGER
+      android.permission.USE_BIOMETRIC_INTERNAL
+      android.permission.CONTROL_DISPLAY_BRIGHTNESS
+      android.permission.ACCESS_KEYGUARD_SECURE_STORAGE
+      android.permission.MANAGE_BIOMETRIC
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.SET_WALLPAPER_COMPONENT
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.CHANGE_CONFIGURATION
+      com.miui.powercenter.permission.POWER_COMMAND
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      android.permission.INTERACT_ACROSS_USERS
+      android.permission.SET_WALLPAPER
+      com.miui.securitycenter.permission.WIDGET_PROVIDER
+      android.permission.KILL_BACKGROUND_PROCESSES
+      android.permission.READ_SYNC_STATS
+      android.permission.REBOOT
+      com.miui.calendar.permission.READ_CALENDAR
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE
+      android.permission.SET_WALLPAPER_HINTS
+      android.permission.START_ACTIVITIES_FROM_BACKGROUND
+      com.xiaomi.permission.ACCESS_AON_INTERNAL
+===== PACKAGE: com.android.systemui =====
+package:/system_ext/priv-app/MiuiSystemUI/MiuiSystemUI.apk
+Activity Resolver Table:
+Receiver Resolver Table:
+        4da0e2e com.android.systemui/com.miui.systemui.base.SecretCodeBroadcastReceiver filter 6be3dcf
+      com.miui.systemui.action.KEYBOARD_SHORTCUTS:
+        6b06430 com.android.systemui/com.miui.systemui.MiuiKeyboardShortcutsReceiver filter 4c178a9
+          Action: "com.miui.systemui.action.KEYBOARD_SHORTCUTS"
+Service Resolver Table:
+        9c2f78d com.android.systemui/.controlcenter.controls.DevicesControlCenterService filter 37e8d42 permission com.miui.systemui.controlcenter.permission.CONTROLS
+        8747f89 com.android.systemui/com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.mirror.ShellMirrorDelegateService filter 56c3b8e permission android.permission.STATUS_BAR_SERVICE
+        ef87153 com.android.systemui/.appfunctions.FlashlightDeviceStateAppFunctionService filter b81ba90 permission android.permission.BIND_APP_FUNCTION_SERVICE
+        c9c8b45 com.android.systemui/androidx.appfunctions.service.PlatformAppFunctionService filter d74829a permission android.permission.BIND_APP_FUNCTION_SERVICE
+        782b7cb com.android.systemui/androidx.appfunctions.service.ExtensionAppFunctionService filter 8aa4ba8 permission android.permission.BIND_APP_FUNCTION_SERVICE
+        80680b7 com.android.systemui/.navigationbar.HomeHandleControlService filter a86c024 permission com.miui.permission.HOME_HANDLE_CONTROL
+        aff8d1d com.android.systemui/.DessertCaseDream filter d3c1b92 permission android.permission.BIND_DREAM_SERVICE
+        7ea6963 com.android.systemui/.dreams.homecontrols.HomeControlsDreamService filter 7d3960 permission android.permission.BIND_DREAM_SERVICE
+        d0cde19 com.android.systemui/.lowlightclock.LowLightClockDreamService filter a7c5ede permission android.permission.BIND_DREAM_SERVICE
+        99038bf com.android.systemui/.personalcontext.SysuiVisualizerService filter 66c8b8c permission android.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE
+        90442d5 com.android.systemui/.personalcontext.AutofillRendererService filter 8eb8aea permission android.permission.BIND_CONTEXT_COMPONENT_SERVICE
+Provider Resolver Table:
+      com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG:
+        2e17c7 com.android.systemui/com.miui.bugreport.logprovider.DumpLogProvider filter 9c8f1f4
+          Action: "com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG"
+  Permission [com.miui.permission.HOME_HANDLE_CONTROL] (febae2b):
+    perm=PermissionInfo{6ac7288 com.miui.permission.HOME_HANDLE_CONTROL}
+  Permission [android.permission.CUSTOMIZE_SYSTEM_UI] (755b7a3):
+    perm=PermissionInfo{8850aa0 android.permission.CUSTOMIZE_SYSTEM_UI}
+  Permission [com.miui.systemui.controlcenter.permission.CONTROLS] (1022aff):
+    perm=PermissionInfo{74030cc com.miui.systemui.controlcenter.permission.CONTROLS}
+  com.android.systemui/com.miui.keyguard.shortcut.MiuiShortcutProvider:
+    Provider{fc7af7 com.android.systemui/com.miui.keyguard.shortcut.MiuiShortcutProvider}
+  com.android.systemui/com.miui.bugreport.logprovider.DumpLogProvider:
+    Provider{2e17c7 com.android.systemui/com.miui.bugreport.logprovider.DumpLogProvider}
+  [com.miui.systemui.keyguard.wallpaper]:
+    Provider{2e17c7 com.android.systemui/com.miui.bugreport.logprovider.DumpLogProvider}
+    Provider{fc7af7 com.android.systemui/com.miui.keyguard.shortcut.MiuiShortcutProvider}
+  [com.miui.notification.notificationUsage]:
+  Package [com.android.systemui] (3db097f):
+    codePath=/system_ext/priv-app/MiuiSystemUI
+    versionCode=202602260 minSdk=37 targetSdk=37
+    versionName=17.03.260226.r
+      com.miui.wm.shell
+      com.miui.system
+    declared permissions:
+      android.permission.CUSTOMIZE_SYSTEM_UI: prot=signature|privileged
+      com.miui.permission.HOME_HANDLE_CONTROL: prot=signature|privileged
+      com.miui.systemui.controlcenter.permission.CONTROLS: prot=signature|privileged
+      com.miui.miwallpaper.permission.BROADCAST: prot=signature
+    requested permissions:
+      android.permission.REAL_GET_TASKS
+      android.permission.QUERY_ADVANCED_PROTECTION_MODE
+      android.permission.REMOTE_AUDIO_PLAYBACK
+      android.permission.REGISTER_WINDOW_MANAGER_LISTENERS
+      android.permission.WRITE_SETTINGS
+      android.permission.CONTROL_KEYGUARD
+      android.permission.READ_WALLPAPER_INTERNAL
+      android.permission.CONFIGURE_WIFI_DISPLAY
+      android.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS
+      android.permission.POST_NOTIFICATIONS
+      android.permission.BIND_ATTENTION_SERVICE
+      com.miui.miplay.audio.ACCESS_STATE
+      android.permission.REQUEST_LOCATION_BUTTON_PERMISSIONS
+      android.permission.STORAGE_INTERNAL
+      android.permission.TABLET_MODE
+      android.permission.BIND_DEVICE_ADMIN
+      android.permission.MODIFY_AUDIO_SETTINGS
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.MODIFY_AUDIO_ROUTING
+      android.permission.GET_APP_OPS_STATS
+      android.permission.READ_SAFETY_CENTER_STATUS
+      android.permission.CONTROL_KEYGUARD_SECURE_NOTIFICATIONS
+      android.permission.READ_WIFI_CREDENTIAL
+      android.permission.QUERY_AUDIO_STATE
+      android.permission.USE_RESERVED_DISK
+      android.permission.START_ACTIVITY_AS_CALLER
+      android.permission.MANAGE_ACCOUNTS
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.START_TASKS_FROM_RECENTS
+      android.permission.UPDATE_DOMAIN_VERIFICATION_USER_SELECTION
+      android.permission.GET_TOP_ACTIVITY_INFO
+      android.permission.MONITOR_INPUT
+      android.permission.CONTROL_UI_TRACING
+      android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS
+      android.permission.CHANGE_COMPONENT_ENABLED_STATE
+      android.permission.BIND_QUICK_SETTINGS_TILE
+      android.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
+      android.permission.INTERNAL_SYSTEM_WINDOW
+      android.permission.NETWORK_SETTINGS
+      android.permission.CHANGE_OVERLAY_PACKAGES
+      android.permission.START_ANY_ACTIVITY
+      android.permission.MANAGE_APP_TOKENS
+      android.permission.CHANGE_NETWORK_STATE
+      android.permission.MASTER_CLEAR
+      android.permission.FOREGROUND_SERVICE
+      android.permission.LAUNCH_MULTI_PANE_SETTINGS_DEEP_LINK
+      android.permission.RESET_SHORTCUT_MANAGER_THROTTLING
+      android.permission.RESET_FINGERPRINT_LOCKOUT
+      android.permission.MANAGE_ACTIVITY_TASKS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.MANAGE_ROLE_HOLDERS
+      android.permission.PEERS_MAC_ADDRESS
+      android.permission.DEVICE_POWER
+      android.permission.MANAGE_SERIAL_PORTS
+      android.permission.REMOVE_TASKS
+      android.permission.EXPAND_STATUS_BAR
+      android.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.READ_PROFILE
+      android.permission.VIBRATE_SYSTEM_CONSTANTS
+      android.permission.BLUETOOTH
+      android.permission.WRITE_MEDIA_STORAGE
+      android.permission.WATCH_APPOPS
+      android.permission.ACCESS_SURFACE_FLINGER
+      android.permission.INTERNET
+      android.permission.BIND_RESOLVER_RANKER_SERVICE
+      com.miui.circulate.device.PERSIST
+      android.permission.REORDER_TASKS
+      android.permission.GET_INTENT_SENDER_INTENT
+      android.permission.BLUETOOTH_ADMIN
+      android.permission.CONTROL_VPN
+      android.permission.MANAGE_KEY_GESTURES
+      android.permission.READ_PRECISE_PHONE_STATE
+      android.permission.MANAGE_FINGERPRINT
+      android.permission.READ_PROJECTION_STATE
+      android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS
+      android.permission.ROTATE_SURFACE_FLINGER
+      android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE
+      android.permission.READ_EXTERNAL_STORAGE
+      android.permission.BIND_QUICK_ACCESS_WALLET_SERVICE
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      android.permission.ACCESS_INSTANT_APPS
+      android.permission.MANAGE_ACCESSIBILITY
+      android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS
+      com.xiaomi.cast.ACCESS_MY_SERVICE
+      android.permission.MODIFY_THEME_OVERLAY
+      android.permission.WARM_UP_CAMERA
+      android.permission.USE_EXACT_ALARM
+      android.permission.TRUST_LISTENER
+      android.permission.MANAGE_USB
+      android.permission.INTERACT_ACROSS_USERS_FULL
+      android.permission.CHANGE_ACCESSIBILITY_VOLUME
+      android.permission.BIND_APPWIDGET
+      android.permission.STOP_APP_SWITCHES
+      android.permission.RECEIVE_MEDIA_RESOURCE_USAGE
+      android.permission.BATTERY_STATS
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.MOUNT_UNMOUNT_FILESYSTEMS
+      android.permission.TETHER_PRIVILEGED
+      and
+
+===== 背屏中心组件与权限 [subscreen_components] =====
+探测失败：Shizuku UserService 已断开
+
+===== 主题管理器组件与权限 [theme_manager_components] =====
+Activity Resolver Table:
+        b36bbe1 com.android.thememanager/com.rearScreen.activity.NfcPetDispatchActivity filter 492bd06
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter e2e9c78
+          Authority: "com.miui.gallery.open": -1
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter a555f51
+        b36bbe1 com.android.thememanager/com.rearScreen.activity.NfcPetDispatchActivity filter 492bd06
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter e2e9c78
+          Authority: "com.miui.gallery.open": -1
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter a555f51
+        b71d38c com.android.thememanager/.module.detail.view.ThemeDetailActivity filter 56612ea
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter b2f2c30
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter faca0a9
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 12a162e
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 741a5cf
+        445673a com.android.thememanager/.ThemeResourceProxyTabActivity filter b205148
+        b71d38c com.android.thememanager/.module.detail.view.ThemeDetailActivity filter 833ead5
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter 1ed0824
+        3c21542 com.android.thememanager/.v9.WallpaperSubjectActivity filter f295953
+        4df6da7 com.android.thememanager/.activity.ThemeLabActivity filter cb4c254
+        d2485fd com.android.thememanager/com.theme.loopwallpaper.activity.WallpaperLoopPreferenceActivity filter 80e52f2
+        82aac3e com.android.thememanager/.activity.AuthorAttentionActivity filter 9a6a9f
+        a7d5ca2 com.android.thememanager/.detail.video.view.activity.VideoDetailActivity filter d8488f0
+        1f6099b com.android.thememanager/.mine.setting.view.activity.ResourceExchangeActivity filter 5918138
+        da34511 com.android.thememanager/.recommend.view.activity.RecommendActivity filter 9b5c676
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 12a162e
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 741a5cf
+        b71d38c com.android.thememanager/.module.detail.view.ThemeDetailActivity filter 833ead5
+        3c21542 com.android.thememanager/.v9.WallpaperSubjectActivity filter f295953
+        1f6099b com.android.thememanager/.mine.setting.view.activity.ResourceExchangeActivity filter 5918138
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter b2f2c30
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter faca0a9
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 12a162e
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+          Path: "PatternMatcher{PREFIX: /themeActivity/}"
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 741a5cf
+        445673a com.android.thememanager/.ThemeResourceProxyTabActivity filter b205148
+        182351d com.android.thememanager/.search.ThemeSearchActivity filter c915163
+        63e0160 com.android.thememanager/.module.detail.view.WidgetDetailActivity filter d120619
+        b71d38c com.android.thememanager/.module.detail.view.ThemeDetailActivity filter 833ead5
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter 1ed0824
+        3c21542 com.android.thememanager/.v9.WallpaperSubjectActivity filter f295953
+        fe89fcb com.android.thememanager/.activity.ComponentActivity filter 8be13a8
+        edbbec1 com.android.thememanager/.activity.ThemeGateActivity filter 1f53666
+        4df6da7 com.android.thememanager/.activity.ThemeLabActivity filter cb4c254
+        d2485fd com.android.thememanager/com.theme.loopwallpaper.activity.WallpaperLoopPreferenceActivity filter 80e52f2
+        82aac3e com.android.thememanager/.activity.AuthorAttentionActivity filter 9a6a9f
+        43607ec com.android.thememanager/.activity.SuperWallpaperListActivity filter df377b5
+        a214e4a com.android.thememanager/.activity.SuperWallpaperListPickerActivity filter d4511bb
+        371b6d8 com.android.thememanager/.settings.superwallpaper.activity.WallpaperSettingSupportSuperWallpaperActivity filter 30da31
+        a2e0516 com.android.thememanager/.settings.personalize.activity.PersonalizeActivity filter 290e97
+        a7d5ca2 com.android.thememanager/.detail.video.view.activity.VideoDetailActivity filter d8488f0
+        2289923 com.android.thememanager/com.rearScreen.activity.RearScreenShareActivity filter e040e20
+          Authority: "com.android.thememanager": -1
+        abaf495 com.android.thememanager/.mine.remote.view.activity.MineResourceTabActivity filter 85db9aa
+          Authority: "com.android.thememanager": -1
+        1f6099b com.android.thememanager/.mine.setting.view.activity.ResourceExchangeActivity filter 5918138
+        da34511 com.android.thememanager/.recommend.view.activity.RecommendActivity filter 9b5c676
+        d4941b2 com.android.thememanager/com.rearScreen.RearScreenDetailActivity filter be16503
+        605c6fe com.android.thememanager/com.rearScreen.aiapp.activity.RearScreenAiAppDetailActivity filter eab80ac
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter e2e9c78
+          Authority: "com.miui.gallery.open": -1
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter a555f51
+        a21a477 com.android.thememanager/.activity.LargeIconPickerActivity filter 9e6214d
+        e9007c com.android.thememanager/.activity.ai.AiAnimalWallpaperListActivity filter d432d05
+        bb2b825 com.android.thememanager/com.rearScreen.RearScreenListActivity filter d1ddfa
+      com.android.thememanager.action.OPEN_SETTING_THEME:
+        b67fc7 com.android.thememanager/.activity.ThemeSettingsActivity filter 38d39f4
+          Action: "com.android.thememanager.action.OPEN_SETTING_THEME"
+        3b76884 com.android.thememanager/.aiicon.AiHdIconDebugActivity filter 107e86d
+        d6637af com.android.thememanager/.settings.ThemeAndWallpaperPickerSettingActivity filter 9d737bc
+      com.android.thememanager.action.OPEN_SETTING_WALLPAPER:
+        7048290 com.android.thememanager/.settings.ThemeAndWallpaperSettingActivity filter 813a789
+          Action: "com.android.thememanager.action.OPEN_SETTING_WALLPAPER"
+        605c6fe com.android.thememanager/com.rearScreen.aiapp.activity.RearScreenAiAppDetailActivity filter 98b4e5f
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 2542573
+        e54cb87 com.android.thememanager/com.rearScreen.RearPhotoManagerActivity filter 187fab4
+        f111c80 com.android.thememanager/.activity.ai.AiGroupPhotoActivity filter bf852b9
+        779398f com.android.thememanager/.activity.ai.AiRouterActivity filter 1c1441c
+        492db5c com.android.thememanager/.ThemeResourceTabActivity filter 6859e65
+        803a868 com.android.thememanager/.videoedit.VideoEditActivity filter f4e9481
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter c8257c4
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter 30a73b6
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter f78e8b7
+        d7bb1a1 com.android.thememanager/com.rearScreen.RearScreenNewListActivity filter 14fdfc6
+        27ab926 com.android.thememanager/.util.ai.AIFromSettingsActivity filter c0e9967
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter a3f9f8d
+        a21a477 com.android.thememanager/.activity.LargeIconPickerActivity filter b7978e4
+        42fe15a com.android.thememanager/.activity.AiAnimalRouterActivity filter 4a88f8b
+        cc79e69 com.android.thememanager/.activity.WallpaperExternalListActivity filter 178a0ee
+        1426175 com.android.thememanager/com.miui.keyguard.editor.settings.HistoryActivity filter 873550a
+        80c6dd com.android.thememanager/com.rearScreen.activity.RearScreenAodSettingActivity filter f5a3252
+        459dfab com.android.thememanager/com.rearScreen.RearScreenSettingActivity filter 5ac8608
+        fe1a47f com.android.thememanager/.AodPreviewAdapterActivity filter c6bec4c
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter fd546ad
+        7048290 com.android.thememanager/.settings.ThemeAndWallpaperSettingActivity filter a60438e
+        b063345 com.android.thememanager/.settings.AodThemeAndWallpaperPickerSettingActivity filter 1a10a9a
+        c7f3d9 com.android.thememanager/com.personalizedEditor.activity.WallpaperEffectDialogActivity filter 445219e
+        48b3d43 com.android.thememanager/.basemodule.account.LoginDialogActivity filter c5afc0
+        3afd402 com.android.thememanager/.activity.ai.AiWallpaperListActivity filter 21113
+        a7d5ca2 com.android.thememanager/.detail.video.view.activity.VideoDetailActivity filter e5fd33
+      com.android.thememanager.action.PRESET_VOICE_SELECT:
+        19ee314 com.android.thememanager/com.rearScreen.aiCompanion.voice.activity.PresetVoiceSelectActivity filter f4ef7bd
+          Action: "com.android.thememanager.action.PRESET_VOICE_SELECT"
+        71932d7 com.android.thememanager/.activity.ThemeTabActivity filter 25fde2
+        48b3d43 com.android.thememanager/.basemodule.account.LoginDialogActivity filter e3884f9
+        48b3d43 com.android.thememanager/.basemodule.account.LoginDialogActivity filter c5afc0
+        cc79e69 com.android.thememanager/.activity.WallpaperExternalListActivity filter 178a0ee
+        ede66de com.android.thememanager/.module.detail.view.WidgetPurchaseActivity filter 5bda0bf
+        48b3d43 com.android.thememanager/.basemodule.account.LoginDialogActivity filter c5afc0
+        9c73f50 com.android.thememanager/.activity.ai.AiRearScreenListActivity filter 7008549
+        34b2e4e com.android.thememanager/.activity.ai.AiWallpaperSettingActivity filter d72ab6f
+      com.miui.theme.action.VIEW_HOME:
+        445673a com.android.thememanager/.ThemeResourceProxyTabActivity filter 7dccfeb
+          Action: "com.miui.theme.action.VIEW_HOME"
+        182351d com.android.thememanager/.search.ThemeSearchActivity filter 20da392
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter e2e9c78
+          Authority: "com.miui.gallery.open": -1
+        13589db com.android.thememanager/.activity.WallpaperDetailActivity filter a555f51
+        b36bbe1 com.android.thememanager/com.rearScreen.activity.NfcPetDispatchActivity filter 492bd06
+Receiver Resolver Table:
+        f8f683f com.android.thememanager/.aiicon.MiuiAiHdIconReceiver filter 41be55
+        f8f683f com.android.thememanager/.aiicon.MiuiAiHdIconReceiver filter eba206a
+        f8f683f com.android.thememanager/.aiicon.MiuiAiHdIconReceiver filter 18cc50c
+        6924a2d com.android.thememanager/.service.ThemeTaskReceiver filter ab17b62
+        301a199 com.android.thememanager/com.rearScreen.receiver.AppCardRemovedReceiver filter c449c5e
+      com.miui.aod.AOD_CHANGED:
+        34a8d4f com.android.thememanager/.basemodule.resource.SystemAodBroadcastReceiver filter 7e66cdc
+          Action: "com.miui.aod.AOD_CHANGED"
+      com.miui.miservice.action.SWITCH_UPDATE:
+        a5aaa57 com.android.thememanager/.ThemeOtaUpdateReceiver filter ecb3944
+          Action: "com.miui.miservice.action.SWITCH_UPDATE"
+      com.xiaomi.mipush.ERROR:
+        904d747 com.android.thememanager/.push.ThemePushReceiver filter 947189d
+          Action: "com.xiaomi.mipush.ERROR"
+        6924a2d com.android.thememanager/.service.ThemeTaskReceiver filter ab17b62
+      com.miui.nfc.action.PHONECASE_OFF:
+        cc0717b com.android.thememanager/com.rearScreen.receiver.NFCBroadcastReceiver filter a5fb98
+          Action: "com.miui.nfc.action.PHONECASE_OFF"
+          Action: "com.miui.nfc.action.PHONECASE_ON"
+        71c495b com.android.thememanager/androidx.profileinstaller.ProfileInstallReceiver filter 551d936
+        c4caf6b com.android.thememanager/com.xiaomi.push.service.receivers.NetworkStatusReceiver filter 1db7ac8
+      com.miui.nfc.action.PHONECASE_ON:
+        cc0717b com.android.thememanager/com.rearScreen.receiver.NFCBroadcastReceiver filter a5fb98
+          Action: "com.miui.nfc.action.PHONECASE_OFF"
+          Action: "com.miui.nfc.action.PHONECASE_ON"
+        71c495b com.android.thememanager/androidx.profileinstaller.ProfileInstallReceiver filter cc725f8
+      com.miui.action.APP_REPLACED_ACTION_FOR_THEME:
+        6f91e5 com.android.thememanager/.miuixcompat.AppReplacedReceiver filter a1314ba
+          Action: "com.miui.action.APP_REPLACED_ACTION_FOR_THEME"
+        71c495b com.android.thememanager/androidx.profileinstaller.ProfileInstallReceiver filter 42cead1
+      com.miui.core.intent.ACTION_DUMP_CACHED_LOG:
+        f594f3 com.android.thememanager/.ThemeBugreportDumpReceiver filter 2e4a5b0
+          Action: "com.miui.core.intent.ACTION_DUMP_CACHED_LOG"
+      com.xiaomi.bluetooth.action.POCKET_MUSICIAN_CONNECTION_STATE:
+        8e49ff1 com.android.thememanager/com.rearScreen.receiver.PocketMusicianConnectionReceiver filter 779b7d6
+          Action: "com.xiaomi.bluetooth.action.POCKET_MUSICIAN_CONNECTION_STATE"
+        71c495b com.android.thememanager/androidx.profileinstaller.ProfileInstallReceiver filter 9cc2037
+      com.xiaomi.micloudPush.REGISTRATION:
+        904d747 com.android.thememanager/.push.ThemePushReceiver filter 3338112
+          Action: "com.xiaomi.micloudPush.REGISTRATION"
+        bf65c29 com.android.thememanager/.ResourceDownloadReceiver filter 8afebae
+      com.xiaomi.push.PING_TIMER:
+        88c6761 com.android.thememanager/com.xiaomi.push.service.receivers.PingReceiver filter 14dc286
+          Action: "com.xiaomi.push.PING_TIMER"
+      com.xiaomi.mipush.RECEIVE_MESSAGE:
+        904d747 com.android.thememanager/.push.ThemePushReceiver filter 8917b74
+          Action: "com.xiaomi.mipush.RECEIVE_MESSAGE"
+        42da0e3 com.android.thememanager/.ThemeReplacedReceiver filter 104dae0
+Service Resolver Table:
+        5a0fbe6 com.android.thememanager/.depthvideo.service.DepthVideoDownloadService filter c2f8527 permission miui.permission.USE_INTERNAL_GENERAL_API
+      com.miui.service.THEMESERVICE:
+        351893c com.android.thememanager/.service.ThemeService filter 1efe6c5 permission miui.permission.USE_INTERNAL_GENERAL_API
+          Action: "com.miui.service.THEMESERVICE"
+        14bfd28 com.android.thememanager/.cloudbackup.ThemeCloudBackupService filter 96d2a41 permission com.xiaomi.permission.CLOUD_MANAGER
+      android.app.appfunctions.AppFunctionService:
+        e70f072 com.android.thememanager/androidx.appfunctions.service.PlatformAppFunctionService filter 9854cc3 permission android.permission.BIND_APP_FUNCTION_SERVICE
+          Action: "android.app.appfunctions.AppFunctionService"
+        cf74940 com.android.thememanager/androidx.appfunctions.service.ExtensionAppFunctionService filter 51be079 permission android.permission.BIND_APP_FUNCTION_SERVICE
+          Action: "android.app.appfunctions.AppFunctionService"
+      com.android.thememanager.service.IThemePCService:
+        cd3781a com.android.thememanager/.service.ThemePCService filter 2be3f4b
+          Action: "com.android.thememanager.service.IThemePCService"
+        df7c3d4 com.android.thememanager/.basemodule.externalresourcedownload.service.ExternalResourceDownloadService filter a21297d permission miui.permission.USE_INTERNAL_GENERAL_API
+      com.miui.icon.IMiuiModIcon:
+        67ed90e com.android.thememanager/.aiicon.MiuiModIconService filter 8f8df2f permission miui.permission.USE_INTERNAL_GENERAL_API
+          Action: "com.miui.icon.IMiuiModIcon"
+        14bfd28 com.android.thememanager/.cloudbackup.ThemeCloudBackupService filter 96d2a41 permission com.xiaomi.permission.CLOUD_MANAGER
+      android.service.wallpaper.WallpaperService:
+        bf4bc10 com.android.thememanager/.service.VideoWallpaperService filter ce12309 permission android.permission.BIND_WALLPAPER
+          Action: "android.service.wallpaper.WallpaperService"
+Provider Resolver Table:
+      com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG:
+        6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider filter 43888d3
+          Action: "com.miui.bugreport.intent.ACTION_DUMP_CACHED_LOG"
+        f44a9a4 com.android.thememanager/.settingssearch.ThemeManagerSettingsSearchProvider filter 4c4630d
+Permissions:
+  Permission [android.permission.SET_LOCK_WALLPAPER] (27c727f):
+    sourcePackage=com.android.thememanager
+    perm=PermissionInfo{51f66f1 android.permission.SET_LOCK_WALLPAPER}
+Permissions:
+  Permission [com.android.thememanager.permission.AOD_RECEIVE] (719a24c):
+    sourcePackage=com.android.thememanager
+    perm=PermissionInfo{82c4957 com.android.thememanager.permission.AOD_RECEIVE}
+Permissions:
+  Permission [miui.permission.DUMP_CACHED_LOG] (8257295):
+    sourcePackage=com.android.thememanager
+    perm=PermissionInfo{932812d miui.permission.DUMP_CACHED_LOG}
+Permissions:
+  Permission [com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (5195faa):
+    sourcePackage=com.android.thememanager
+    perm=PermissionInfo{3c223f3 com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+Permissions:
+  Permission [com.android.thememanager.permission.MIPUSH_RECEIVE] (e6fb79b):
+    sourcePackage=com.android.thememanager
+    perm=PermissionInfo{de30329 com.android.thememanager.permission.MIPUSH_RECEIVE}
+Registered ContentProviders:
+  com.android.thememanager/androidx.core.content.FileProvider:
+    Provider{f5506ae com.android.thememanager/androidx.core.content.FileProvider}
+  com.android.thememanager/.wallpaper.WallpaperServiceProvider:
+    Provider{7d10c4f com.android.thememanager/.wallpaper.WallpaperServiceProvider}
+  com.android.thememanager/.history.HistoryDataContentProvider:
+    Provider{9dc7fdc com.android.thememanager/.history.HistoryDataContentProvider}
+  com.android.thememanager/.AodPreviewProvider:
+    Provider{1ffa8e5 com.android.thememanager/.AodPreviewProvider}
+  com.android.thememanager/.util.ai.AiEnhancedSettingsProvider:
+    Provider{56edfba com.android.thememanager/.util.ai.AiEnhancedSettingsProvider}
+  com.android.thememanager/.settingssearch.ThemeManagerSettingsSearchProvider:
+    Provider{f44a9a4 com.android.thememanager/.settingssearch.ThemeManagerSettingsSearchProvider}
+  com.android.thememanager/.maml.MamlDataProvider:
+    Provider{c3c1e6b com.android.thememanager/.maml.MamlDataProvider}
+  com.android.thememanager/.service.WidgetResourceProvider:
+    Provider{89fbdc8 com.android.thememanager/.service.WidgetResourceProvider}
+  com.android.thememanager/.service.ThemeProvider:
+    Provider{886ee61 com.android.thememanager/.service.ThemeProvider}
+  com.android.thememanager/.aiaction.AIActionProvider:
+    Provider{e1b3d86 com.android.thememanager/.aiaction.AIActionProvider}
+  com.android.thememanager/androidx.startup.InitializationProvider:
+    Provider{9fc3647 com.android.thememanager/androidx.startup.InitializationProvider}
+  com.android.thememanager/.settings.OnlineWallpapersForSettingProvider:
+    Provider{ad6ee74 com.android.thememanager/.settings.OnlineWallpapersForSettingProvider}
+  com.android.thememanager/.detail.video.incallshow.IncallShowProvider:
+    Provider{be30f9d com.android.thememanager/.detail.video.incallshow.IncallShowProvider}
+  com.android.thememanager/.service.ThemeOtaUpdateProvider:
+    Provider{eddac12 com.android.thememanager/.service.ThemeOtaUpdateProvider}
+  com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider:
+    Provider{6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider}
+  com.android.thememanager/.service.ThemeRuntimeDataProvider:
+    Provider{6bbefe3 com.android.thememanager/.service.ThemeRuntimeDataProvider}
+  com.android.thememanager/.miuixcompat.MiuixCheckProvider:
+    Provider{dae7de0 com.android.thememanager/.miuixcompat.MiuixCheckProvider}
+ContentProvider Authorities:
+  [com.android.thememanager.aiaction.provider]:
+    Provider{e1b3d86 com.android.thememanager/.aiaction.AIActionProvider}
+      applicationInfo=ApplicationInfo{c649738 com.android.thememanager}
+  [com.android.thememanager.settings_onlinewallpaper_provider]:
+    Provider{ad6ee74 com.android.thememanager/.settings.OnlineWallpapersForSettingProvider}
+      applicationInfo=ApplicationInfo{a37a311 com.android.thememanager}
+  [com.android.thememanager.check_miui_version]:
+    Provider{dae7de0 com.android.thememanager/.miuixcompat.MiuixCheckProvider}
+      applicationInfo=ApplicationInfo{d85cc76 com.android.thememanager}
+  [com.android.thememanager.widget_resource]:
+    Provider{89fbdc8 com.android.thememanager/.service.WidgetResourceProvider}
+      applicationInfo=ApplicationInfo{f883277 com.android.thememanager}
+  [com.miui.maml.provider]:
+    Provider{c3c1e6b com.android.thememanager/.maml.MamlDataProvider}
+      applicationInfo=ApplicationInfo{b67eee4 com.android.thememanager}
+  [com.android.thememanager.thememanager_settings_search_provider]:
+    Provider{f44a9a4 com.android.thememanager/.settingssearch.ThemeManagerSettingsSearchProvider}
+      applicationInfo=ApplicationInfo{e625f4d com.android.thememanager}
+  [com.android.thememanager.androidx-startup]:
+    Provider{9fc3647 com.android.thememanager/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{b7a3a02 com.android.thememanager}
+  [com.android.thememanager.provider]:
+    Provider{6bbefe3 com.android.thememanager/.service.ThemeRuntimeDataProvider}
+      applicationInfo=ApplicationInfo{437f13 com.android.thememanager}
+  [com.android.thememanager.aod_preview_provider]:
+    Provider{1ffa8e5 com.android.thememanager/.AodPreviewProvider}
+      applicationInfo=ApplicationInfo{9271550 com.android.thememanager}
+  [com.android.thememanager.notify_theme_superwallpaper_restore_default]:
+    Provider{7d10c4f com.android.thememanager/.wallpaper.WallpaperServiceProvider}
+      applicationInfo=ApplicationInfo{a02a349 com.android.thememanager}
+  [com.android.thememanager.ai_enhanced_settings]:
+    Provider{56edfba com.android.thememanager/.util.ai.AiEnhancedSettingsProvider}
+      applicationInfo=ApplicationInfo{455f44e com.android.thememanager}
+  [com.android.thememanager.otaupdate.provider]:
+    Provider{eddac12 com.android.thememanager/.service.ThemeOtaUpdateProvider}
+      applicationInfo=ApplicationInfo{b5cf96f com.android.thememanager}
+  [com.android.thememanager.provider.bugreport]:
+    Provider{6da52c2 com.android.thememanager/com.miui.bugreport.logprovider.DumpLogProvider}
+      applicationInfo=ApplicationInfo{570367c com.android.thememanager}
+  [com.android.thememanager.theme_provider]:
+    Provider{886ee61 com.android.thememanager/.service.ThemeProvider}
+      applicationInfo=ApplicationInfo{1492b05 com.android.thememanager}
+  [com.android.thememanager.save_history_wallpaper]:
+    Provider{9dc7fdc com.android.thememanager/.history.HistoryDataContentProvider}
+      applicationInfo=ApplicationInfo{221075a com.android.thememanager}
+  [com.android.thememanager.fileprovider]:
+    Provider{f5506ae com.android.thememanager/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{1e9bd8b com.android.thememanager}
+  [com.android.thememanager.incall]:
+    Provider{be30f9d com.android.thememanager/.detail.video.incallshow.IncallShowProvider}
+      applicationInfo=ApplicationInfo{cc83e68 com.android.thememanager}
+  [com.android.thememanager]
+  Package [com.android.thememanager] (a0fdbc2):
+    pkg=Package{4aade2f com.android.thememanager}
+    codePath=/data/app/~~EbzrQ0JavjtYS1mAJcuhxA==/com.android.thememanager-w1yV27vmCa2Rk724Us7PTQ==
+    resourcePath=/data/app/~~EbzrQ0JavjtYS1mAJcuhxA==/com.android.thememanager-w1yV27vmCa2Rk724Us7PTQ==
+    legacyNativeLibraryDir=/data/app/~~EbzrQ0JavjtYS1mAJcuhxA==/com.android.thememanager-w1yV27vmCa2Rk724Us7PTQ==/lib
+    queriesPackages=[com.miui.fliphome, com.xiaomi.aiservice, com.xiaomi.aicr]
+      com.miui.system
+    installerPackageName=com.xiaomi.market
+    initiatingPackageName=com.xiaomi.market
+    installPermissionsFixed=false
+      com.android.thememanager.permission.MIPUSH_RECEIVE: prot=signature
+      com.android.thememanager.permission.AOD_RECEIVE: prot=signature
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+      com.miui.miwallpaper.permission.BROADCAST: prot=signature
+      com.xiaomi.aiservice.permission.AI_ABILITY
+      com.xiaomi.vip.permission.SERVICE
+      com.xiaomi.xmsf.permission.PAYMENT
+      com.xiaomi.channel.GAME_SERVICE_PERMISSION
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      com.miui.systemAdSolution.adSwitch.PROVIDER
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      com.xiaomi.permission.CLOUD_MANAGER
+      com.miui.powercenter.permission.POWER_COMMAND
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      com.miui.securitycenter.permission.WIDGET_PROVIDER
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      com.miui.calendar.permission.READ_CALENDAR
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE
+      com.android.thememanager.permission.MIPUSH_RECEIVE
+      com.xiaomi.permission.ACCESS_AON_INTERNAL
+      com.xiaomi.gallery.permission.CLOUD
+      com.miui.weather2.permission.WRITE_DB
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE
+      com.xiaomi.security.permission.ACCESS_XSOF
+      com.miui.permission.RECEIVE_NFC_PHONECASE
+      com.android.thememanager.permission.get_wallpaper
+      com.xiaomi.aiservice.permission.AI_ABILITY: granted=true
+      com.miui.systemAdSolution.adSwitch.PROVIDER: granted=true
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE: granted=true
+      com.xiaomi.permission.CLOUD_MANAGER: granted=true
+      com.miui.powercenter.permission.POWER_COMMAND: granted=true
+      com.miui.bugreport.permission.DUMP_CACHED_LOG: granted=true
+      com.miui.securitycenter.permission.WIDGET_PROVIDER: granted=true
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      com.miui.calendar.permission.READ_CALENDAR: granted=true
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE: granted=true
+      com.android.thememanager.permission.MIPUSH_RECEIVE: granted=true
+      com.xiaomi.permission.ACCESS_AON_INTERNAL: granted=true
+      com.xiaomi.gallery.permission.CLOUD: granted=true
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE: granted=true
+      com.xiaomi.security.permission.ACCESS_XSOF: granted=true
+      com.miui.permission.RECEIVE_NFC_PHONECASE: granted=true
+      dataDir=/data/user/0/com.android.thememanager
+      com.miui.system overlay paths:
+      com.miui.system legacy overlay paths:
+      lastDisabledCaller: com.xiaomi.market
+        com.xiaomi.push.service.XMPushService
+        com.android.thememanager.ThemeResourceTabActivity
+  Package [com.android.thememanager] (44718a7):
+    pkg=Package{f577dc5 com.android.thememanager}
+    queriesPackages=[com.miui.fliphome, com.xiaomi.aiservice, com.xiaomi.aicr]
+      com.miui.system
+    installPermissionsFixed=false
+      com.android.thememanager.permission.MIPUSH_RECEIVE: prot=signature
+      com.android.thememanager.permission.AOD_RECEIVE: prot=signature
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+      com.miui.miwallpaper.permission.BROADCAST: prot=signature
+      com.xiaomi.aiservice.permission.AI_ABILITY
+      com.xiaomi.vip.permission.SERVICE
+      com.xiaomi.xmsf.permission.PAYMENT
+      com.xiaomi.channel.GAME_SERVICE_PERMISSION
+      com.xiaomi.calendar.permission.READ_CALENDAR
+      com.miui.systemAdSolution.adSwitch.PROVIDER
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE
+      com.xiaomi.permission.CLOUD_MANAGER
+      com.miui.powercenter.permission.POWER_COMMAND
+      com.miui.bugreport.permission.DUMP_CACHED_LOG
+      com.miui.securitycenter.permission.WIDGET_PROVIDER
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      com.miui.calendar.permission.READ_CALENDAR
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE
+      com.android.thememanager.permission.MIPUSH_RECEIVE
+      com.xiaomi.permission.ACCESS_AON_INTERNAL
+      com.xiaomi.gallery.permission.CLOUD
+      com.miui.weather2.permission.WRITE_DB
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE
+      com.xiaomi.security.permission.ACCESS_XSOF
+      com.miui.permission.RECEIVE_NFC_PHONECASE
+      com.android.thememanager.permission.get_wallpaper
+      com.xiaomi.aiservice.permission.AI_ABILITY: granted=true
+      com.miui.systemAdSolution.adSwitch.PROVIDER: granted=true
+      com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE: granted=true
+      com.xiaomi.permission.CLOUD_MANAGER: granted=true
+      com.miui.powercenter.permission.POWER_COMMAND: granted=true
+      com.miui.bugreport.permission.DUMP_CACHED_LOG: granted=true
+      com.miui.securitycenter.permission.WIDGET_PROVIDER: granted=true
+      com.android.thememanager.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      com.miui.calendar.permission.READ_CALENDAR: granted=true
+      com.xiaomi.subscreencenter.SubScreenService.BIND_SERVICE: granted=true
+      com.android.thememanager.permission.MIPUSH_RECEIVE: granted=true
+      com.xiaomi.permission.ACCESS_AON_INTERNAL: granted=true
+      com.xiaomi.gallery.permission.CLOUD: granted=true
+      com.xiaomi.speech.permission.BIND_SPEECH_SERVICE: granted=true
+      com.xiaomi.security.permission.ACCESS_XSOF: granted=true
+      com.miui.permission.RECEIVE_NFC_PHONECASE: granted=true
+      dataDir=/data/user/0/com.android.thememanager
+    [com.miui.personalassistant, com.android.thememanager, com.mipay.wallet, com.miui.packageinstaller, com.hypercat.ai, com.miui.voiceassist, com.android.providers.downloads.ui]
+    [com.coolapk.market, com.miui.securitycenter, com.android.updater, com.android.fileexplorer, com.xiaomi.smarthome, com.xunlei.downloadprovider, moe.shizuku.privileged.api, com.android.incallui, com.google.android.documentsui, com.tmri.app.main, com.android.contacts, com.android.calendar, com.android.phone, com.milink.service, cn.wps.moffice_eng, com.android.intentresolver, com.hypercat.ai, com.miui.voicetrigger, com.xiaomi.bestphotos, com.xiaomi.phone, com.android.providers.downloads, com.miui.huanji]
+    {com.ss.android.ugc.aweme=3, com.milink.service=3, com.android.email=3, com.miui.aod=3, com.eg.android.AlipayGphone=3, com.miui.voicetrigger=3, cn.com.spdb.mobilebank.per=3, com.xiaomi.phone=3, com.miui.securitycore=1, com.tencent.mobileqq=3, com.tencent.androidqqmail=3, com.android.phone=3, com.miui.packageinstaller=1, com.phoenix.read=3, com.miui.huanji=3, com.hypercat.ai=1, com.android.browser=1, org.lsposed.manager=3, com.xiaomi.account=3, moe.shizuku.privileged.api=3, com.cmbchina.ccd.pluto.cmbActivity=3, com.miui.voiceassist=3, com.miui.passwords=3, bin.mt.plus=3, com.xiaomi.smarthome=3, com.android.vending=3, com.quark.browser=3, com.miui.personalassistant=3, com.baidu.carlife.xiaomi=3, com.ftsafe.otp.activity=1, com.xiaomi.bestphotos=1, com.dragon.read=1, cmb.pb=3, com.android.camera=1, com.android.photopicker=1, com.openai.chatgpt=1, com.android.vpndialogs=3, com.huawei.welink=3, com.miui.cloudservice=3, com.retroarch=3, com.miui.yellowpage=3, com.larus.nova=1}
+    [com.phoenix.read, tv.danmaku.bili, com.xiaomi.subscreencenter, com.coolapk.market, com.openai.chatgpt, com.dragon.read, com.miui.home, com.xunlei.downloadprovider, com.android.browser, com.hypercat.ai, com.tencent.mm, com.larus.nova, com.android.thememanager, com.ss.android.ugc.aweme, com.autonavi.minimap, com.miui.cloudbackup, com.jingdong.app.mall, com.huawei.works, com.android.settings, com.android.incallui, com.miui.carlink, dev.idroid.panel, com.taobao.taobao, com.xiaomi.market, com.miui.gallery, com.android.deskclock, mark.via, top.zainzh.rearscreen, com.xiaomi.smarthome, cn.longmaster.pengpeng, com.quark.browser, com.miui.securitycenter, com.android.updater, com.huawei.welink, com.cmbchina.ccd.pluto.cmbActivity, com.sankuai.meituan, com.eg.android.AlipayGphone, me.weishu.kernelsu, com.android.camera, com.android.fileexplorer, com.android.providers.downloads.ui, com.tgwgroup.MiRearScreenSwitchers, com.miui.packageinstaller, org.lsposed.manager, com.follow.clash, com.greenpoint.android.mc10086.activity, com.miui.weather2, com.ftsafe.otp.activity, com.sevtinge.hyperceiler, com.jczy.cyclone, com.miui.voiceassist, com.android.permissioncontroller, com.mipay.wallet, com.mi.health, li.songe.gkd, com.android.vending, com.retroarch, com.android.email, com.xiaomi.shop, com.tmri.app.main, moe.shizuku.privileged.api, com.android.mms, cmb.pb, com.milink.service, com.netease.cloudmusic, com.miui.mediaeditor, cn.com.spdb.mobilebank.per, com.miui.cloudservice, bin.mt.plus, com.android.calendar, com.miui.personalassistant, com.miui.aod, com.tencent.mobileqq, com.google.android.gms, com.xunmeng.pinduoduo, com.google.android.documentsui, com.xiaomi.account, com.baidu.carlife.xiaomi, com.miui.mishare.connectivity, com.tencent.androidqqmail, com.xiaomi.phone, com.miui.voicetrigger, com.xiaomi.finddevice, miui.systemui.plugin, com.baidu.carlife, com.miui.passwords, com.android.contacts, com.sohu.inputmethod.sogou.xiaomi, com.xingin.xhs, com.miui.securitycore, com.xiaomi.bestphotos, com.mi17pro.onekey, com.android.systemui, com.android.phone, com.xiaomi.aicr, com.android.intentresolver, cn.fitdays.fitdays, com.miui.newmidrive, com.miui.screenshot, com.android.photopicker]
+    AppLaunchData[size=98, allApps=[com.miui.home:-1:976, com.android.settings:8:125, com.tencent.mm:8:105, tv.danmaku.bili:8:84, com.coolapk.market:4:69, com.miui.securitycenter:4:61, com.android.permissioncontroller:8:57, com.phoenix.read:8:47, com.openai.chatgpt:8:33, com.android.browser:8:32, com.larus.nova:8:27, com.tgwgroup.MiRearScreenSwitchers:8:25, com.xiaomi.subscreencenter:8:25, com.miui.gallery:-1:25, com.xiaomi.market:8:22, com.android.updater:4:21, com.huawei.works:8:21, com.android.deskclock:8:20, com.follow.clash:8:19, com.ss.android.ugc.aweme:8:18, com.android.thememanager:8:17, com.xiaomi.smarthome:4:16, com.android.fileexplorer:4:16, me.weishu.kernelsu:8:16, com.xunlei.downloadprovider:4:15, com.eg.android.AlipayGphone:8:15, moe.shizuku.privileged.api:4:14, mark.via:8:14, com.miui.packageinstaller:8:13, com.miui.weather2:-1:12, com.android.mms:8:12, com.taobao.taobao:8:11, com.quark.browser:8:11, cn.longmaster.pengpeng:8:10, com.android.incallui:4:9, li.songe.gkd:8:9, com.miui.carlink:8:8, com.mipay.wallet:8:8, com.miui.cloudbackup:8:8, com.sevtinge.hyperceiler:8:7, com.miui.cloudservice:8:7, com.sankuai.meituan:8:7, com.xiaomi.account:8:7, com.android.camera:8:7, com.huawei.welink:8:7, com.tmri.app.main:4:6, com.android.systemui:8:6, com.google.android.documentsui:4:6, com.android.contacts:4:5, com.miui.aod:8:5, com.cmbchina.ccd.pluto.cmbActivity:8:4, com.dragon.read:8:4, com.greenpoint.android.mc10086.activity:8:4, com.miui.voiceassist:8:4, com.baidu.carlife.xiaomi:8:4, com.android.email:8:4, com.ftsafe.otp.activity:8:4, com.milink.service:4:3, com.xunmeng.pinduoduo:8:3, com.xingin.xhs:8:3, cmb.pb:8:3, com.android.calendar:4:3, com.miui.securitycore:8:3, com.android.phone:4:3, com.mi.health:8:3, com.autonavi.minimap:8:3, bin.mt.plus:8:3, cn.com.spdb.mobilebank.per:8:3, com.google.android.gms:8:3, com.tencent.androidqqmail:8:2, moe.ouom.neriplayer:8:2, org.lsposed.manager:8:2, com.jczy.cyclone:8:2, com.miui.voicetrigger:4:2, com.xiaomi.bestphotos:4:2, com.jingdong.app.mall:8:2, com.xiaomi.phone:4:2, com.android.intentresolver:4:2, com.netease.cloudmusic:8:2, com.hypercat.ai:4:2, cn.wps.moffice_eng:4:2, com.android.providers.downloads.ui:8:2, com.android.photopicker:8:2, com.miui.securitymanager:8:1, com.tencent.mobileqq:8:1, com.miui.huanji:4:1, miui.systemui.plugin:9:1, com.android.vpndialogs:8:1, cn.fitdays.fitdays:8:1, com.miui.mishare.connectivity:8:1, com.baidu.carlife:8:1, com.miui.passwords:8:1, com.xiaomi.misettings:8:1, com.sohu.inputmethod.sogou.xiaomi:8:1, com.xiaomi.shop:8:1, com.android.providers.downloads:4:1, com.android.htmlviewer:8:1, com.miui.yellowpage:8:1]]
+    2026-12-11 17:10:14 pkg=com.xiaomi.misettings status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:14 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:14 pkg=com.xiaomi.bestphotos status=Compile result=10 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:14 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:12 pkg=com.miui.securitycenter status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=30.195 lastCompile=2026-12-11 17:10:11 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:06 pkg=com.xiaomi.subscreencenter status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=29.78 lastCompile=1970-01-01 08:00:00 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:06 pkg=com.miui.screenshot status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=29.78 lastCompile=1970-01-01 08:00:00 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-11 17:10:05 pkg=com.android.thememanager status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=29.78 lastCompile=1970-01-01 08:00:00 sinceLastCompile=0s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-10 19:08:28 pkg=com.android.thememanager status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=35.12 lastCompile=2026-12-10 19:08:27 sinceLastCompile=11h31m11s deviceWorkingState { audio=false downloading=false dexopting=false}
+    2026-12-10 19:08:27 pkg=com.xiaomi.market status=Compile result=20 screenOn=false startBattery=80 currentBattery=80 usedBattery=0 powered=true temp=35.12 lastCompile=2026-12-10 19:08:25 sinceLastCompile=11h31m11s deviceWorkingState { audio=false downloading=false dexopting=false}
+  [1/415] com.xiaomi.aiservice | SKIPPED | verify arm64-v8a
+  [4/415] com.xiaomi.aiasst.vision | SKIPPED | verify arm64-v8a
+  [5/415] com.xiaomi.account | SKIPPED | verify arm64-v8a
+  [6/415] com.miui.core | SKIPPED | verify arm64-v8a
+  [7/415] com.miui.mishare.connectivity | SKIPPED | verify arm64-v8a
+  [9/415] com.xiaomi.finddevice | SKIPPED | verify arm64-v8a
+  [10/415] com.xiaomi.scanner | SKIPPED | verify arm64-v8a
+  [11/415] com.miui.passwords | SKIPPED | verify arm64-v8a
+  [14/415] com.xiaomi.misettings | PERFORMED | verify arm64-v8a wall=1070ms cpu=20ms 0B->9.7MB
+  [15/415] com.xiaomi.aicr | PERFORMED | verify arm64-v8a wall=2305ms cpu=10ms 0B->1.0MB
+  [16/415] com.xiaomi.smarthome | SKIPPED | verify arm64-v8a
+  [17/415] com.xiaomi.mi_connect_service | SKIPPED | verify arm64-v8a
+  [18/415] com.miui.phrase | SKIPPED | verify arm64-v8a
+  [23/415] com.miui.micloudsync | SKIPPED | verify arm64-v8a
+  [24/415] com.miui.yellowpage | SKIPPED | verify arm64-v8a
+  [25/415] com.xiaomi.mirror | SKIPPED | verify arm64-v8a
+  [26/415] com.miui.notes | PERFORMED | verify arm64-v8a wall=1898ms cpu=10ms 0B->906.1KB
+  [29/415] com.xiaomi.ab | SKIPPED | verify arm64-v8a
+  [30/415] com.miui.cloudservice | SKIPPED | verify arm64-v8a
+  [33/415] com.miui.securitycore | SKIPPED | verify arm64-v8a
+  [35/415] com.miui.guardprovider | SKIPPED | verify arm64-v8a
+  [38/415] com.miui.hybrid | SKIPPED | verify arm64-v8a
+  [40/415] com.miui.wmsvc | SKIPPED | verify arm64-v8a
+  [42/415] com.xiaomi.simactivate.service | SKIPPED | verify arm64-v8a
+  [44/415] com.miui.misightservice | SKIPPED | verify arm64-v8a
+  [45/415] com.miui.securitymanager | SKIPPED | verify arm64-v8a
+  [46/415] com.xiaomi.registration | PERFORMED | verify arm64-v8a wall=395ms cpu=10ms 62.5KB->62.5KB
+  [47/415] com.miui.tsmclient | SKIPPED | verify arm64-v8a
+  [48/415] com.miui.systemAdSolution | SKIPPED | verify arm64-v8a
+  [51/415] com.miui.video | SKIPPED | verify arm64-v8a
+  [52/415] com.miui.notification | SKIPPED | verify arm64-v8a
+  [59/415] com.miui.aod | SKIPPED | verify arm64-v8a
+  [60/415] com.xiaomi.xmsf | PERFORMED | verify arm64-v8a wall=1057ms cpu=10ms 0B->11.4MB | verify arm64-v8a wall=458ms cpu=10ms 0B->1014.8KB | verify arm64-v8a wall=385ms cpu=10ms 0B->164.3KB | verify arm64-v8a wall=653ms 0B->4.5MB | verify arm64-v8a wall=448ms cpu=10ms 0B->1.3MB | verify arm64-v8a wall=781ms cpu=10ms 0B->3.0MB | verify arm64-v8a wall=584ms cpu=10ms 0B->216.3KB | verify arm64-v8a wall=327ms cpu=10ms 0B->87.7KB | verify arm64-v8a wall=347ms cpu=10ms 0B->70.9KB
+  [62/415] com.xiaomi.aon | SKIPPED | verify arm64-v8a
+  [63/415] com.miui.personalassistant | SKIPPED | verify arm64-v8a
+  [64/415] com.miui.greenguard | SKIPPED | verify arm64-v8a
+  [65/415] com.xiaomi.gnss.polaris | SKIPPED | verify arm64-v8a
+  [66/415] com.xiaomi.bsgamecenter | SKIPPED | verify arm64-v8a
+  [67/415] com.xiaomi.phone | PERFORMED | verify arm64-v8a wall=818ms cpu=10ms 11.6MB->7.9MB
+  [68/415] com.xiaomi.trustservice | SKIPPED | verify arm64-v8a
+  [69/415] com.miui.misound | SKIPPED | verify arm64-v8a
+  [71/415] com.miui.analytics | SKIPPED | verify arm64-v8a
+  [72/415] com.miui.powerkeeper | SKIPPED | verify arm64-v8a
+  [79/415] com.xiaomi.mibrain.speech | PERFORMED | verify arm64-v8a wall=1352ms cpu=10ms 18.5MB->17.7MB
+  [81/415] com.miui.powerinsight | SKIPPED | verify arm64-v8a
+  [82/415] com.xiaomi.metoknlp | SKIPPED | verify arm64-v8a
+  [85/415] com.xiaomi.xmsfkeeper | SKIPPED | verify arm64-v8a
+  [87/415] com.miui.cleanmaster | PERFORMED | verify arm64-v8a wall=742ms cpu=10ms 0B->8.6MB
+  [88/415] com.xiaomi.cameramind | SKIPPED | verify arm64-v8a
+  [89/415] com.xiaomi.bluetooth | SKIPPED | verify arm64-v8a
+  [90/415] com.xiaomi.joyose | PERFORMED | verify arm64-v8a wall=913ms 4.6MB->3.3MB
+  [91/415] com.xiaomi.barrage | SKIPPED | verify arm64-v8a
+  [93/415] com.xiaomi.devauth | SKIPPED | verify arm64-v8a
+  [94/415] com.xiaomi.minigame | SKIPPED | verify arm64-v8a
+  [100/415] com.xiaomi.hypercomm | PERFORMED | verify arm64-v8a wall=621ms cpu=10ms 4.7MB->3.7MB
+  [103/415] com.miui.miwallpaper | SKIPPED | verify arm64-v8a
+  [110/415] com.miui.virtualsim | SKIPPED | verify arm64-v8a
+  [111/415] com.miui.screenrecorder | PERFORMED | verify arm64-v8a wall=512ms cpu=10ms 0B->4.0MB
+  [114/415] com.xiaomi.aiasst.service | SKIPPED | verify arm64-v8a
+  [116/415] com.miui.securityadd | SKIPPED | verify arm64-v8a
+  [121/415] com.xiaomi.mis | SKIPPED | verify arm64-v8a
+  [122/415] com.miui.touchassistant | SKIPPED | verify arm64-v8a
+  [124/415] com.xiaomi.type | SKIPPED | verify arm64-v8a
+  [125/415] com.miui.screenshot | SKIPPED | verify arm64-v8a
+  [127/415] com.miui.accessibility | SKIPPED | verify arm64-v8a
+
+
+===== Binder 系统服务 [binder_services] =====
+探测失败：Shizuku UserService 已断开
+
+===== 系统卡片资源目录 [card_storage_paths] =====
+===== PATH: /system/media/rearscreen/appcard/default =====
+total 48
+drwxr-xr-x 2 root root    54 2009-01-01 08:00 .
+drwxr-xr-x 4 root root    64 2009-01-01 08:00 ..
+-rw-r--r-- 1 root root 75855 2009-01-01 08:00 rearScreen.json
+/system/media/rearscreen/appcard/default/rearScreen.json
+===== PATH: /product/media/rearscreen/appcard/default =====
+total 48
+drwxr-xr-x 2 root root    54 2009-01-01 08:00 .
+drwxr-xr-x 4 root root    64 2009-01-01 08:00 ..
+-rw-r--r-- 1 root root 75855 2009-01-01 08:00 rearScreen.json
+/product/media/rearscreen/appcard/default/rearScreen.json
+===== PATH: /system/media/rearscreen =====
+total 24
+drwxr-xr-x 5 root root 107 2009-01-01 08:00 .
+drwxr-xr-x 1 root root  27 2009-01-01 08:00 ..
+-rw-r--r-- 1 root root  25 2009-01-01 08:00 .nomedia
+drwxr-xr-x 4 root root  64 2009-01-01 08:00 appcard
+drwxr-xr-x 4 root root  64 2009-01-01 08:00 template
+drwxr-xr-x 3 root root  49 2009-01-01 08:00 wallpaper
+/system/media/rearscreen/.nomedia
+/system/media/rearscreen/appcard/default/rearScreen.json
+/system/media/rearscreen/appcard/normal/01_weather/calendar/rearscreen
+/system/media/rearscreen/appcard/normal/01_weather/schedule/rearscreen
+/system/media/rearscreen/appcard/normal/02_utility/privacy/rearscreen
+/system/media/rearscreen/appcard/normal/03_smart/car/rearscreen
+/system/media/rearscreen/appcard/normal/03_smart/home/rearscreen
+/system/media/rearscreen/appcard/normal/04_lift/stock/rearscreen
+/system/media/rearscreen/template/default/rearScreen.json
+/system/media/rearscreen/template/normal/rearScreen.json
+/system/media/rearscreen/wallpaper/00_classic/A-1.png
+/system/media/rearscreen/wallpaper/00_classic/A-2.png
+/system/media/rearscreen/wallpaper/00_classic/A-3.png
+/system/media/rearscreen/wallpaper/00_classic/A-4.png
+/system/media/rearscreen/wallpaper/00_classic/B-1.png
+/system/media/rearscreen/wallpaper/00_classic/B-2.png
+/system/media/rearscreen/wallpaper/00_classic/B-3.png
+/system/media/rearscreen/wallpaper/00_classic/B-4.png
+/system/media/rearscreen/wallpaper/00_classic/C-1.png
+/system/media/rearscreen/wallpaper/00_classic/C-2.png
+/system/media/rearscreen/wallpaper/00_classic/C-3.png
+/system/media/rearscreen/wallpaper/00_classic/C-4.png
+/system/media/rearscreen/wallpaper/00_classic/D-1.png
+/system/media/rearscreen/wallpaper/00_classic/D-2.png
+/system/media/rearscreen/wallpaper/00_classic/D-3.png
+/system/media/rearscreen/wallpaper/00_classic/D-4.png
+/system/media/rearscreen/wallpaper/00_classic/E-1.png
+/system/media/rearscreen/wallpaper/00_classic/wallpaper_config.json
+===== PATH: /product/media/rearscreen =====
+total 24
+drwxr-xr-x 5 root root 107 2009-01-01 08:00 .
+drwxr-xr-x 1 root root  27 2009-01-01 08:00 ..
+-rw-r--r-- 1 root root  25 2009-01-01 08:00 .nomedia
+drwxr-xr-x 4 root root  64 2009-01-01 08:00 appcard
+drwxr-xr-x 4 root root  64 2009-01-01 08:00 template
+drwxr-xr-x 3 root root  49 2009-01-01 08:00 wallpaper
+/product/media/rearscreen/.nomedia
+/product/media/rearscreen/appcard/default/rearScreen.json
+/product/media/rearscreen/appcard/normal/01_weather/calendar/rearscreen
+/product/media/rearscreen/appcard/normal/01_weather/schedule/rearscreen
+/product/media/rearscreen/appcard/normal/02_utility/privacy/rearscreen
+/product/media/rearscreen/appcard/normal/03_smart/car/rearscreen
+/product/media/rearscreen/appcard/normal/03_smart/home/rearscreen
+/product/media/rearscreen/appcard/normal/04_lift/stock/rearscreen
+/product/media/rearscreen/template/default/rearScreen.json
+/product/media/rearscreen/template/normal/rearScreen.json
+/product/media/rearscreen/wallpaper/00_classic/A-1.png
+/product/media/rearscreen/wallpaper/00_classic/A-2.png
+/product/media/rearscreen/wallpaper/00_classic/A-3.png
+/product/media/rearscreen/wallpaper/00_classic/A-4.png
+/product/media/rearscreen/wallpaper/00_classic/B-1.png
+/product/media/rearscreen/wallpaper/00_classic/B-2.png
+/product/media/rearscreen/wallpaper/00_classic/B-3.png
+/product/media/rearscreen/wallpaper/00_classic/B-4.png
+/product/media/rearscreen/wallpaper/00_classic/C-1.png
+/product/media/rearscreen/wallpaper/00_classic/C-2.png
+/product/media/rearscreen/wallpaper/00_classic/C-3.png
+/product/media/rearscreen/wallpaper/00_classic/C-4.png
+/product/media/rearscreen/wallpaper/00_classic/D-1.png
+/product/media/rearscreen/wallpaper/00_classic/D-2.png
+/product/media/rearscreen/wallpaper/00_classic/D-3.png
+/product/media/rearscreen/wallpaper/00_classic/D-4.png
+/product/media/rearscreen/wallpaper/00_classic/E-1.png
+/product/media/rearscreen/wallpaper/00_classic/wallpaper_config.json
+===== PATH: /data/system/theme_magic/users/0/rearScreenAiApp_Theme =====
+NOT_FOUND_OR_NOT_ACCESSIBLE
+===== PATH: /storage/emulated/0/Android/data/com.android.thememanager/files/MIUI =====
+total 24
+drwxrws--- 8 system_theme ext_data_rw 3452 2026-12-11 14:32 .
+drwxrws--- 5 system_theme ext_data_rw 3452 2026-12-05 18:01 ..
+drwxrws--- 6 system_theme ext_data_rw 3452 2026-12-11 14:40 .ai_companion
+drwxrws--- 4 system_theme ext_data_rw 3452 2026-12-11 17:28 .ai_wallpaper
+drwxrws--- 2 system_theme ext_data_rw 3452 2026-12-05 18:01 .rearScreen
+drwxrws--- 2 system_theme ext_data_rw 3452 2026-12-10 11:40 .videowallpaper
+drwxrws--- 2 system_theme ext_data_rw 3452 2026-12-10 17:16 .wallpaper_history
+drwxrws--- 4 system_theme ext_data_rw 3452 2026-12-05 14:35 theme
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/config.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/74688523b59f663ffcf5dbcbc4f8f70b
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/347358f3c711337f37dc5d7e2b33c9e9
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/31d11b358b7218aad4765b1ff791b9b7
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/7adc313b5bd07f1100e0ec5639c2b5d3
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/48d791b6ef91d170914165aa897b0027
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/fba9b492-7821-49ed-98e0-bfd9a448a639.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/26c76bc2-5583-4a69-a85e-18dda5ccc136.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/25dee2a7-b776-4d68-adfc-2d47bf1cfe48.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/a9e1fdd8-7ad6-4ced-bbd7-afbcc9e5caaf.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/34d4fc60-1189-408f-a9ec-e9b8ae34b0b0.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/fonts/b004d74e-5c49-430c-bb6a-18ed5d2d33e4.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/7e399a01-3604-473a-9165-0e402b000113.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/6ecefb1d-b95e-45b7-ac92-c42ef5d9152c.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/1d97d766-eb5c-4dda-9a2f-16f626e057dc.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/c1978ebb-34ff-4545-8473-fd3de06a75c9.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/fonts/b004d74e-5c49-430c-bb6a-18ed5d2d33e4.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/fba9b492-7821-49ed-98e0-bfd9a448a639.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/26c76bc2-5583-4a69-a85e-18dda5ccc136.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/25dee2a7-b776-4d68-adfc-2d47bf1cfe48.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/a9e1fdd8-7ad6-4ced-bbd7-afbcc9e5caaf.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/34d4fc60-1189-408f-a9ec-e9b8ae34b0b0.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/7e399a01-3604-473a-9165-0e402b000113.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/6ecefb1d-b95e-45b7-ac92-c42ef5d9152c.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/1d97d766-eb5c-4dda-9a2f-16f626e057dc.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/c1978ebb-34ff-4545-8473-fd3de06a75c9.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/8668591f-a278-4c5f-a5e0-e75539b2168f.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/99cd3f1e-683c-4d9b-816f-a5b6bfdf165e-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/382f5d6b-83a0-463b-98f4-cac768893cb4-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/c250a56c-cc96-4f53-ac3a-2cd586e92732-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/1698acee-848c-499d-9464-0a5c92ec9a13-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/87eb71dc859959371471c77622ca0144c0f7aee9.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.rearScreen/new_setting_operation_data.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.rearScreen/setting_operation_data.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.videowallpaper/ai.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/f825b39ab9504644ae275a9decb8c502
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/55a0539d9dda4675a86f2a5b1ca4d4d8
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/9a148c54908e453788f258c718b7bd28
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/4adae5ad753e4e8494ea8f523a294056.mtz
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/4adae5ad753e4e8494ea8f523a294056_preview.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/e5602def1d514477a28f52eeec489448.mtz
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/e5602def1d514477a28f52eeec489448_preview.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/preview/preview_rearscreen_dark_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/preview/preview_rearscreen_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/rearscreen
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/description.xml
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/editConfig
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/preview/preview_rearscreen_dark_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/preview/preview_rearscreen_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/rearscreen
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/description.xml
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/editConfig
+
+
+===== 卡片清单与登记文件 [card_catalog_files] =====
+探测失败：Shizuku UserService 已断开
+
+===== 主题管理器存储目录 [theme_manager_storage] =====
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/config.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/74688523b59f663ffcf5dbcbc4f8f70b
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/347358f3c711337f37dc5d7e2b33c9e9
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/31d11b358b7218aad4765b1ff791b9b7
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/7adc313b5bd07f1100e0ec5639c2b5d3
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.wallpaper_history/48d791b6ef91d170914165aa897b0027
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/fba9b492-7821-49ed-98e0-bfd9a448a639.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/26c76bc2-5583-4a69-a85e-18dda5ccc136.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/25dee2a7-b776-4d68-adfc-2d47bf1cfe48.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/a9e1fdd8-7ad6-4ced-bbd7-afbcc9e5caaf.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/theme/34d4fc60-1189-408f-a9ec-e9b8ae34b0b0.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/fonts/b004d74e-5c49-430c-bb6a-18ed5d2d33e4.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/7e399a01-3604-473a-9165-0e402b000113.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/6ecefb1d-b95e-45b7-ac92-c42ef5d9152c.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/1d97d766-eb5c-4dda-9a2f-16f626e057dc.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/content/rearscreen/c1978ebb-34ff-4545-8473-fd3de06a75c9.mrc
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/fonts/b004d74e-5c49-430c-bb6a-18ed5d2d33e4.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/fba9b492-7821-49ed-98e0-bfd9a448a639.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/26c76bc2-5583-4a69-a85e-18dda5ccc136.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/25dee2a7-b776-4d68-adfc-2d47bf1cfe48.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/a9e1fdd8-7ad6-4ced-bbd7-afbcc9e5caaf.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/theme/34d4fc60-1189-408f-a9ec-e9b8ae34b0b0.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/7e399a01-3604-473a-9165-0e402b000113.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/6ecefb1d-b95e-45b7-ac92-c42ef5d9152c.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/1d97d766-eb5c-4dda-9a2f-16f626e057dc.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/c1978ebb-34ff-4545-8473-fd3de06a75c9.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/meta/rearscreen/8668591f-a278-4c5f-a5e0-e75539b2168f.mrm
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/99cd3f1e-683c-4d9b-816f-a5b6bfdf165e-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/382f5d6b-83a0-463b-98f4-cac768893cb4-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/c250a56c-cc96-4f53-ac3a-2cd586e92732-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/1698acee-848c-499d-9464-0a5c92ec9a13-rearscreen.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/theme/.data/rights/theme/87eb71dc859959371471c77622ca0144c0f7aee9.mra
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.rearScreen/new_setting_operation_data.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.rearScreen/setting_operation_data.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.videowallpaper/ai.json
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/f825b39ab9504644ae275a9decb8c502
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/55a0539d9dda4675a86f2a5b1ca4d4d8
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_wallpaper/9a148c54908e453788f258c718b7bd28
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/4adae5ad753e4e8494ea8f523a294056.mtz
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/4adae5ad753e4e8494ea8f523a294056_preview.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/e5602def1d514477a28f52eeec489448.mtz
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/tasks/e5602def1d514477a28f52eeec489448_preview.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/preview/preview_rearscreen_dark_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/preview/preview_rearscreen_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/rearscreen
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/description.xml
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/4adae5ad753e4e8494ea8f523a294056/editConfig
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/preview/preview_rearscreen_dark_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/preview/preview_rearscreen_0.png
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/rearscreen
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/description.xml
+/storage/emulated/0/Android/data/com.android.thememanager/files/MIUI/.ai_companion/maml/e5602def1d514477a28f52eeec489448/editConfig
+
+
+===== 双屏与 Display 状态 [display_service] =====
+探测失败：Shizuku UserService 已断开
