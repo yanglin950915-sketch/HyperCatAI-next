@@ -45,8 +45,8 @@ object RearSystemDiagnostics {
                   fi
                 done
             """.trimIndent(),
-            "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.android.thememanager|com.miui|com.xiaomi|exported=' | head -500"n|com\.android\\.thememanager|com\.miui|com\.xiaomi|exported=' | head -500",
-            "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.xiaomi.subscreencenter|com.miui|com.xiaomi|exported=' | head -500"n|com\.xiaomi\\.subscreencenter|com\.miui|com\.xiaomi|exported=' | head -500",
+            "theme_manager_components" to "dumpsys package com.android.thememanager 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.android.thememanager|com.miui|com.xiaomi|exported=' | head -500",
+            "subscreen_components" to "dumpsys package com.xiaomi.subscreencenter 2>&1 | grep -E 'Activity|Service|Receiver|Provider|Permission|com.xiaomi.subscreencenter|com.miui|com.xiaomi|exported=' | head -500",
             "card_catalog_files" to """
                 echo '===== known rear-screen catalog files ====='
                 for f in /system/media/rearscreen/appcard/default/rearScreen.json /product/media/rearscreen/appcard/default/rearScreen.json; do
