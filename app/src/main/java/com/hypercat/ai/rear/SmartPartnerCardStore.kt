@@ -107,7 +107,7 @@ class SmartPartnerCardStore(private val context: Context) {
                     val entry = zip.nextEntry ?: break
                     count++
                     require(count <= maxEntries) { "卡片文件数量超出限制" }
-                    val rawName = entry.name.replace('\\\\', '/')
+                    val rawName = entry.name.replace('\\', '/')
                     val name = rawName.trimEnd('/')
                     require(name.isNotBlank()) { "卡片包含空路径" }
                     require(name.isNotBlank() && !name.startsWith("/") &&
