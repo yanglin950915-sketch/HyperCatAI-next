@@ -4439,23 +4439,6 @@ private fun ChatPage(
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-                                        AvatarRenderer(avatarId, Modifier.fillMaxSize(), avatarMood, isSpeaking, live2dModel, halfBody = false) { _, _ -> }
-                                        Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { drawerSection = "avatar_settings" })
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        AvatarStatusBadges(Modifier.align(Alignment.End))
-                                        Column(Modifier.fillMaxWidth().clickable { drawerSection = "avatar_settings" }) {
-                                            Text(avatarName, color = MainText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                            Text(when (avatarMood) { "happy" -> "心情愉快 · 陪伴中"; "thinking" -> "正在思考"; "sad" -> "需要一点安慰"; else -> "在线 · 随时可以聊天" }, color = Muted, fontSize = 11.sp)
-                                            Text("点击头像管理虚拟形象", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text("最近和历史对话", color = MainText, fontSize = 16.sp, fontWeight = FontWeight.Bold); Text("选择记录即可继续上次聊天", color = Muted, fontSize = 10.sp) }
                             Text(orderedRecent.size.toString() + " 条", color = Muted, fontSize = 10.sp)
                         }
