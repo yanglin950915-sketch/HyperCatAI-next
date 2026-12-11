@@ -1,0 +1,154 @@
+package com.hypercat.ai.rear
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * First usable local Smart Partner workbench. Xiaomi system registration is deliberately
+ * not simulated: the status text distinguishes local card management from system deployment.
+ */
+@Composable
+fun SmartPartnerCenterPage(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val store = remember { SmartPartnerCardStore(context) }
+    var cards by remember { mutableStateOf(store.list()) }
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var importStatus by remember { mutableStateOf("") }
+    var capability by remember { mutableStateOf<CardCapability?>(null) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use(store::importBundle)
+                    ?: error("无法读取所选文件")
+            }.onSuccess {
+                cards = store.list()
+                importStatus = "已导入：${it.name}（本地卡片库）"
+            }.onFailure {
+                importStatus = "导入失败：${it.message ?: "文件格式不支持"}"
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        capability = withContext(Dispatchers.IO) { RearCardCapabilityProbe.inspect(context) }
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("智能伙伴", style = MaterialTheme.typography.headlineSmall)
+                Text("导入已有卡片，或创建 HyperCat 智能伙伴卡片草稿。", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("设备接入状态", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        capability?.let {
+                            "Root：${if (it.rootAvailable) "可用" else "不可用"} · Shizuku：${if (it.shizukuBinderAvailable) "服务已连接" else if (it.shizukuInstalled) "未连接" else "未安装"}"
+                        } ?: "正在检查权限…",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    capability?.notes?.forEach { Text("· $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Text("系统卡片注册接口尚未通过本机 HyperOS 版本验证；本页不会伪报已部署到背屏。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("创建智能伙伴卡片", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(value = name, onValueChange = { name = it.take(48) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("卡片名称") }, singleLine = true)
+                    OutlinedTextField(value = description, onValueChange = { description = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("描述你希望它做什么") }, minLines = 3)
+                    Button(
+                        onClick = {
+                            val safeName = name.trim()
+                            val safeDescription = description.trim()
+                            if (safeName.isNotBlank() && safeDescription.isNotBlank()) {
+                                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><style>body{font-family:sans-serif;margin:0;padding:24px;background:#f5f5f5;color:#171717}main{border-radius:20px;background:white;padding:20px}h2{margin-top:0}p{line-height:1.5}</style></head><body><main><h2>${safeName.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")}</h2><p>${safeDescription.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")}</p><p>HyperCat Agent 智能伙伴卡片</p></main></body></html>"""
+                                runCatching {
+                                    store.saveGenerated(CardDraft(safeName, safeDescription, html))
+                                }.onSuccess {
+                                    cards = store.list()
+                                    name = ""
+                                    description = ""
+                                    importStatus = "已创建本地卡片草稿：${it.name}"
+                                }.onFailure {
+                                    importStatus = "创建失败：${it.message}"
+                                }
+                            } else importStatus = "请填写卡片名称和功能描述。"
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("生成卡片草稿") }
+                    Text("当前生成的是可编辑的 HyperCat 卡片包；接入 Agent 对话及小米系统注册将在设备协议验证后启用。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item {
+            OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                modifier = Modifier.fillMaxWidth()) { Text("导入已有卡片包") }
+            if (importStatus.isNotBlank()) Text(importStatus, style = MaterialTheme.typography.bodySmall)
+        }
+        item { Text("我的智能伙伴（${cards.size}）", style = MaterialTheme.typography.titleMedium) }
+        if (cards.isEmpty()) item {
+            Text("还没有卡片。可以创建新卡片草稿，或导入兼容的 HyperCat 卡片包。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        items(cards, key = { it.id }) { card ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(card.name, style = MaterialTheme.typography.titleSmall)
+                        Text(if (card.source == CardSource.GENERATED) "自建" else "导入", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    Text(card.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("版本 ${card.version} · 本地保存 · 尚未注册到妙享背屏",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
