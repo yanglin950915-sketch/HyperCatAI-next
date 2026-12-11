@@ -155,6 +155,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URL
 import android.webkit.URLUtil
 import com.hypercat.ai.rear.SmartPartnerCenterPage
+import com.hypercat.ai.rear.CardKind
 import com.hypercat.ai.llm.ModelHttpClient
 import com.hypercat.ai.agent.AgentMemoryEngine
 import com.hypercat.ai.agent.AgentMemoryDraft
@@ -2074,12 +2075,14 @@ private fun HyperCatApp() {
                     },
                     openSettings = { page = Page.CHAT; openSettingsDrawer = true },
                     configured = saved,
-                    onGenerateSmartPartnerCard = { cardName, cardDescription ->
+                    onGenerateSmartPartnerCard = { cardName, cardDescription, cardKind ->
                         check(saved && endpoint.isNotBlank() && model.isNotBlank()) { "请先在设置中配置并保存推理模型" }
                         val prompt = """
-                            你是 HyperCat 智能伙伴卡片 UI 设计器。
-                            请为名为“$cardName”的背屏智能伙伴生成一份完整、单文件、离线可运行的 HTML 页面。
+                            你是 HyperCat 背屏卡片 UI 设计器。
+                            卡片类型：${if (cardKind == CardKind.AI_APPLICATION) "AI 应用卡" else "智能伙伴卡"}。
+                            请为名为“$cardName”的背屏卡片生成一份完整、单文件、离线可运行的 HTML 页面。
                             用户需求：$cardDescription
+                            若为 AI 应用卡，设计成可视化小工具/应用界面；若为智能伙伴卡，设计成伙伴状态、信息和交互入口界面。
                             输出规则：
                             1. 只输出 HTML 源码，不要 Markdown 代码围栏、解释或 JSON。
                             2. 适配 904×572 横向小屏，布局清晰、文字易读、触控区域足够大。
@@ -2447,7 +2450,7 @@ private fun ChatPage(
     modifier: Modifier, contentPadding: PaddingValues, onDrawerVisibility: (Boolean) -> Unit, messages: List<ChatLine>, callMessages: MutableList<ChatLine>, callThinking: Boolean, agentAutoReadPending: Boolean, agentAutoReadTargetIndex: Int, onAgentAutoReadConsumed: () -> Unit, onCallStart: () -> Unit, onCallEnd: () -> Unit, isThinking: Boolean, recentPrompts: List<String>, onDeleteRecentPrompt: (String) -> Unit, onOpenRecentSession: (String) -> Unit, onShareRecentSession: (String) -> Unit, onShareCurrentSession: () -> Unit, onClearCurrentSession: () -> Unit, currentSessionTitle: String, modelProfiles: List<ModelProfile>, ttsProfiles: List<TtsProfile>, activeModel: String, onSelectModel: (ModelProfile) -> Unit, onAddModelProfile: (ModelProfile) -> Unit, onDeleteModelProfile: (ModelProfile) -> Unit, savedNotes: List<String>, onSaveNote: (String) -> Unit, onDeleteNote: (String) -> Unit, draft: String, onDraft: (String) -> Unit,
     onSend: (String, List<Uri>, List<Bitmap>, Boolean, String?, Long) -> Unit, onCancelThinking: () -> Unit, onCallInitiative: (String) -> Unit,
     onRealtimeUserTranscript: (String) -> Unit, onRealtimeAssistantReply: (String) -> Unit,
-    openSettings: () -> Unit, configured: Boolean, onGenerateSmartPartnerCard: suspend (String, String) -> String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
+    openSettings: () -> Unit, configured: Boolean, onGenerateSmartPartnerCard: suspend (String, String, CardKind) -> String, ttsLanguage: String, ttsRate: Float, ttsPitch: Float,
     ttsMode: String, ttsProfileName: String, ttsModel: String, ttsVoice: String, autoReadReplies: Boolean, onAutoReadReplies: (Boolean) -> Unit,
     showSettingsOnEnter: Boolean,
     onSettingsDrawerShown: () -> Unit,
