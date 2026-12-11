@@ -107,7 +107,9 @@ class SmartPartnerCardStore(private val context: Context) {
                     val entry = zip.nextEntry ?: break
                     count++
                     require(count <= maxEntries) { "卡片文件数量超出限制" }
-                    val name = entry.name.replace('\\\\', '/')
+                    val rawName = entry.name.replace('\\\\', '/')
+                    val name = rawName.trimEnd('/')
+                    require(name.isNotBlank()) { "卡片包含空路径" }
                     require(name.isNotBlank() && !name.startsWith("/") &&
                         name.split('/').none { it == ".." || it.isBlank() }) { "卡片包含不安全路径" }
                     val target = File(staging, name)
@@ -133,7 +135,7 @@ class SmartPartnerCardStore(private val context: Context) {
             val card = readCard(staging, CardSource.IMPORTED)
                 ?: error("缺少有效的 card.json 或入口文件")
             val destination = File(root, card.id)
-            if (destination.exists()) destination.deleteRecursively()
+            require(!destination.exists()) { "卡片 ID 已存在，请修改卡片 ID 后重新导入" }
             check(staging.renameTo(destination)) { "无法保存卡片" }
             return readCard(destination, CardSource.IMPORTED) ?: error("卡片保存后校验失败")
         } catch (error: Throwable) {
