@@ -1,0 +1,65 @@
+# HyperOS Native UI + Mi Enjoy Rear Display AI Integration
+
+## Scope
+
+This workstream has three deliverables:
+
+1. Bring the app's navigation, settings pages, controls, dialogs, icons, typography, spacing, and surfaces into a consistent HyperOS system-app visual language. Prefer existing Xiaomi/HyperOS-compatible resources and Android platform behavior; do not imitate private system assets by copying proprietary binaries.
+2. Integrate HyperCat Agent with the Xiaomi Mi Enjoy rear display on supported Xiaomi 17 Pro / 17 Pro Max devices. Support two privileged execution backends: direct Root (su) and Shizuku (user-authorized Binder service). The app must detect capabilities and expose a clear permission/diagnostics state.
+3. Remove HyperCat's virtual-avatar/portrait feature from the product: avatar selection, avatar settings, avatar interaction UI, avatar profile/portrait controls, Live2D renderer entry points, and avatar-only assets/dependencies where no longer referenced. Preserve ordinary account/app identity icons only when they are not avatar features.
+
+## Rear display architecture
+
+### Capability layer
+
+- Define a capability probe with independent states for device model, rear display presence, system package/version, Root availability, Shizuku availability, and each integration operation.
+- Use a backend interface for privileged operations. Root backend executes narrowly-scoped, argument-validated commands through su. Shizuku backend uses a dedicated UserService/AIDL bridge and must never silently fall back to Root.
+- Keep all privileged operations behind an explicit user action and report the exact permission/backend used.
+- No bootloader unlock, boot image patching, or hidden system-state spoofing is required.
+
+### AI-generated application cards
+
+- Treat a card as a packaged, interactive rear-display web application, not as a normal MAML widget.
+- Build a card authoring/export pipeline with manifest validation, HTML/CSS/JS asset validation, package identity, preview metadata, and installation/import diagnostics.
+- Discover the exact package format, import contract, storage location, signing/verification behavior, and registration API from the installed Theme Manager / SubScreen Center versions on the target device before implementing writes.
+- Use supported system registration APIs when available. Where the system only offers a user-mediated import flow, open that flow and let the user confirm; do not claim silent installation.
+- Keep the card runtime sandboxed and restrict bridge methods to the minimum required for Agent messaging.
+
+### Smart Partner
+
+- Treat Smart Partner as a separate system capability from the AI-generated card runtime.
+- Identify the installed system AI/assistant service package, Binder/AIDL or Intent contract, required permissions, and supported event/result protocol on the target HyperOS build.
+- Implement an adapter only after the contract is verified on-device. It should send user-approved prompts/actions to the system service and return structured progress/result events to HyperCat Agent.
+- Do not emulate the system assistant by fabricating undocumented broadcasts or assuming a package/class name.
+- If a system service is unavailable, expose a clear unsupported state while keeping AI-generated card creation/import independently usable.
+
+### Verification matrix
+
+Test each operation independently on Xiaomi 17 Pro and 17 Pro Max:
+- Root available, Shizuku unavailable.
+- Shizuku available, Root unavailable.
+- Both available (Root takes precedence only when user selects it).
+- Neither available (diagnostics/read-only state).
+- Theme Manager and SubScreen Center versions with/without the target AI-card and Smart Partner components.
+- Reboot, app upgrade, permission revocation, and failed import recovery.
+
+## HyperOS-style UI
+
+- Establish a shared design system: system-like page title hierarchy, list rows, grouped settings sections, switch rows, radio/select dialogs, bottom sheets, icon sizes, corner radii, divider insets, and light/dark color tokens.
+- Prefer native Android/Compose controls and dynamic system colors where compatible; avoid hard-coded imitation colors.
+- Audit every screen, including model/provider settings, Mihomo proxy, memory, knowledge, Skills, permissions, and diagnostics.
+- Ensure touch targets, accessibility labels, contrast, and dark mode remain correct.
+
+## Avatar removal
+
+- Remove avatar-related navigation, settings, selectors, profile portrait controls, avatar gestures/actions, Live2D view hosts, avatar state stores, and unused avatar-only resources.
+- Remove obsolete avatar dependencies and license/notice entries only after checking whether each asset is referenced elsewhere.
+- Replace avatar-dependent empty/profile UI with a neutral HyperCat app identity mark; do not add another character or portrait feature.
+- Update CI assertions that currently require Live2D/avatar catalog presence. Add negative assertions that avatar settings, renderer entry points, and avatar-only dependencies are absent.
+- Keep Agent conversation, voice, TTS, and other non-avatar capabilities intact.
+
+## Release gates
+
+- No release claim of Smart Partner support until a real device test confirms request, progress callback, response, and error handling.
+- No release claim of AI-card support until a generated card can be imported, listed by the system, launched on the rear display, and interact with the HyperCat Agent bridge.
+- CI success is not a substitute for Xiaomi 17 Pro / 17 Pro Max hardware validation.
